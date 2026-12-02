@@ -189,7 +189,7 @@ class ReaderViewModel(
     private var chapterEndJob: Job? = null
     private val openedAt = System.currentTimeMillis()
 
-    /** The chapter to carry on with in a linked series, offered after the last chapter here. */
+    /** The chapter to carry on with in a linked series or the sequel, offered after the last chapter here. */
     private val mutableLinkedNext = MutableStateFlow<LinkedSeries.Next?>(null)
     val linkedNext = mutableLinkedNext.asStateFlow()
     private var linkedNextJob: Job? = null
@@ -480,7 +480,10 @@ class ReaderViewModel(
         return newChapters
     }
 
-    /** Looks for a chapter to carry on with in the linked series, when the chapter being read is the last one here. */
+    /**
+     * Looks for a chapter to carry on with when the chapter being read is the last one here: in the linked
+     * series, or failing that in the sequel Kavita has for this series.
+     */
     private fun updateLinkedNext(chapters: ViewerChapters) {
         val manga = manga
         linkedNextJob?.cancel()
@@ -489,7 +492,9 @@ class ReaderViewModel(
             return
         }
         linkedNextJob = viewModelScope.launchIO {
-            mutableLinkedNext.value = Injekt.get<TrackManager>().linkedSeries.nextChapter(manga, chapters.currChapter.chapter)
+            val trackManager = Injekt.get<TrackManager>()
+            mutableLinkedNext.value = trackManager.linkedSeries.nextChapter(manga, chapters.currChapter.chapter)
+                ?: trackManager.kavitaRelated.sequelChapter(manga)
         }
     }
 

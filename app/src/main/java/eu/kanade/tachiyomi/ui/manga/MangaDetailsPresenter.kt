@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.data.track.kavita.KavitaApi
 import eu.kanade.tachiyomi.data.track.kavita.KavitaChapterInfo
 import eu.kanade.tachiyomi.data.track.kavita.KavitaEntryType
 import eu.kanade.tachiyomi.data.track.kavita.KavitaLibraryTypes
+import eu.kanade.tachiyomi.data.track.kavita.KavitaRelatedSeries
 import eu.kanade.tachiyomi.data.track.kavita.KavitaSeriesLayout
 import eu.kanade.tachiyomi.data.track.suwayomi.ServerDownload
 import eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi
@@ -287,6 +288,14 @@ class MangaDetailsPresenter(
         }
     }
 
+    /** Series Kavita relates to this one, such as its sequels and prequels. Empty for series from elsewhere. */
+    var relatedSeries: List<KavitaRelatedSeries.Related> = emptyList()
+        private set
+
+    /** The series in the database for [related], to open its page. */
+    suspend fun seriesFor(related: KavitaRelatedSeries.Related): Manga =
+        Injekt.get<TrackManager>().kavitaRelated.seriesFor(manga, related)
+
     /** Whether this series can be linked with the same series on the other of Kavita and Suwayomi. */
     val canLinkSeries: Boolean
         get() = Injekt.get<TrackManager>().linkedSeries.canLink(manga)
@@ -439,6 +448,12 @@ class MangaDetailsPresenter(
             Logger.w(e) { "Could not check Kavita's Want to Read for ${manga.url}" }
             null
         }
+        relatedSeries = try {
+            Injekt.get<TrackManager>().kavitaRelated.related(manga)
+        } catch (e: Exception) {
+            Logger.w(e) { "Could not get the series related to ${manga.url}" }
+            emptyList()
+        }
         layout.libraryType?.let { KavitaLibraryTypes.putAll(mapOf(manga.url to it)) }
         applyKavitaProgress()
         withUIContext { view?.updateChapters() }
@@ -450,25 +465,12 @@ class MangaDetailsPresenter(
      * Progress only moves forward here; marking unread stays a choice made in the app.
      */
     private suspend fun applyKavitaProgress() {
+        val layout = kavitaLayout ?: return
         val waiting = Injekt.get<TrackManager>().kavita.pendingChapterIds(manga.id!!)
-        val updates = allChapters.mapNotNull { item ->
-            if (KavitaApi.chapterId(item.url) in waiting) return@mapNotNull null
-            val info = kavitaInfo(item.chapter) ?: return@mapNotNull null
-            if (item.read || info.pages <= 0 || info.pagesRead <= 0) return@mapNotNull null
-            if (info.pagesRead >= info.pages) {
-                item.read = true
-            } else if (info.pagesRead > item.last_page_read) {
-                item.last_page_read = info.pagesRead
-                item.pages_left = info.pages - info.pagesRead
-            } else {
-                return@mapNotNull null
-            }
-            item.toProgressUpdate()
-        }
-        if (updates.isEmpty()) return
-        updateChapter.awaitAll(updates)
-        val updated = updates.map { it.id }.toSet()
-        markLinkedRead(allChapters.filter { it.read && it.id in updated }.map { it.chapter })
+        val changed = layout.applyProgress(allChapters, waiting)
+        if (changed.isEmpty()) return
+        updateChapter.awaitAll(changed.map { it.toProgressUpdate() })
+        markLinkedRead(changed.filter { it.read }.map { it.chapter })
         getChapters()
     }
 

@@ -1101,6 +1101,30 @@ class MangaDetailsController :
             .show()
     }
 
+    /** Lists the series Kavita relates to this one, such as its sequels and prequels, and opens the one tapped. */
+    private fun showRelatedSeries() {
+        val activity = activity ?: return
+        val related = presenter.relatedSeries
+        val titles = related.map {
+            val title = activity.getString(MR.strings.related_series_item, activity.getString(it.relation.label), it.title)
+            when {
+                it.isRead -> activity.getString(MR.strings.related_series_read, title)
+                it.isStarted -> activity.getString(MR.strings.related_series_started, title)
+                else -> title
+            }
+        }
+        activity.materialAlertDialog()
+            .setTitle(MR.strings.related_series)
+            .setItems(titles.toTypedArray()) { _, which ->
+                viewScope.launchUI {
+                    val series = withIOContext { presenter.seriesFor(related[which]) }
+                    router.pushController(MangaDetailsController(series).withFadeTransaction())
+                }
+            }
+            .setNegativeButton(MR.strings.close, null)
+            .show()
+    }
+
     /**
      * Shows the series this one is linked with on the other server, with a way to open or unlink it, or
      * offers series from the other server to link with, closest titles first.
@@ -1420,6 +1444,7 @@ class MangaDetailsController :
             !presenter.manga.isLocal() && presenter.manga.favorite
         menu.findItem(R.id.action_server_downloads)?.isVisible = !presenter.isLockedFromSearch && presenter.isSuwayomiSource
         menu.findItem(R.id.action_linked_series)?.isVisible = !presenter.isLockedFromSearch && presenter.canLinkSeries
+        menu.findItem(R.id.action_related_series)?.isVisible = !presenter.isLockedFromSearch && presenter.relatedSeries.isNotEmpty()
         menu.findItem(R.id.action_want_to_read)?.apply {
             val wanted = presenter.isInWantToRead
             isVisible = wanted != null && !presenter.isLockedFromSearch
@@ -1470,6 +1495,7 @@ class MangaDetailsController :
             )
             R.id.action_want_to_read -> presenter.toggleWantToRead()
             R.id.action_linked_series -> showLinkedSeries()
+            R.id.action_related_series -> showRelatedSeries()
             R.id.server_download_unread -> presenter.downloadOnServer(presenter.chapters.filter { !it.read })
             R.id.server_remove_read -> presenter.removeFromServer(presenter.allChapters.filter { it.read })
             else -> return super.onOptionsItemSelected(item)

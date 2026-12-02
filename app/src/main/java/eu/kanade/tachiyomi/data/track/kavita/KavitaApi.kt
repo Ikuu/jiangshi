@@ -328,6 +328,27 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
         authClient.newCall(POST(requestUrl, body = jsonBody(body))).awaitSuccess().close()
     }
 
+    /**
+     * The series Kavita relates to this one, such as its sequels and prequels, as the Kavita extension lists
+     * them, so ones already saved in the app are matched. EPUB series are left out, as they can't be opened.
+     */
+    suspend fun getRelatedSeries(seriesUrl: String): List<KavitaRelatedSeries.Related> = withIOContext {
+        val api = getApiFromUrl(seriesUrl)
+        val requestUrl = "$api/Series/all-related?seriesId=${getIdFromUrl(seriesUrl)}"
+        val related = authClient.newCall(GET(requestUrl)).awaitSuccess().parseAs<RelatedSeriesDto>()
+        related.byKind().flatMap { (relation, series) ->
+            series.filter { it.format != EPUB_FORMAT }.map { dto ->
+                KavitaRelatedSeries.Related(
+                    relation = relation,
+                    url = "$api/Series/${dto.id}",
+                    title = dto.name,
+                    pages = dto.pages,
+                    pagesRead = dto.pagesRead,
+                )
+            }
+        }
+    }
+
     /** Takes a series off On Deck until it's next read */
     suspend fun removeFromOnDeck(seriesUrl: String) = withIOContext {
         val requestUrl = "${getApiFromUrl(seriesUrl)}/Series/remove-from-on-deck?seriesId=${getIdFromUrl(seriesUrl)}"

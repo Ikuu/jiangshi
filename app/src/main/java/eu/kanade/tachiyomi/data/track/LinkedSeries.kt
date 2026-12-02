@@ -210,8 +210,8 @@ class LinkedSeries(private val trackManager: TrackManager) {
         return changed
     }
 
-    /** A chapter to carry on with in a linked series, from [server]. */
-    class Next(val manga: Manga, val chapter: Chapter, val server: StringResource)
+    /** A chapter to carry on with in a linked series, from [server], or in the sequel when [isSequel]. */
+    class Next(val manga: Manga, val chapter: Chapter, val server: StringResource, val isSequel: Boolean = false)
 
     /**
      * The chapter to carry on with in the series [manga] is linked with, once [after], the last chapter in [manga],

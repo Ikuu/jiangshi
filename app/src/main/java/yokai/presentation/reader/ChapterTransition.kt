@@ -319,7 +319,7 @@ private fun ChapterText(
     }
 }
 
-/** The chapter to carry on with in the linked series on the other server, after the last chapter here. */
+/** The chapter to carry on with in the linked series on the other server or the sequel, after the last chapter here. */
 @Composable
 private fun LinkedNextCard(next: LinkedSeries.Next, onOpen: (LinkedSeries.Next) -> Unit) {
     OutlinedCard(
@@ -332,14 +332,31 @@ private fun LinkedNextCard(next: LinkedSeries.Next, onOpen: (LinkedSeries.Next) 
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ChapterHeaderText(stringResource(MR.strings.linked_next_title, stringResource(next.server)))
-            Text(
-                text = next.chapter.preferredChapterName(next.manga),
-                fontSize = 20.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge,
-            )
+            if (next.isSequel) {
+                ChapterHeaderText(stringResource(MR.strings.sequel_next_title))
+                Text(
+                    text = next.manga.title,
+                    fontSize = 20.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = next.chapter.preferredChapterName(next.manga),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                ChapterHeaderText(stringResource(MR.strings.linked_next_title, stringResource(next.server)))
+                Text(
+                    text = next.chapter.preferredChapterName(next.manga),
+                    fontSize = 20.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
             FilledTonalButton(
                 onClick = { onOpen(next) },
                 modifier = Modifier.align(Alignment.End),

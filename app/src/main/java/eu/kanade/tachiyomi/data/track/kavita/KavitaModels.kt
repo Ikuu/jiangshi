@@ -1,8 +1,11 @@
 package eu.kanade.tachiyomi.data.track.kavita
 
+import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import dev.icerock.moko.resources.StringResource
 import kotlinx.serialization.Serializable
+import yokai.i18n.MR
 
 @Serializable
 data class SeriesDto(
@@ -92,7 +95,89 @@ data class KavitaSeriesLayout(
     val isComic: Boolean,
     /** Keyed by Kavita chapter ID */
     val chapters: Map<Int, KavitaChapterInfo>,
-)
+) {
+    /**
+     * Brings what's been read on the server into [chapters]: ones finished there are marked read, and ones
+     * partly read there pick up at the page reached. Progress only moves forward, so marking unread stays a
+     * choice made in the app, and chapters in [waiting], with marks still to be sent, are left alone.
+     * Returns the chapters it changed.
+     */
+    fun <T : Chapter> applyProgress(chapters: List<T>, waiting: Set<Int>): List<T> = chapters.filter { chapter ->
+        val id = KavitaApi.chapterId(chapter.url) ?: return@filter false
+        if (id in waiting) return@filter false
+        val info = this.chapters[id] ?: return@filter false
+        if (chapter.read || info.pages <= 0 || info.pagesRead <= 0) return@filter false
+        if (info.pagesRead >= info.pages) {
+            chapter.read = true
+        } else if (info.pagesRead > chapter.last_page_read) {
+            chapter.last_page_read = info.pagesRead
+            chapter.pages_left = info.pages - info.pagesRead
+        } else {
+            return@filter false
+        }
+        true
+    }
+}
+
+/**
+ * The series Kavita relates to a series, set on the server by hand or from its metadata. Sequels and
+ * prequels go both ways, so a series lists the one it follows as a prequel.
+ */
+@Serializable
+data class RelatedSeriesDto(
+    val prequels: List<SeriesDto> = emptyList(),
+    val sequels: List<SeriesDto> = emptyList(),
+    val parent: List<SeriesDto> = emptyList(),
+    val spinOffs: List<SeriesDto> = emptyList(),
+    val sideStories: List<SeriesDto> = emptyList(),
+    val adaptations: List<SeriesDto> = emptyList(),
+    val alternativeSettings: List<SeriesDto> = emptyList(),
+    val alternativeVersions: List<SeriesDto> = emptyList(),
+    val editions: List<SeriesDto> = emptyList(),
+    val annuals: List<SeriesDto> = emptyList(),
+    val contains: List<SeriesDto> = emptyList(),
+    val characters: List<SeriesDto> = emptyList(),
+    val cameos: List<SeriesDto> = emptyList(),
+    val doujinshis: List<SeriesDto> = emptyList(),
+    val others: List<SeriesDto> = emptyList(),
+) {
+    /** Each kind of relation with its series, in the order they're listed. */
+    fun byKind(): List<Pair<KavitaRelation, List<SeriesDto>>> = listOf(
+        KavitaRelation.Prequel to prequels,
+        KavitaRelation.Sequel to sequels,
+        KavitaRelation.Parent to parent,
+        KavitaRelation.SpinOff to spinOffs,
+        KavitaRelation.SideStory to sideStories,
+        KavitaRelation.Adaptation to adaptations,
+        KavitaRelation.AlternativeSetting to alternativeSettings,
+        KavitaRelation.AlternativeVersion to alternativeVersions,
+        KavitaRelation.Edition to editions,
+        KavitaRelation.Annual to annuals,
+        KavitaRelation.Contains to contains,
+        KavitaRelation.Character to characters,
+        KavitaRelation.Cameo to cameos,
+        KavitaRelation.Doujinshi to doujinshis,
+        KavitaRelation.Other to others,
+    )
+}
+
+enum class KavitaRelation(val label: StringResource) {
+    Prequel(MR.strings.relation_prequel),
+    Sequel(MR.strings.relation_sequel),
+    Parent(MR.strings.relation_parent),
+    SpinOff(MR.strings.relation_spin_off),
+    SideStory(MR.strings.relation_side_story),
+    Adaptation(MR.strings.relation_adaptation),
+    AlternativeSetting(MR.strings.relation_alternative_setting),
+    AlternativeVersion(MR.strings.relation_alternative_version),
+    Edition(MR.strings.relation_edition),
+    Annual(MR.strings.relation_annual),
+    Contains(MR.strings.relation_contains),
+    Character(MR.strings.relation_character),
+    Cameo(MR.strings.relation_cameo),
+    Doujinshi(MR.strings.relation_doujinshi),
+    Other(MR.strings.relation_other),
+}
 
 data class KavitaChapterInfo(
     /** Null for loose chapters and specials */

@@ -41,6 +41,7 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 - [ ] **1.8.0 features partly tested on a device.** On the tablet (2026-11-22), server status reached both servers, the settings appear, the sessions list opens with chapter names, and Linked series lists the Suwayomi series. Still to try: actually linking two series (including one outside the library, from 1.9.0), a recap notification, downloading ahead after finishing a Suwayomi chapter, and deleting a session.
 - [ ] **Goal progress between chapters untested in the reader.** The Statistics milestones were checked on the tablet (2026-11-23), but the card on the page between chapters, the nudge and the milestone notification haven't been seen on a device yet.
 - [ ] **1.11.0 untested on a device.** Month in review, a finished series reaching a milestone between chapters, and Carry on in a linked series after the last chapter haven't been tried on the tablet. The Read button sits on the page between chapters, so check a tap there opens the other series without the reader's tap zones getting in the way.
+- [ ] **Sequels from Kavita untested on a device.** Installed on the tablet 2026-12-02 but not tried yet: Related series in the menu of a Kavita series with relations set on the server, opening one outside the library, and the sequel card after a series' last chapter, including one partly read on Kavita.
 - [ ] **Untested on a device.** Marking chapters read or unread from the library and Recents screens uses the same code as the series screen, but hasn't been tried on a real device.
 
 ## Done
@@ -78,6 +79,7 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **One series on both servers** | Link a series in Kavita with the same series in Suwayomi, so reading one marks the matching chapters read in the other | 1.8.0 |
 | **Link to a series outside the library** | Linked series searches the other server, so the series there doesn't need adding to the library first. Its chapters are fetched from its server when needed, and Clear database keeps it | 1.9.0 |
 | **Carry on in the linked series** | After the last chapter of a linked series, the page between chapters offers the next unread chapter in the series on the other server, with a Read button | 1.11.0 |
+| **Sequels from Kavita** | Related series in the series menu lists the series Kavita relates to this one, and after the last chapter the page between chapters offers the sequel, picking up where you are on Kavita | Unreleased |
 
 ### Statistics and goals
 

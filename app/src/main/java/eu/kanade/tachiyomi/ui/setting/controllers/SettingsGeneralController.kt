@@ -38,8 +38,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import eu.kanade.tachiyomi.data.preference.changesIn
-import eu.kanade.tachiyomi.data.stats.StreakReminderJob
-import eu.kanade.tachiyomi.data.stats.WeeklyRecapJob
+import eu.kanade.tachiyomi.data.stats.StreakReminder
+import eu.kanade.tachiyomi.data.stats.WeeklyRecapReminder
 import eu.kanade.tachiyomi.data.stats.MilestoneNotifier
 import eu.kanade.tachiyomi.util.system.launchIO
 import java.time.format.TextStyle
@@ -133,17 +133,17 @@ class SettingsGeneralController : SettingsLegacyController() {
             }
 
             // Either change moves or cancels the scheduled reminder
-            preferences.streakReminder().changesIn(viewScope) { StreakReminderJob.setupTask(context) }
-            preferences.streakReminderHour().changesIn(viewScope) { StreakReminderJob.setupTask(context) }
+            preferences.streakReminder().changesIn(viewScope) { StreakReminder.setupTask(context) }
+            preferences.streakReminderHour().changesIn(viewScope) { StreakReminder.setupTask(context) }
 
             switchPreference {
                 bindTo(preferences.weeklyRecap())
                 titleRes = MR.strings.weekly_recap
-                val day = WeeklyRecapJob.recapDay().getDisplayName(TextStyle.FULL, Locale.getDefault())
-                val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(LocalTime.of(WeeklyRecapJob.HOUR, 0))
+                val day = WeeklyRecapReminder.recapDay().getDisplayName(TextStyle.FULL, Locale.getDefault())
+                val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(LocalTime.of(WeeklyRecapReminder.HOUR, 0))
                 summary = context.getString(MR.strings.weekly_recap_summary, day, time)
             }
-            preferences.weeklyRecap().changesIn(viewScope) { WeeklyRecapJob.setupTask(context) }
+            preferences.weeklyRecap().changesIn(viewScope) { WeeklyRecapReminder.setupTask(context) }
 
             switchPreference {
                 bindTo(preferences.milestoneNotifications())

@@ -4,6 +4,9 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Fixes
+- The streak reminder and weekly recap come at the time set. While the tablet was idle, Android could hold them back by an hour or more, so the streak reminder often came after you'd started reading, when it no longer applied, and didn't show at all
+
 ## [1.11.0] - 2026-11-26
 
 ### Additions

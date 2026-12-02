@@ -22,7 +22,7 @@ import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
-import eu.kanade.tachiyomi.data.stats.StreakReminderJob
+import eu.kanade.tachiyomi.data.stats.StreakReminder
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.TrackService
@@ -870,7 +870,7 @@ class ReaderViewModel(
                 insertReadingSession.await(session)
                 // Once today's reading is enough to keep the streak going, the reminder no longer applies
                 if (Streak.atRisk(getReadingSessions.awaitAll(), Instant.now(), ZoneId.systemDefault()) == null) {
-                    StreakReminderJob.dismiss(Injekt.get<Application>())
+                    StreakReminder.dismiss(Injekt.get<Application>())
                 }
             } catch (e: Exception) {
                 Logger.e(e) { "Unable to save reading session" }

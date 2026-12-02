@@ -331,8 +331,9 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
     /**
      * The series Kavita relates to this one, such as its sequels and prequels, as the Kavita extension lists
      * them, so ones already saved in the app are matched. EPUB series are left out, as they can't be opened.
+     * Covers need [apiKey] to load; without it they're left out.
      */
-    suspend fun getRelatedSeries(seriesUrl: String): List<KavitaRelatedSeries.Related> = withIOContext {
+    suspend fun getRelatedSeries(seriesUrl: String, apiKey: String? = null): List<KavitaRelatedSeries.Related> = withIOContext {
         val api = getApiFromUrl(seriesUrl)
         val requestUrl = "$api/Series/all-related?seriesId=${getIdFromUrl(seriesUrl)}"
         val related = authClient.newCall(GET(requestUrl)).awaitSuccess().parseAs<RelatedSeriesDto>()
@@ -344,6 +345,7 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
                     title = dto.name,
                     pages = dto.pages,
                     pagesRead = dto.pagesRead,
+                    coverUrl = apiKey?.takeIf { it.isNotBlank() }?.let { "$api/image/series-cover?seriesId=${dto.id}&apiKey=$it" },
                 )
             }
         }

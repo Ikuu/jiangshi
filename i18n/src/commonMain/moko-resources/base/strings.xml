@@ -1164,9 +1164,6 @@
     <string name="linked_next_read">Read</string>
     <string name="sequel_next_title">Carry on with the sequel</string>
     <string name="related_series">Related series</string>
-    <string name="related_series_item">%1$s: %2$s</string>
-    <string name="related_series_read">%1$s · Read</string>
-    <string name="related_series_started">%1$s · Started</string>
     <string name="relation_prequel">Prequel</string>
     <string name="relation_sequel">Sequel</string>
     <string name="relation_parent">Parent</string>

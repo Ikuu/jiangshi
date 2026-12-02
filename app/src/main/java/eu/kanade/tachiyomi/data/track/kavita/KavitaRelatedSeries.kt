@@ -6,6 +6,8 @@ import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.data.track.LinkedSeries
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.source.ConfigurableSource
+import eu.kanade.tachiyomi.source.sourcePreferences
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import kotlinx.coroutines.CancellationException
@@ -15,6 +17,8 @@ import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.UpdateManga
+import yokai.domain.manga.models.MangaCover
+import yokai.domain.manga.models.cover
 
 /**
  * Series Kavita relates to a Kavita series, such as its sequels, prequels and spin-offs, as set on the server.
@@ -30,19 +34,51 @@ class KavitaRelatedSeries(private val trackManager: TrackManager) {
     private val updateChapter: UpdateChapter by injectLazy()
 
     /** A series related to another on the same Kavita server, with how far it's been read there. */
-    class Related(val relation: KavitaRelation, val url: String, val title: String, val pages: Int, val pagesRead: Int) {
+    class Related(
+        val relation: KavitaRelation,
+        val url: String,
+        val title: String,
+        val pages: Int,
+        val pagesRead: Int,
+        val coverUrl: String? = null,
+    ) {
         val isRead get() = pages > 0 && pagesRead >= pages
         val isStarted get() = pagesRead > 0
+
+        /** How far it's been read on the server, from 0 to 1. */
+        val progress get() = if (pages > 0) (pagesRead.toFloat() / pages).coerceIn(0f, 1f) else 0f
+
+        /** The cover to show, set by [KavitaRelatedSeries.related]: the saved series' own if it's in the database. */
+        var cover: MangaCover? = null
+            internal set
     }
 
     private val kavita get() = trackManager.kavita
 
     private fun isKavita(manga: Manga) = kavita.accept(trackManager.sourceManager.getOrStub(manga.source))
 
-    /** The series Kavita relates to [manga], prequels and sequels first. Empty for series from elsewhere. */
+    /**
+     * The series Kavita relates to [manga], prequels and sequels first, with their covers. Empty for series from
+     * elsewhere. A series already in the database shows the cover saved there, which may be a custom one.
+     */
     suspend fun related(manga: Manga): List<Related> {
         if (!isKavita(manga)) return emptyList()
-        return kavita.api.getRelatedSeries(manga.url)
+        val apiKey = (trackManager.sourceManager.get(manga.source) as? ConfigurableSource)
+            ?.sourcePreferences()?.getString("APIKEY", "")
+        return kavita.api.getRelatedSeries(manga.url, apiKey).onEach { related ->
+            val saved = getManga.awaitByUrlAndSource(related.url, manga.source)
+            related.cover = when {
+                saved != null && !saved.thumbnail_url.isNullOrBlank() -> saved.cover()
+                related.coverUrl != null -> MangaCover(
+                    mangaId = saved?.id,
+                    sourceId = manga.source,
+                    url = related.coverUrl,
+                    lastModified = 0L,
+                    inLibrary = false,
+                )
+                else -> null
+            }
+        }
     }
 
     /** The series in the database for [related], on the same server as [manga], adding it if it isn't there yet. */

@@ -163,6 +163,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 import yokai.domain.manga.models.cover
 import yokai.i18n.MR
 import yokai.presentation.core.Constants
+import yokai.presentation.manga.components.RelatedSeriesGrid
+import yokai.presentation.theme.YokaiTheme
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import yokai.util.lang.getString
 import android.R as AR
 
@@ -1101,26 +1108,35 @@ class MangaDetailsController :
             .show()
     }
 
-    /** Lists the series Kavita relates to this one, such as its sequels and prequels, and opens the one tapped. */
+    /**
+     * Shows the series Kavita relates to this one, such as its sequels and prequels, as covers grouped by how
+     * they're related, and opens the one tapped.
+     */
     private fun showRelatedSeries() {
         val activity = activity ?: return
         val related = presenter.relatedSeries
-        val titles = related.map {
-            val title = activity.getString(MR.strings.related_series_item, activity.getString(it.relation.label), it.title)
-            when {
-                it.isRead -> activity.getString(MR.strings.related_series_read, title)
-                it.isStarted -> activity.getString(MR.strings.related_series_started, title)
-                else -> title
-            }
-        }
-        activity.materialAlertDialog()
-            .setTitle(MR.strings.related_series)
-            .setItems(titles.toTypedArray()) { _, which ->
-                viewScope.launchUI {
-                    val series = withIOContext { presenter.seriesFor(related[which]) }
-                    router.pushController(MangaDetailsController(series).withFadeTransaction())
+        var dialog: DialogInterface? = null
+        val content = ComposeView(activity).apply {
+            setViewTreeLifecycleOwner(activity as? LifecycleOwner)
+            setViewTreeSavedStateRegistryOwner(activity as? SavedStateRegistryOwner)
+            setContent {
+                YokaiTheme {
+                    RelatedSeriesGrid(
+                        related = related,
+                        onOpen = { series ->
+                            dialog?.dismiss()
+                            viewScope.launchUI {
+                                val manga = withIOContext { presenter.seriesFor(series) }
+                                router.pushController(MangaDetailsController(manga).withFadeTransaction())
+                            }
+                        },
+                    )
                 }
             }
+        }
+        dialog = activity.materialAlertDialog()
+            .setTitle(MR.strings.related_series)
+            .setView(content)
             .setNegativeButton(MR.strings.close, null)
             .show()
     }

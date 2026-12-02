@@ -4,6 +4,11 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-02
+
+### Changes
+- Related series shows each series' cover, labelled with how it's related, such as Prequel or Sequel, with its title underneath, in place of a text list. A tick marks a series you've read on Kavita, and a bar along the bottom of the cover shows how far you've got in one you've started
+
 ## [1.12.0] - 2026-12-02
 
 ### Additions

@@ -79,7 +79,7 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **One series on both servers** | Link a series in Kavita with the same series in Suwayomi, so reading one marks the matching chapters read in the other | 1.8.0 |
 | **Link to a series outside the library** | Linked series searches the other server, so the series there doesn't need adding to the library first. Its chapters are fetched from its server when needed, and Clear database keeps it | 1.9.0 |
 | **Carry on in the linked series** | After the last chapter of a linked series, the page between chapters offers the next unread chapter in the series on the other server, with a Read button | 1.11.0 |
-| **Sequels from Kavita** | Related series in the series menu lists the series Kavita relates to this one, and after the last chapter the page between chapters offers the sequel, picking up where you are on Kavita | Unreleased |
+| **Sequels from Kavita** | Related series in the series menu lists the series Kavita relates to this one, and after the last chapter the page between chapters offers the sequel, picking up where you are on Kavita | 1.12.0 |
 
 ### Statistics and goals
 

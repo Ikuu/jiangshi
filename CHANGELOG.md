@@ -4,6 +4,8 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-02
+
 ### Additions
 - Kavita series list the series Kavita relates to them, such as sequels, prequels and spin-offs, from Related series in the series menu. Each says how it's related and whether you've started or read it on Kavita. Tap one to open it; it doesn't need to be in your library. The menu item shows when the series has any relations set on the server
 - After the last chapter of a Kavita series with a sequel, the page between chapters offers the sequel, starting at its first chapter you haven't read in the app or on Kavita and at the page you reached there. Tap Read to carry on. A linked series with more chapters comes first, and a sequel you've already read on Kavita is skipped for the next one

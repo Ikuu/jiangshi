@@ -1,6 +1,6 @@
 # Feature ideas
 
-Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to on 2026-11-23 and checked against 1.11.0 on 2026-11-26. Open ideas are grouped by area, with done ones and the release they shipped in at the end.
+Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to on 2026-12-02 and checked against 1.12.1 on 2026-12-02. Open ideas are grouped by area, with done ones and the release they shipped in at the end.
 
 ## To do
 
@@ -10,6 +10,9 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | --- | --- | --- |
 | **Kavita ratings** | The score in the Kavita tracking sheet is saved on the server | Small |
 | **Kavita collections and reading lists** | Browse a collection or reading list from the Kavita source, in its own order | Medium |
+| **Open EPUBs elsewhere** | Kavita EPUBs stay in On Deck and Want to Read, and open in Kavita's web reader or an EPUB app, rather than being left out | Small |
+| **Creators on Kavita** | Tap a writer or artist on a Kavita series page to list their other series on the server | Medium |
+| **Spreads from Kavita page sizes** | Kavita reports each page's width and height before the image downloads, so double page mode can pair pages correctly from the start, rather than finding a spread once it loads | Medium |
 
 ### Suwayomi
 
@@ -18,6 +21,15 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **Remove read chapters from the server** | Optionally remove a chapter's server download once it's read, keeping the last few, so the server's disk doesn't fill up | Small |
 | **Suwayomi server library** | A button when browsing the Suwayomi source, listing the series in the server's library, like Kavita's On Deck | Small to medium |
 | **Suwayomi categories** | Series take on their categories from the server | Medium |
+| **Link trackers on the Suwayomi server** | The tracking sheet already lists the trackers linked on the server; it could also link one there without opening the WebUI | Medium |
+
+### Both servers
+
+| Idea | What you'd get | Effort |
+| --- | --- | --- |
+| **Suggested links** | Look through the library for series on both servers with matching or alternative titles that aren't linked yet, and offer to link each with a tap | Small to medium |
+| **Two addresses per server** | A home network address and a remote or VPN address for each server, using whichever answers. Server status says which is in use | Small to medium |
+| **Alert when sync gets stuck** | A notification or a badge on Settings when something has sat in Waiting to send for over a day, or failed because a sign-in wasn't accepted | Small |
 
 ### Statistics and goals
 
@@ -26,6 +38,8 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **Rest days** | Choose one or two days a week that don't break the streak if you don't read | Small |
 | **Export statistics** | Save reading sessions as a CSV file | Small |
 | **Older reading in Statistics** | Chapters read before 1.5.0 count towards Statistics, estimated from the time read and date already in history, and marked as estimated | Small to medium |
+| **Reading done elsewhere** | Chapters that sync finds read in Kavita's web reader or Suwayomi's WebUI add estimated sessions to Statistics, marked as read elsewhere, so reading at the PC counts towards the streak and goal | Small to medium |
+| **Backlog trend** | Save the unread count once a day and chart it, so Month in review can say how much the backlog grew or shrank, and Statistics whether you're keeping up with new releases | Small to medium |
 | **Statistics widget** | A home screen widget with the current streak and today's progress towards the goal. The app already has a widget module to build on | Medium |
 
 ### Series pages and reader
@@ -34,6 +48,8 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | --- | --- | --- |
 | **Finish by a date** | Set a date to finish a series, and its page says how much a day that needs, next to the time left | Small |
 | **Time left in the chapter** | The reader's menu says roughly how long the rest of the chapter would take at your pace | Small |
+| **Caught up, and next chapter expected** | Work out how often a series gets new chapters from their upload dates and show "Caught up · new chapters about every 7 days, next around 9 Dec", with a Waiting for list. A series well past its usual gap is flagged, as its source may have broken or moved | Small |
+| **Summary when leaving the reader** | A short message on closing the reader, such as "24 min · 3 chapters · today's goal met" | Small |
 
 ## Known follow-ups
 
@@ -41,7 +57,7 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 - [ ] **1.8.0 features partly tested on a device.** On the tablet (2026-11-22), server status reached both servers, the settings appear, the sessions list opens with chapter names, and Linked series lists the Suwayomi series. Still to try: actually linking two series (including one outside the library, from 1.9.0), a recap notification, downloading ahead after finishing a Suwayomi chapter, and deleting a session.
 - [ ] **Goal progress between chapters untested in the reader.** The Statistics milestones were checked on the tablet (2026-11-23), but the card on the page between chapters, the nudge and the milestone notification haven't been seen on a device yet.
 - [ ] **1.11.0 untested on a device.** Month in review, a finished series reaching a milestone between chapters, and Carry on in a linked series after the last chapter haven't been tried on the tablet. The Read button sits on the page between chapters, so check a tap there opens the other series without the reader's tap zones getting in the way.
-- [ ] **Sequels from Kavita untested on a device.** Installed on the tablet 2026-12-02 but not tried yet: Related series in the menu of a Kavita series with relations set on the server, opening one outside the library, and the sequel card after a series' last chapter, including one partly read on Kavita.
+- [ ] **Sequel card between chapters untested on a device.** Related series was checked on the tablet (2026-12-02): covers load, the read tick shows, and tapping the sequel opens it outside the library. Still to try: the sequel card after a series' last chapter, including a sequel partly read on Kavita, and the progress bar on a related series that's been started.
 - [ ] **Untested on a device.** Marking chapters read or unread from the library and Recents screens uses the same code as the series screen, but hasn't been tried on a real device.
 
 ## Done
@@ -80,6 +96,7 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **Link to a series outside the library** | Linked series searches the other server, so the series there doesn't need adding to the library first. Its chapters are fetched from its server when needed, and Clear database keeps it | 1.9.0 |
 | **Carry on in the linked series** | After the last chapter of a linked series, the page between chapters offers the next unread chapter in the series on the other server, with a Read button | 1.11.0 |
 | **Sequels from Kavita** | Related series in the series menu lists the series Kavita relates to this one, and after the last chapter the page between chapters offers the sequel, picking up where you are on Kavita | 1.12.0 |
+| **Related series covers** | Related series shows covers labelled with the relation, with a tick once read and a bar once started, in place of a text list | 1.12.1 |
 
 ### Statistics and goals
 

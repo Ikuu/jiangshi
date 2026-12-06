@@ -4,6 +4,11 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-06
+
+### Fixes
+- Rotating back to portrait after a two-page spread stays on the page you were reading. Rotating to landscape on page 18 shows 17 and 18 together, and rotating back had gone to page 17
+
 ## [1.12.1] - 2026-12-02
 
 ### Changes

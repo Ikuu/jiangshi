@@ -252,7 +252,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
      * activity of the change and requests the preload of the next chapter if this is the last page.
      */
     private fun onReaderPageSelected(page: ReaderPage, allowPreload: Boolean, hasExtraPage: Boolean, forward: Boolean?) {
-        activity.onPageSelected(page, hasExtraPage)
+        selectPage(page, hasExtraPage)
 
         // Notify holder of page change
         val holder = getPageHolder(page)
@@ -275,6 +275,22 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         if (inPreloadRange && allowPreload && page.chapter == adapter.currentChapter) {
             Logger.d { "Request preload next chapter because we're at page ${page.number} of ${pages.size}" }
             adapter.nextTransition?.to?.let(activity::requestPreloadChapter)
+        }
+    }
+
+    /**
+     * Reports [page] as the one on screen. A pair is reported by its first page, which the view
+     * model keeps as the page to restore after a rotation. If the viewer was sent to the other
+     * page of the pair and the user hasn't moved since, keep that one instead, so rotating back
+     * to single pages doesn't go back a page.
+     */
+    private fun selectPage(page: ReaderPage, hasExtraPage: Boolean) {
+        activity.onPageSelected(page, hasExtraPage)
+        val pending = pendingRequestedPage ?: return
+        if (hasExtraPage && pending != page && pending.chapter == page.chapter &&
+            adapter.joinedItems.any { it.first == page && it.second == pending }
+        ) {
+            page.chapter.requestedPage = pending.index
         }
     }
 
@@ -409,7 +425,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
                 // Call this since with double shift onPageChange wont get called (it shouldn't)
                 // Instead just update the page count in ui
                 val joinedItem = adapter.joinedItems.firstOrNull { it.first == page || it.second == page }
-                activity.onPageSelected(
+                selectPage(
                     joinedItem?.first as? ReaderPage ?: page,
                     joinedItem?.second is ReaderPage,
                 )

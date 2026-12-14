@@ -16,13 +16,9 @@ class GetChapter(
 
     suspend fun awaitById(id: Long) = chapterRepository.getChapterById(id)
 
-    suspend fun awaitAllByUrl(chapterUrl: String, filterScanlators: Boolean) =
-        chapterRepository.getChaptersByUrl(chapterUrl, filterScanlators)
     suspend fun awaitByUrl(chapterUrl: String, filterScanlators: Boolean) =
         chapterRepository.getChapterByUrl(chapterUrl, filterScanlators)
 
-    suspend fun awaitAllByUrlAndMangaId(chapterUrl: String, mangaId: Long, filterScanlators: Boolean) =
-        chapterRepository.getChaptersByUrlAndMangaId(chapterUrl, mangaId, filterScanlators)
     suspend fun awaitByUrlAndMangaId(chapterUrl: String, mangaId: Long, filterScanlators: Boolean) =
         chapterRepository.getChapterByUrlAndMangaId(chapterUrl, mangaId, filterScanlators)
 

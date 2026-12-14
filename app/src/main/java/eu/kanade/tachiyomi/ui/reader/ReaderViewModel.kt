@@ -110,7 +110,6 @@ import java.util.Locale
 import yokai.domain.storage.StorageManager
 import yokai.domain.track.interactor.GetTrack
 import yokai.i18n.MR
-import yokai.util.lang.getString
 
 /**
  * Presenter used by the activity to perform background operations.

@@ -118,23 +118,6 @@ class DownloadProvider(private val context: Context) {
      * @param source the source of the chapter.
      */
     /*
-    fun renameChapters() {
-        val sourceManager by injectLazy<SourceManager>()
-        val mangas = db.getFavoriteMangas().executeAsBlocking()
-        mangas.forEach sfor@{ manga ->
-            val sourceId = manga.source
-            val source = sourceManager.get(sourceId) ?: return@sfor
-            val mangaDir = findMangaDir(manga, source) ?: return@sfor
-            mangaDir.listFiles()?.forEach {
-                val nameSplit = it.name?.split("_")?.toMutableList() ?: return@sfor
-                if (nameSplit.size > 2 && nameSplit.first().first().isDigit()) {
-                    nameSplit.removeAt(0)
-                    val newName = nameSplit.joinToString("_").removePrefix("null_")
-                    it.renameTo(newName)
-                }
-            }
-        }
-    }
     */
 
     fun renameMangaFolder(from: String, to: String, sourceId: Long) {

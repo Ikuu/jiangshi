@@ -880,10 +880,6 @@ class MangaDetailsController :
         }
     }
 
-    fun setRefresh(enabled: Boolean) {
-        binding.swipeRefresh.isRefreshing = enabled
-    }
-
     fun updateChapterDownload(download: Download) {
         getHolder(download.chapter)?.notifyStatus(
             download.status,

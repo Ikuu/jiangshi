@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.coil
 
-import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import co.touchlab.kermit.Logger
 import coil3.ImageLoader
@@ -297,21 +296,6 @@ class MangaCoverFetcher(
         fileScope.launch {
             MangaCoverMetadata.setRatioAndColors(mangaId, mangaThumbnailUrl, isInLibrary, ogFile, force)
         }
-    }
-
-    /** Modified from [MimeTypeMap.getFileExtensionFromUrl] to be more permissive with special characters. */
-    private fun MimeTypeMap.getMimeTypeFromUrl(url: String?): String? {
-        if (url.isNullOrBlank()) {
-            return null
-        }
-
-        val extension = url
-            .substringBeforeLast('#') // Strip the fragment.
-            .substringBeforeLast('?') // Strip the query.
-            .substringAfterLast('/') // Get the last path segment.
-            .substringAfterLast('.', missingDelimiterValue = "") // Get the file extension.
-
-        return getMimeTypeFromExtension(extension)
     }
 
     private fun getResourceType(cover: String?): Type? {

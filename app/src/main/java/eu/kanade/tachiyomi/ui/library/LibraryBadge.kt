@@ -12,7 +12,6 @@ import com.google.android.material.shape.MaterialShapeDrawable
 import eu.kanade.tachiyomi.R
 import yokai.i18n.MR
 import yokai.util.lang.getString
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.databinding.UnreadDownloadBadgeBinding
 import eu.kanade.tachiyomi.util.system.contextCompatColor
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -169,16 +168,4 @@ class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeS
         setUnreadDownload(chapters ?: 0, 0, chapters != null, null, true)
     }
 
-    fun setInLibrary(inLibrary: Boolean) {
-        this.isVisible = inLibrary
-        binding.unreadAngle.isVisible = false
-        binding.unreadText.updatePaddingRelative(start = 5.dpToPx)
-        binding.unreadText.isVisible = inLibrary
-        binding.unreadText.text = context.getString(MR.strings.in_library)
-        binding.unreadText.background =
-            MaterialShapeDrawable(makeShapeCorners(radius, radius)).apply {
-                this.fillColor =
-                    ColorStateList.valueOf(context.getResourceColor(R.attr.colorSecondary))
-            }
-    }
 }

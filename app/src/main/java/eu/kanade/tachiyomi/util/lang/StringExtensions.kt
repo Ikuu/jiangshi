@@ -22,13 +22,11 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import yokai.i18n.MR
 import yokai.util.lang.getString
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.*
-import kotlin.math.floor
 import android.R as AR
 
 /**
@@ -72,26 +70,9 @@ fun String.removeArticles(): String {
     }
 }
 
-val String.sqLite: String
-    get() = replace("'", "''")
-
 fun String.trimOrNull(): String? {
     val trimmed = trim()
     return if (trimmed.isBlank()) null else trimmed
-}
-
-/**
- * Replaces the given string to have at most [count] characters using [replacement] near the center.
- * If [replacement] is longer than [count] an exception will be thrown when `length > count`.
- */
-fun String.truncateCenter(count: Int, replacement: String = "..."): String {
-    if (length <= count) {
-        return this
-    }
-
-    val pieceLength: Int = floor((count - replacement.length).div(2.0)).toInt()
-
-    return "${take(pieceLength)}$replacement${takeLast(pieceLength)}"
 }
 
 fun String.capitalizeWords(): String {

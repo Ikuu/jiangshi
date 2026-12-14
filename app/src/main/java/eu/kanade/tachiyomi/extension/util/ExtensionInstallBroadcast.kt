@@ -77,7 +77,6 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
     }
 
     companion object {
-        const val INSTALL_REQUEST_CODE = 500
         const val EXTRA_SESSION_ID = "ExtensionInstaller.extra.SESSION_ID"
         const val PACKAGE_INSTALLED_ACTION =
             "eu.kanade.tachiyomi.SESSION_API_PACKAGE_INSTALLED"

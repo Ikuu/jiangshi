@@ -133,13 +133,6 @@ class WebtoonTransitionHolder(
     }
 
     /**
-     * Sets the loaded state on the pages container.
-     */
-    private fun setLoaded() {
-        // No additional view is added
-    }
-
-    /**
      * Sets the error state on the pages container.
      */
     private fun setError(error: Throwable, transition: ChapterTransition) {

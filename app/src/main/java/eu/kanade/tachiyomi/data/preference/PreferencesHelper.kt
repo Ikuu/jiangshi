@@ -65,8 +65,6 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun hasShownNotifPermission() = preferenceStore.getBoolean("has_shown_notification_permission", false)
 
-    fun hasDeniedA11FilePermission() = preferenceStore.getBoolean(Keys.deniedA11FilePermission, false)
-
     fun nightMode() = preferenceStore.getInt(Keys.nightMode, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
 
     fun themeDarkAmoled() = preferenceStore.getBoolean(Keys.themeDarkAmoled, false)
@@ -223,8 +221,6 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     // TODO: SourcePref
     fun lastUsedSources() = preferenceStore.getStringSet("last_used_sources", emptySet())
-
-    fun lastVersionCode() = preferenceStore.getInt("last_version_code", 0)
 
     fun browseAsList() = preferenceStore.getBoolean(Keys.catalogueAsList, false)
 
@@ -468,8 +464,6 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun hideChapterTitlesByDefault() = preferenceStore.getBoolean(Keys.hideChapterTitles, false)
 
     fun chaptersDescAsDefault() = preferenceStore.getBoolean(Keys.chaptersDescAsDefault, true)
-
-    fun sortChapterByAscendingOrDescending() = preferenceStore.getInt(Keys.defaultChapterSortByAscendingOrDescending, Manga.CHAPTER_SORT_DESC)
 
     fun coverRatios() = preferenceStore.getStringSet(Keys.coverRatios, emptySet())
 

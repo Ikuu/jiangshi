@@ -9,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.widget.FrameLayout
 import androidx.annotation.ArrayRes
-import androidx.annotation.StringRes
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
@@ -17,14 +16,11 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.forEach
 import androidx.core.view.get
 import eu.kanade.tachiyomi.R
-import yokai.i18n.MR
 import yokai.util.lang.getString
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.databinding.MaterialSpinnerViewBinding
 import eu.kanade.tachiyomi.util.lang.tintText
 import eu.kanade.tachiyomi.util.system.getResourceColor
-import eu.kanade.tachiyomi.util.system.toast
 import kotlin.math.max
 
 class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
@@ -130,17 +126,6 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         }
         updateOriginalPositionMenu()
         binding.detailView.text = entries.getOrNull(selection).orEmpty()
-    }
-
-    fun setDisabledState(@StringRes messageRes: Int = 0) {
-        alpha = 0.5f
-        popup = null
-        setOnTouchListener(null)
-        setOnClickListener {
-            if (messageRes != 0) {
-                context.toast(messageRes)
-            }
-        }
     }
 
     fun bindToPreference(pref: Preference<Int>, offset: Int = 0, block: ((Int) -> Unit)? = null) {

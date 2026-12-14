@@ -114,8 +114,6 @@ interface Manga : SManga {
     val usesLocalFilter: Boolean
         get() = chapter_flags and CHAPTER_FILTER_LOCAL_MASK == CHAPTER_FILTER_LOCAL
 
-    fun showChapterTitle(defaultShow: Boolean): Boolean = chapter_flags and CHAPTER_DISPLAY_MASK == CHAPTER_DISPLAY_NUMBER
-
     fun getOriginalGenres(): List<String>? {
         return (originalGenre ?: genre)?.split(",")
             ?.mapNotNull { tag -> tag.trim().takeUnless { it.isBlank() } }

@@ -216,16 +216,6 @@ class ChapterUtil {
 
         const val scanlatorSeparator = " [.] "
 
-        fun getScanlators(scanlators: String?): List<String> {
-            if (scanlators.isNullOrBlank()) return emptyList()
-            return scanlators.split(scanlatorSeparator).distinct()
-        }
-
-        fun getScanlatorString(scanlators: Set<String>): String {
-            if (scanlators.isEmpty()) return ""
-            return scanlators.toList().sorted().joinToString(scanlatorSeparator)
-        }
-
         fun Chapter.preferredChapterName(context: Context, manga: Manga, preferences: PreferencesHelper): String {
             return if (manga.hideChapterTitle(preferences) && isRecognizedNumber) {
                 val number = decimalFormat.format(chapter_number.toDouble())

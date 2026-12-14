@@ -55,8 +55,5 @@ class AppUpdateJob(private val context: Context, workerParams: WorkerParameters)
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
-        fun cancelTask(context: Context) {
-            WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
-        }
     }
 }

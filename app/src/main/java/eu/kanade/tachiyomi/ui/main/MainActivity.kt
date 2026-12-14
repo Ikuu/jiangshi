@@ -39,7 +39,6 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.animation.doOnEnd
 import androidx.core.content.getSystemService
 import androidx.core.graphics.ColorUtils
-import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -76,11 +75,9 @@ import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.AppUpdateNotifier
 import eu.kanade.tachiyomi.data.updater.AppUpdateResult
-import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.databinding.MainActivityBinding
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.online.HttpSource
-import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
@@ -116,7 +113,6 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.prepareSideNavContext
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
-import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.tryTakePersistableUriPermission
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.BackHandlerControllerInterface
@@ -1227,10 +1223,6 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         nav.selectedItemId = startingTab()
     }
 
-    fun goToTab(@IdRes id: Int) {
-        nav.selectedItemId = id
-    }
-
     private fun setRoot(controller: Controller, id: Int) {
         router.setRoot(controller.withFadeInTransaction().tag(id.toString()))
     }
@@ -1529,39 +1521,6 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
         }
     }
-
-    private fun whatsNewSheet() = MaterialMenuSheet(
-        this,
-        listOf(
-            MaterialMenuSheet.MenuSheetItem(
-                0,
-                textRes = MR.strings.whats_new_this_release,
-                drawable = R.drawable.ic_new_releases_outline_24dp,
-            ),
-            MaterialMenuSheet.MenuSheetItem(
-                1,
-                textRes = MR.strings.close,
-                drawable = R.drawable.ic_close_24dp,
-            ),
-        ),
-        title = getString(MR.strings.updated_to_, BuildConfig.VERSION_NAME),
-        showDivider = true,
-        selectedId = 0,
-        onMenuItemClicked = { _, item ->
-            if (item == 0) {
-                try {
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        RELEASE_URL.toUri(),
-                    )
-                    startActivity(intent)
-                } catch (e: Throwable) {
-                    toast(e.message)
-                }
-            }
-            true
-        },
-    )
 
     private inner class GestureListener : GestureDetector.SimpleOnGestureListener() {
         private var startingX = 0f

@@ -142,9 +142,6 @@ interface JayAppBarScrollBehavior {
 internal val JayAppBarScrollBehavior.rawTopScrollOffset: Float
     get() = scrollOffset + bottomHeightPx
 
-internal fun JayAppBarScrollBehavior.overallTopScrollOffset(): Float
-    = rawTopScrollOffset.fastCoerceIn(-(topHeightPx + searchHeightPx), 0f)
-
 internal fun JayAppBarScrollBehavior.searchScrollOffset(): Float
     = (rawTopScrollOffset + topHeightPx).fastCoerceIn(-(searchHeightPx + insetPaddingForSearchPx), 0f)
 
@@ -479,7 +476,6 @@ private class EnterAlwaysCollapsedAppBarScrollBehavior(
                     settleAppBar(available.y, flingAnimationSpec, snapAnimationSpec)
             }
         }
-
 
     companion object {
         fun Saver(

@@ -107,5 +107,3 @@ val RELEASE_TAG: String by lazy {
 
 // Jiangshi: check Jiangshi's releases, not Yokai's
 const val GITHUB_REPO = "Ikuu/jiangshi"
-
-val RELEASE_URL = "https://github.com/$GITHUB_REPO/releases/tag/$RELEASE_TAG"

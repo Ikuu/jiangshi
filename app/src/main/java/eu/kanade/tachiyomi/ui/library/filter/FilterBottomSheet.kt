@@ -480,10 +480,6 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
             }
     }
 
-    private fun addForClear(): Int {
-        return if (clearButton.parent != null) 1 else 0
-    }
-
     private fun mapOfFilters(char: Char): FilterTagGroup? {
         return when (Filters.filterOf(char)) {
             Filters.UnreadProgress -> unreadProgress

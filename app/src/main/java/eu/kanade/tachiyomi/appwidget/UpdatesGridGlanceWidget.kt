@@ -37,8 +37,6 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.launchIO
-import java.util.Calendar
-import java.util.Date
 import kotlin.math.min
 import kotlin.math.roundToLong
 import kotlinx.coroutines.MainScope
@@ -144,14 +142,6 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
                     }
                     .build()
                 Pair(updatesView.id!!, app.imageLoader.executeBlocking(request).image?.asDrawable(app.resources)?.toBitmap())
-            }
-    }
-
-    companion object {
-        val DateLimit: Calendar
-            get() = Calendar.getInstance().apply {
-                time = Date()
-                add(Calendar.MONTH, -3)
             }
     }
 }

@@ -511,16 +511,3 @@ fun Context.mapStatus(status: Int): String {
         },
     )
 }
-
-fun Context.mapSeriesType(seriesType: Int): String {
-    return getString(
-        when (seriesType) {
-            Manga.TYPE_MANGA -> MR.strings.manga
-            Manga.TYPE_MANHWA -> MR.strings.manhwa
-            Manga.TYPE_MANHUA -> MR.strings.manhua
-            Manga.TYPE_COMIC -> MR.strings.comic
-            Manga.TYPE_WEBTOON -> MR.strings.webtoon
-            else -> MR.strings.unknown
-        },
-    )
-}

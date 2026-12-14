@@ -54,6 +54,5 @@ fun MangaCover(
 }
 
 object MangaCoverRatio {
-    val SQUARE = 1f / 1f
     val BOOK = 2f / 3f
 }

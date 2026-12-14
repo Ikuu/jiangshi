@@ -5,13 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.text.format.Formatter
-import co.touchlab.kermit.Logger
 import coil3.imageLoader
 import eu.kanade.tachiyomi.data.database.models.updateCoverLastModified
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.toast
-import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import java.io.File
 import java.io.IOException
@@ -51,15 +49,6 @@ class CoverCache(val context: Context) {
     /** Cache directory used for covers not in library management.*/
     private val onlineCoverDirectory = File(context.cacheDir, ONLINE_COVERS_DIR).also { it.mkdirs() }
 
-    private val maxOnlineCacheSize = 50L * 1024L * 1024L // 50 MB
-
-    private var lastClean = 0L
-
-    /**
-     * The interval after which this cache should be invalidated. 1 hour shouldn't cause major
-     * issues, as the cache is only used for UI feedback.
-     */
-    private val renewInterval = TimeUnit.HOURS.toMillis(1)
 
     fun getChapterCacheSize(): String {
         return Formatter.formatFileSize(context, DiskUtil.getDirectorySize(cacheDir))
@@ -119,38 +108,6 @@ class CoverCache(val context: Context) {
         }
         context.imageLoader.memoryCache?.clear()
 
-        lastClean = System.currentTimeMillis()
-    }
-
-    /**
-     * Clear out online covers until its under a certain size
-     */
-    suspend fun deleteCachedCovers() {
-        withIOContext {
-            if (lastClean + renewInterval < System.currentTimeMillis()) {
-                try {
-                    val directory = onlineCoverDirectory
-                    val size = DiskUtil.getDirectorySize(directory)
-                    if (size <= maxOnlineCacheSize) {
-                        return@withIOContext
-                    }
-                    var deletedSize = 0L
-                    val files = directory.listFiles()?.sortedBy { it.lastModified() }?.iterator()
-                        ?: return@withIOContext
-                    while (files.hasNext()) {
-                        val file = files.next()
-                        deletedSize += file.length()
-                        file.delete()
-                        if (size - deletedSize <= maxOnlineCacheSize) {
-                            break
-                        }
-                    }
-                } catch (e: Exception) {
-                    Logger.e(e) { "Unable to delete unused cover cache" }
-                }
-                lastClean = System.currentTimeMillis()
-            }
-        }
     }
 
     /**

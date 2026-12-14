@@ -14,7 +14,6 @@ import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.graphics.Color
-import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.Shader
@@ -112,14 +111,6 @@ inline fun ComponentActivity.setComposeContent(
         }
     }
 }
-
-/**
- * Returns coordinates of view.
- * Used for animation
- *
- * @return coordinates of view
- */
-fun View.getCoordinates() = Point((left + right) / 2, (top + bottom) / 2)
 
 /**
  * Shows a snackbar in this view.
@@ -248,16 +239,6 @@ class ControllerViewWindowInsetsListener(private val topHeight: Int) : OnApplyWi
         }
         return insets
     }
-}
-
-fun View.doOnApplyWindowInsets(f: (View, WindowInsets, ViewPaddingState) -> Unit) {
-    // Create a snapshot of the view's padding state
-    val paddingState = createStateForView(this)
-    setOnApplyWindowInsetsListener { v, insets ->
-        f(v, insets, paddingState)
-        insets
-    }
-    requestApplyInsetsWhenAttached()
 }
 
 fun View.doOnApplyWindowInsetsCompat(f: (View, WindowInsetsCompat, ViewPaddingState) -> Unit) {

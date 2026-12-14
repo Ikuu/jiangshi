@@ -43,7 +43,6 @@ import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.lang.capitalizeWords
 import eu.kanade.tachiyomi.util.lang.chopByWords
 import eu.kanade.tachiyomi.util.lang.removeArticles
-import eu.kanade.tachiyomi.util.manga.MangaCoverMetadata
 import eu.kanade.tachiyomi.util.mapStatus
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
@@ -79,7 +78,6 @@ import yokai.domain.chapter.models.ChapterUpdate
 import yokai.domain.history.interactor.GetHistory
 import yokai.domain.library.LibraryPreferences
 import yokai.domain.manga.interactor.GetLibraryManga
-import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.track.interactor.GetTrack
@@ -1330,7 +1328,6 @@ class LibraryPresenter(
         forceUpdateEvent.send(Unit)
     }
 
-
     /** Undo the removal of the manga once in library */
     fun reAddMangas(mangas: List<Manga>) {
         presenterScope.launch {
@@ -1608,9 +1605,6 @@ class LibraryPresenter(
         private val randomGroupOfTags = arrayOf(1, 2)
         private const val randomGroupOfTagsNormal = 1
 
-        @Suppress("unused")
-        private const val randomGroupOfTagsNegate = 2
-
         fun onLowMemory() {
             lastDisplayedLibrary = null
             lastCategories = null
@@ -1678,53 +1672,6 @@ class LibraryPresenter(
             preferences.lastLibrarySuggestion().set(Date().time)
         }
 
-        /** Give library manga to a date added based on min chapter fetch */
-        suspend fun updateDB(
-            getChapter: GetChapter = Injekt.get(),
-            getLibraryManga: GetLibraryManga = Injekt.get(),
-            updateManga: UpdateManga = Injekt.get(),
-        ) {
-            val libraryManga = getLibraryManga.await()
-            libraryManga.forEach { manga ->
-                if (manga.manga.id == null) return@forEach
-                if (manga.manga.date_added == 0L) {
-                    // Filter scanlators cuz we only care about chapters that visible
-                    val chapters = getChapter.awaitAll(manga.manga.id!!, true)
-                    manga.manga.date_added = chapters.minByOrNull { it.date_fetch }?.date_fetch ?: 0L
-                    updateManga.await(MangaUpdate(manga.manga.id!!, dateAdded = manga.manga.date_added))
-                }
-            }
-        }
-
-        suspend fun updateRatiosAndColors(
-            getManga: GetManga = Injekt.get(),
-        ) {
-            val libraryManga = getManga.awaitFavorites()
-            libraryManga.forEach { manga ->
-                try { withUIContext { MangaCoverMetadata.setRatioAndColors(manga.id, manga.thumbnail_url, manga.favorite) } } catch (_: Exception) { }
-            }
-            MangaCoverMetadata.savePrefs()
-        }
-
-        suspend fun updateCustoms(
-            cc: CoverCache = Injekt.get(),
-            updateManga: UpdateManga = Injekt.get(),
-        ) {
-            val getLibraryManga: GetLibraryManga by injectLazy()
-            val libraryManga = getLibraryManga.await()
-            libraryManga.forEach { manga ->
-                if (manga.manga.id == null) return@forEach
-                if (manga.manga.thumbnail_url?.startsWith("custom", ignoreCase = true) == true) {
-                    val file = cc.getCoverFile(manga.manga.thumbnail_url, !manga.manga.favorite)
-                    if (file != null && file.exists()) {
-                        file.renameTo(cc.getCustomCoverFile(manga.manga))
-                    }
-                    manga.manga.thumbnail_url =
-                        manga.manga.thumbnail_url!!.lowercase(Locale.ROOT).substringAfter("custom-")
-                    updateManga.await(MangaUpdate(manga.manga.id!!, thumbnailUrl = manga.manga.thumbnail_url))
-                }
-            }
-        }
     }
 
     data class ItemPreferences(

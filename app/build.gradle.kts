@@ -193,9 +193,7 @@ dependencies {
     implementation(androidx.bundles.androidx)
 
     // ReactiveX
-    implementation(libs.rxandroid)
     implementation(libs.rxjava)
-    implementation(libs.rxrelay)
 
     // Chucker
     debugImplementation(libs.chucker.library)
@@ -216,8 +214,6 @@ dependencies {
 
     // HTML parser
     implementation(libs.jsoup)
-
-    implementation(libs.play.services.gcm)
 
     // Database
     implementation(libs.sqlite.android)
@@ -246,7 +242,6 @@ dependencies {
     implementation(libs.flexible.adapter)
     implementation(libs.flexible.adapter.ui)
     implementation(libs.viewstatepageradapter)
-    implementation(libs.slice)
     implementation(libs.markwon)
 
     implementation(libs.photoview)

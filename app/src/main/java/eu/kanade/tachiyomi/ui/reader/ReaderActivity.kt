@@ -157,7 +157,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -169,7 +168,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
 import yokai.domain.ui.settings.ReaderPreferences
@@ -225,8 +223,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private var lastVis = false
 
     private var snackbar: Snackbar? = null
-
-    private var intentPageNumber: Int? = null
 
     var isLoading = false
 
@@ -1381,8 +1377,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
         lastShiftDoubleState = null
         viewer?.setChapters(viewerChapters)
-        intentPageNumber?.let { moveToPageIndex(it) }
-        intentPageNumber = null
         val chapter = viewerChapters.currChapter.chapter
         binding.toolbar.subtitle =
             chapter.preferredChapterName(this, viewModel.manga!!, preferences)
@@ -1905,24 +1899,11 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
     }
 
+    /** The reader can't open links itself, so a link sent to it opens in the browser. */
     private fun handleIntentAction(intent: Intent): Boolean {
         val uri = intent.data ?: return false
-        if (!viewModel.canLoadUrl(uri)) {
-            openInBrowser(intent.data!!.toString(), true)
-            finishAfterTransition()
-            return true
-        }
-        setMenuVisibility(visible = false, animate = true)
-        scope.launch(Dispatchers.IO) {
-            try {
-                intentPageNumber = viewModel.intentPageNumber(uri)
-                viewModel.loadChapterURL(uri)
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    setInitialChapterError(e)
-                }
-            }
-        }
+        openInBrowser(uri.toString(), true)
+        finishAfterTransition()
         return true
     }
 

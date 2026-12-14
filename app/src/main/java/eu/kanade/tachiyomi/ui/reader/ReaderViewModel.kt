@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader
 
 import android.app.Application
-import android.net.Uri
 import androidx.annotation.ColorInt
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -11,7 +10,6 @@ import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.History
-import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.data.database.models.defaultReaderType
 import eu.kanade.tachiyomi.data.database.models.orientationType
 import eu.kanade.tachiyomi.data.database.models.readingModeType
@@ -45,7 +43,6 @@ import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.util.chapter.ChapterFilter
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
-import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterRead
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.storage.DiskUtil
@@ -86,7 +83,6 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.category.interactor.GetCategories
 import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.InsertChapter
 import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.chapter.models.ChapterUpdate
 import yokai.domain.download.DownloadPreferences
@@ -94,7 +90,6 @@ import yokai.domain.history.interactor.GetHistory
 import yokai.domain.history.interactor.UpsertHistory
 import yokai.domain.library.LibraryPreferences
 import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.stats.ReadingSession
@@ -133,10 +128,8 @@ class ReaderViewModel(
 ) : ViewModel() {
     private val getCategories: GetCategories by injectLazy()
     private val getChapter: GetChapter by injectLazy()
-    private val insertChapter: InsertChapter by injectLazy()
     private val updateChapter: UpdateChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
-    private val insertManga: InsertManga by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
     private val getHistory: GetHistory by injectLazy()
     private val upsertHistory: UpsertHistory by injectLazy()
@@ -347,83 +340,6 @@ class ReaderViewModel(
         }
 
         return chapterItems
-    }
-
-    fun canLoadUrl(uri: Uri): Boolean {
-        val host = uri.host ?: return false
-        val delegatedSource = sourceManager.getDelegatedSource(host) ?: return false
-        return delegatedSource.canOpenUrl(uri)
-    }
-
-    fun intentPageNumber(url: Uri): Int? {
-        val host = url.host ?: return null
-        val delegatedSource = sourceManager.getDelegatedSource(host) ?: error(
-            preferences.context.getString(MR.strings.source_not_installed),
-        )
-        return delegatedSource.pageNumber(url)?.minus(1)
-    }
-
-    // FIXME: Unused at the moment, handles J2K's delegated deep link, refactor or remove later
-    suspend fun loadChapterURL(url: Uri) {
-        val host = url.host ?: return
-        val context = Injekt.get<Application>()
-        val delegatedSource = sourceManager.getDelegatedSource(host) ?: error(
-            context.getString(MR.strings.source_not_installed),
-        )
-        val chapterUrl = delegatedSource.chapterUrl(url)
-        val sourceId = delegatedSource.delegate.id
-        if (chapterUrl != null) {
-            val dbChapter = getChapter.awaitAllByUrl(chapterUrl, false).find {
-                val source = getManga.awaitById(it.manga_id!!)?.source ?: return@find false
-                if (source == sourceId) {
-                    true
-                } else {
-                    val httpSource = sourceManager.getOrStub(source) as? HttpSource
-                    val domainName = delegatedSource.domainName
-                    httpSource?.baseUrl?.contains(domainName) == true
-                }
-            }
-            if (dbChapter?.manga_id?.let { init(it, dbChapter.id!!).isSuccess } == true) {
-                return
-            }
-        }
-        val info = delegatedSource.fetchMangaFromChapterUrl(url)
-        if (info != null) {
-            val (sChapter, sManga, chapters) = info
-            val manga = Manga.create(sManga.url, sManga.title, sourceId).apply { copyFrom(sManga) }
-            val chapter = Chapter.create().apply { copyFrom(sChapter) }
-            val id = insertManga.await(manga)
-            manga.id = id ?: manga.id
-            chapter.manga_id = manga.id
-            val matchingChapterId =
-                getChapter.awaitAll(manga.id!!, false).find { it.url == chapter.url }?.id
-            if (matchingChapterId != null) {
-                withContext(Dispatchers.Main) {
-                    this@ReaderViewModel.init(manga.id!!, matchingChapterId)
-                }
-            } else {
-                val chapterId: Long
-                if (chapters.isNotEmpty()) {
-                    val newChapters = syncChaptersWithSource(
-                        chapters,
-                        manga,
-                        delegatedSource.delegate!!,
-                    ).first
-                    chapterId = newChapters.find { it.url == chapter.url }?.id
-                        ?: error(context.getString(MR.strings.chapter_not_found))
-                } else {
-                    chapter.date_fetch = Date().time
-                    chapterId = insertChapter.await(chapter) ?: error(
-                        context.getString(MR.strings.unknown_error),
-                    )
-                }
-                withContext(Dispatchers.Main) {
-                    init(manga.id!!, chapterId)
-                }
-            }
-        } else {
-            error(context.getString(MR.strings.unknown_error))
-        }
     }
 
     /**

@@ -26,8 +26,6 @@ import uy.kohesive.injekt.injectLazy
  * A simple implementation for sources from a website.
  */
 abstract class HttpSource : CatalogueSource {
-    private var delegate: DelegatedHttpSource? = null
-
     /**
      * Network service.
      */
@@ -79,10 +77,6 @@ abstract class HttpSource : CatalogueSource {
      */
     open val client: OkHttpClient
         get() = network.client
-
-    fun bindDelegate(delegate: DelegatedHttpSource) {
-        this.delegate = delegate
-    }
 
     /**
      * Generates a unique ID for the source based on the provided [name], [lang] and

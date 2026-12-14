@@ -8,7 +8,6 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
-import eu.kanade.tachiyomi.source.online.DelegatedHttpSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import yokai.i18n.MR
 import yokai.util.lang.getString
 
@@ -37,9 +35,6 @@ class SourceManager(
     val catalogueSources: Flow<List<CatalogueSource>> = sourcesMapFlow.map { it.values.filterIsInstance<CatalogueSource>() }
     val onlineSources: Flow<List<HttpSource>> = catalogueSources.map { it.filterIsInstance<HttpSource>() }
 
-    // FIXME: Delegated source, unused at the moment, J2K only delegate deep links
-    private val delegatedSources = emptyList<DelegatedSource>().associateBy { it.sourceId }
-
     init {
         scope.launch {
             extensionManager.installedExtensionsFlow
@@ -48,23 +43,11 @@ class SourceManager(
                     extensions.forEach { extension ->
                         extension.sources.forEach {
                             mutableMap[it.id] = it
-                            //delegatedSources[it.id]?.delegatedHttpSource?.delegate = it as? HttpSource
-                            //registerStubSource(it)
                         }
                     }
                     sourcesMapFlow.value = mutableMap
                 }
         }
-
-//        scope.launch {
-//            sourceRepository.subscribeAll()
-//                .collectLatest { sources ->
-//                    val mutableMap = stubSourcesMap.toMutableMap()
-//                    sources.forEach {
-//                        mutableMap[it.id] = StubSource(it)
-//                    }
-//                }
-//        }
     }
 
     fun get(sourceKey: Long): Source? {
@@ -72,17 +55,7 @@ class SourceManager(
     }
 
     fun getOrStub(sourceKey: Long): Source {
-        return sourcesMapFlow.value[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) {
-            runBlocking { StubSource(sourceKey) }
-        }
-    }
-
-    fun isDelegatedSource(source: Source): Boolean {
-        return delegatedSources.values.count { it.sourceId == source.id } > 0
-    }
-
-    fun getDelegatedSource(urlName: String): DelegatedHttpSource? {
-        return delegatedSources.values.find { it.urlName == urlName }?.delegatedHttpSource
+        return sourcesMapFlow.value[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) { StubSource(sourceKey) }
     }
 
     fun getOnlineSources() = sourcesMapFlow.value.values.filterIsInstance<HttpSource>()
@@ -149,12 +122,6 @@ class SourceManager(
             return id == other.id
         }
     }
-
-    private data class DelegatedSource(
-        val urlName: String,
-        val sourceId: Long,
-        val delegatedHttpSource: DelegatedHttpSource,
-    )
 }
 
 class SourceNotFoundException(message: String, val id: Long) : Exception(message)

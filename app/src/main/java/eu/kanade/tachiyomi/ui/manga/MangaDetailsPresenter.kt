@@ -96,6 +96,7 @@ import kotlin.time.Duration.Companion.seconds
 import eu.kanade.tachiyomi.util.view.snack
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -430,32 +431,50 @@ class MangaDetailsPresenter(
         refreshTracking(false)
     }
 
-    private suspend fun fetchKavitaLayout() {
+    /**
+     * Gets the volumes and progress from the Kavita server, and shows them as soon as they're in. Want to Read
+     * and the related series are only needed for the menu, so they're fetched alongside rather than first.
+     */
+    private suspend fun fetchKavitaLayout() = coroutineScope {
         val kavita = Injekt.get<TrackManager>().kavita
-        if (!kavita.accept(source)) return
+        if (!kavita.accept(source)) return@coroutineScope
+        val wantToRead = async {
+            try {
+                kavita.api.isInWantToRead(manga.url)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.w(e) { "Could not check Kavita's Want to Read for ${manga.url}" }
+                null
+            }
+        }
+        val related = async {
+            try {
+                Injekt.get<TrackManager>().kavitaRelated.related(manga)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.w(e) { "Could not get the series related to ${manga.url}" }
+                emptyList()
+            }
+        }
+
         kavita.sendPendingMarks(manga)
         val layout = try {
             kavita.api.getSeriesLayout(manga.url)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not get Kavita volumes for ${manga.url}" }
-            return
-        }
-        kavitaLayout = layout
-        updateReadingTimeLeft()
-        isInWantToRead = try {
-            kavita.api.isInWantToRead(manga.url)
-        } catch (e: Exception) {
-            Logger.w(e) { "Could not check Kavita's Want to Read for ${manga.url}" }
             null
         }
-        relatedSeries = try {
-            Injekt.get<TrackManager>().kavitaRelated.related(manga)
-        } catch (e: Exception) {
-            Logger.w(e) { "Could not get the series related to ${manga.url}" }
-            emptyList()
+        if (layout != null) {
+            kavitaLayout = layout
+            updateReadingTimeLeft()
+            layout.libraryType?.let { KavitaLibraryTypes.putAll(mapOf(manga.url to it)) }
+            applyKavitaProgress()
+            withUIContext { view?.updateChapters() }
         }
-        layout.libraryType?.let { KavitaLibraryTypes.putAll(mapOf(manga.url to it)) }
-        applyKavitaProgress()
+
+        isInWantToRead = wantToRead.await()
+        relatedSeries = related.await()
         withUIContext { view?.updateChapters() }
     }
 

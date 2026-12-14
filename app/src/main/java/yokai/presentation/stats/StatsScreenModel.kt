@@ -18,7 +18,6 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.update
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.manga.interactor.GetLibraryManga
 import yokai.domain.manga.interactor.GetManga
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -41,7 +40,10 @@ import yokai.domain.stats.interactor.DeleteReadingSession
 import yokai.domain.stats.interactor.GetFinishedSeries
 import yokai.domain.stats.interactor.GetReadingSessions
 import yokai.domain.stats.FinishedSeries
+import yokai.domain.stats.StatsSeriesRepository
+import eu.kanade.tachiyomi.data.database.models.Chapter
 import java.time.LocalDate
+import kotlinx.coroutines.Job
 
 class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading) {
 
@@ -49,7 +51,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     private val deleteReadingSession: DeleteReadingSession by injectLazy()
     private val getLibraryManga: GetLibraryManga by injectLazy()
     private val getManga: GetManga by injectLazy()
-    private val getChapter: GetChapter by injectLazy()
+    private val statsSeries: StatsSeriesRepository by injectLazy()
     private val sourceManager: SourceManager by injectLazy()
     private val trackManager: TrackManager by injectLazy()
     private val preferences: PreferencesHelper by injectLazy()
@@ -69,6 +71,10 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     /** Entry types from the Kavita server, kept for as long as the screen is open. */
     private var kavitaKinds: Map<SeriesKey, Map<String, EntryKind>> = emptyMap()
     private var library: List<LibraryManga> = emptyList()
+
+    /** Unread chapters of the library series, by series ID, for the time to clear them. */
+    private var unreadChapters: Map<Long, List<Chapter>> = emptyMap()
+    private var loadJob: Job? = null
 
     /** Series read to the end, newest first. */
     private var finishedSeries: List<FinishedSeries> = emptyList()
@@ -121,15 +127,22 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     }
 
     private fun load(period: StatsPeriod) {
-        screenModelScope.launchIO {
+        // A visit while the last one is still loading starts again, rather than both writing the results
+        loadJob?.cancel()
+        loadJob = screenModelScope.launchIO {
             sessions = getReadingSessions.awaitAll()
             finishedSeries = getFinishedSeries.await(sessions)
             library = getLibraryManga.await().distinctBy { it.manga.id }
+            unreadChapters = statsSeries.getUnreadChapters(
+                library.filter { it.unread > 0 }.mapNotNull { it.manga.id },
+                filterScanlators = true,
+            )
             val keys = sessions.map { SeriesKey(it.mangaSource, it.mangaUrl) }.toSet()
             mangaByKey = getManga.awaitAll()
                 .associateBy { SeriesKey(it.source, it.url) }
                 .filterKeys { it in keys }
-            val chaptersByKey = mangaByKey.mapValues { (_, manga) -> manga.id?.let { getChapter.awaitAll(it, false) }.orEmpty() }
+            val chaptersById = statsSeries.getChapters(mangaByKey.values.mapNotNull { it.id }, filterScanlators = false)
+            val chaptersByKey = mangaByKey.mapValues { (_, manga) -> manga.id?.let { chaptersById[it] }.orEmpty() }
             localKinds = chaptersByKey.mapValues { (_, chapters) -> chapters.associate { it.url to ChapterUtil.entryKind(it) } }
             chapterNames = chaptersByKey.mapValues { (_, chapters) -> chapters.associate { it.url to it.name } }
             updateEntryKinds()
@@ -208,20 +221,21 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         )
     }
 
-    private suspend fun librarySummary(): LibrarySummary? {
+    private fun librarySummary(): LibrarySummary? {
         if (library.isEmpty()) return null
 
         // Estimate the backlog at each series' pace, going by pages where Kavita or the reader knows them
         val sessionsBySeries = sessions.groupBy { SeriesKey(it.mangaSource, it.mangaUrl) }
+        val fallbacks = ReadingPace.Fallbacks(sessions)
         val estimates = library.filter { it.unread > 0 }.mapNotNull { item ->
             val manga = item.manga
             val key = SeriesKey(manga.source, manga.url)
             val pages = kavitaPages[key]
-            val entries = manga.id?.let { getChapter.awaitUnread(it, true) }.orEmpty()
+            val entries = manga.id?.let { unreadChapters[it] }.orEmpty()
                 .distinctBy { if (it.chapter_number >= 0f) it.chapter_number.toString() else it.url }
                 .map { UnreadEntry.of(it.last_page_read, it.pages_left, pages?.get(KavitaApi.chapterId(it.url))) }
             val category = ReadingCategory.of(manga.seriesType(sourceManager = sourceManager))
-            ReadingPace.forSeries(sessionsBySeries[key].orEmpty(), category, sessions).timeLeft(entries)
+            ReadingPace.forSeries(sessionsBySeries[key].orEmpty(), category, fallbacks).timeLeft(entries)
         }
         val backlog = estimates.takeIf { it.isNotEmpty() }?.sum()
 

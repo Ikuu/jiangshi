@@ -15,6 +15,10 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.Dns
@@ -165,30 +169,49 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
         }
     }
 
-    private suspend fun getLibraries(apiUrl: String): List<LibraryDto> {
-        return authClient.newCall(GET("$apiUrl/Library/libraries")).awaitSuccess().parseAs()
+    /**
+     * Each server's libraries, by API URL, kept for a while: they rarely change, and Statistics looks up the
+     * layout of many series at once, which would otherwise fetch the same list for each.
+     */
+    private val libraries = ConcurrentHashMap<String, Pair<Long, List<LibraryDto>>>()
+    private val librariesLock = Mutex()
+
+    private suspend fun getLibraries(apiUrl: String, refresh: Boolean = false): List<LibraryDto> {
+        fun cached() = libraries[apiUrl]
+            ?.takeIf { (fetchedAt, _) -> !refresh && System.currentTimeMillis() - fetchedAt < LIBRARIES_CACHE_TIME }
+            ?.second
+        cached()?.let { return it }
+        // Series looked up together wait for one fetch rather than each making their own
+        return librariesLock.withLock {
+            cached() ?: authClient.newCall(GET("$apiUrl/Library/libraries")).awaitSuccess().parseAs<List<LibraryDto>>()
+                .also { libraries[apiUrl] = System.currentTimeMillis() to it }
+        }
     }
 
-    /** Library type for each series URL, looking up each server's libraries once */
+    /** The type of the library with [libraryId], fetching the libraries again if it's one added since they were kept. */
+    private suspend fun getLibraryType(apiUrl: String, libraryId: Int): Int? =
+        getLibraries(apiUrl).find { it.id == libraryId }?.type
+            ?: getLibraries(apiUrl, refresh = true).find { it.id == libraryId }?.type
+
+    /** Library type for each series URL */
     suspend fun getLibraryTypes(urls: List<String>): Map<String, Int> = withIOContext {
-        urls.groupBy { getApiFromUrl(it) }.flatMap { (apiUrl, seriesUrls) ->
-            val libraries = getLibraries(apiUrl)
-            seriesUrls.mapNotNull { url ->
-                try {
-                    val series = authClient.newCall(GET(url)).awaitSuccess().parseAs<SeriesDto>()
-                    libraries.find { it.id == series.libraryId }?.let { url to it.type }
-                } catch (e: Exception) {
-                    Logger.w(e) { "Could not get Kavita library type for $url" }
-                    null
-                }
+        urls.mapNotNull { url ->
+            try {
+                val series = authClient.newCall(GET(url)).awaitSuccess().parseAs<SeriesDto>()
+                getLibraryType(getApiFromUrl(url), series.libraryId)?.let { url to it }
+            } catch (e: Exception) {
+                Logger.w(e) { "Could not get Kavita library type for $url" }
+                null
             }
         }.toMap()
     }
 
     suspend fun getSeriesLayout(url: String): KavitaSeriesLayout = withIOContext {
-        val series = authClient.newCall(GET(url)).awaitSuccess().parseAs<SeriesDto>()
-        val libraryType = getLibraries(getApiFromUrl(url)).find { it.id == series.libraryId }?.type
-        val volumes = authClient.newCall(GET(getApiVolumesUrl(url))).awaitSuccess().parseAs<List<VolumeDto>>()
+        val (libraryType, volumes) = coroutineScope {
+            val volumes = async { authClient.newCall(GET(getApiVolumesUrl(url))).awaitSuccess().parseAs<List<VolumeDto>>() }
+            val series = authClient.newCall(GET(url)).awaitSuccess().parseAs<SeriesDto>()
+            getLibraryType(getApiFromUrl(url), series.libraryId) to volumes.await()
+        }
         val isComic = libraryType == KavitaLibraryTypes.COMIC || libraryType == KavitaLibraryTypes.COMIC_VINE
         KavitaSeriesLayout(
             libraryType = libraryType,
@@ -365,6 +388,9 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
             chapterUrl.substringAfter("/Chapter/").substringBefore("_").substringBefore("?").toIntOrNull()
 
         private const val SERIES_PAGE_SIZE = 30
+
+        /** How long the list of libraries is kept before it's fetched again. */
+        private const val LIBRARIES_CACHE_TIME = 30 * 60 * 1000L
 
         /** Every series on the list, in its own order. 1 is Kavita's FilterCombination.And. */
         private const val WANT_TO_READ_FILTER = """{"statements":[],"combination":1,"limitTo":0}"""

@@ -1,0 +1,29 @@
+-- Lookups for the reading stats across many series at once, so working them out doesn't ask once per series.
+-- Kept apart from chapters.sq and mangas.sq, which follow Yōkai.
+
+chaptersByMangaIds:
+SELECT C.*
+FROM chapters AS C
+LEFT JOIN excluded_scanlators AS S
+ON C.manga_id = S.manga_id
+AND C.scanlator = S.name
+WHERE C.manga_id IN :mangaIds
+AND (
+    :applyFilter = 0 OR S.name IS NULL
+);
+
+unreadChaptersByMangaIds:
+SELECT C.*
+FROM chapters AS C
+LEFT JOIN excluded_scanlators AS S
+ON C.manga_id = S.manga_id
+AND C.scanlator = S.name
+WHERE C.manga_id IN :mangaIds AND C.read = 0
+AND (
+    :applyFilter = 0 OR S.name IS NULL
+);
+
+mangasWithStatus:
+SELECT *
+FROM mangas
+WHERE status IN :statuses;

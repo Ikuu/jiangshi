@@ -6,6 +6,7 @@ import yokai.data.chapter.ChapterRepositoryImpl
 import yokai.data.extension.repo.ExtensionRepoRepositoryImpl
 import yokai.data.history.HistoryRepositoryImpl
 import yokai.data.stats.ReadingSessionRepositoryImpl
+import yokai.data.stats.StatsSeriesRepositoryImpl
 import yokai.data.library.custom.CustomMangaRepositoryImpl
 import yokai.data.manga.ExcludedScanlatorsRepositoryImpl
 import yokai.data.manga.MangaRepositoryImpl
@@ -33,6 +34,7 @@ import yokai.domain.extension.repo.interactor.ReplaceExtensionRepo
 import yokai.domain.extension.repo.interactor.UpdateExtensionRepo
 import yokai.domain.history.HistoryRepository
 import yokai.domain.stats.ReadingSessionRepository
+import yokai.domain.stats.StatsSeriesRepository
 import yokai.domain.stats.interactor.DeleteReadingSession
 import yokai.domain.stats.interactor.GetFinishedSeries
 import yokai.domain.stats.interactor.GetReadingSessions
@@ -115,7 +117,8 @@ fun domainModule() = module {
     factory { GetReadingSessions(get()) }
     factory { InsertReadingSession(get()) }
     factory { DeleteReadingSession(get()) }
-    factory { GetFinishedSeries(get(), get()) }
+    single<StatsSeriesRepository> { StatsSeriesRepositoryImpl(get()) }
+    factory { GetFinishedSeries(get()) }
 
     single<TrackRepository> { TrackRepositoryImpl(get()) }
     factory { DeleteTrack(get()) }

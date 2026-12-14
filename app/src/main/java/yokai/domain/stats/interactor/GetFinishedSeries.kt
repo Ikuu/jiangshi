@@ -1,16 +1,12 @@
 package yokai.domain.stats.interactor
 
 import eu.kanade.tachiyomi.source.model.SManga
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.manga.interactor.GetManga
 import yokai.domain.stats.FinishedSeries
 import yokai.domain.stats.ReadingSession
+import yokai.domain.stats.StatsSeriesRepository
 
 /** Series read to the end, from the reading sessions and what the database says is complete now. */
-class GetFinishedSeries(
-    private val getManga: GetManga,
-    private val getChapter: GetChapter,
-) {
+class GetFinishedSeries(private val repository: StatsSeriesRepository) {
     /**
      * Series that have finished publishing, been cancelled or completed, with every chapter read. A chapter counts
      * as read once a session in [sessions] finished it, even before the reader saves that, such as the chapter
@@ -20,11 +16,14 @@ class GetFinishedSeries(
     suspend fun await(sessions: List<ReadingSession>): List<FinishedSeries> {
         val finishedChapters = sessions.filter { it.completed }.groupBy({ it.mangaSource to it.mangaUrl }, { it.chapterUrl })
         if (finishedChapters.isEmpty()) return emptyList()
-        val complete = getManga.awaitAll()
-            .filter { (it.source to it.url) in finishedChapters && it.status in FINISHED_STATUSES }
+        val candidates = repository.getMangaWithStatus(FINISHED_STATUSES)
+            .filter { (it.source to it.url) in finishedChapters }
+        if (candidates.isEmpty()) return emptyList()
+        val chaptersById = repository.getChapters(candidates.mapNotNull { it.id }, filterScanlators = true)
+        val complete = candidates
             .filter { manga ->
                 val finished = finishedChapters[manga.source to manga.url].orEmpty().toSet()
-                val chapters = manga.id?.let { getChapter.awaitAll(it, true) }.orEmpty()
+                val chapters = manga.id?.let { chaptersById[it] }.orEmpty()
                 chapters.isNotEmpty() &&
                     chapters
                         .groupBy { if (it.chapter_number >= 0f) it.chapter_number.toString() else it.url }

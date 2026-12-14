@@ -4,6 +4,11 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Changes
+- Kavita series pages show volumes and what's been read on the server sooner, without waiting for Want to Read and Related series to load
+- Statistics loads faster with a large library, and asks the Kavita server far less often while working out entry types and time left
+- Finishing a chapter does less work in the background to check milestones, finished series and the streak reminder
+
 ## [1.12.2] - 2026-12-06
 
 ### Fixes

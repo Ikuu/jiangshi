@@ -267,8 +267,6 @@ dependencies {
     // TLS 1.3 support for Android < 10
     implementation(libs.conscrypt)
 
-    // Android Chart
-
     implementation(kotlinx.immutable)
 
     // Tests

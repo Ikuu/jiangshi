@@ -63,6 +63,30 @@ class ReadingPaceTest {
     }
 
     @Test
+    fun `fallbacks worked out once give the same pace as from all the reading`() {
+        val series = finished("a", 2, 5, pages = 25)
+        val comics = finished("c", 5, 20, pages = 20, type = Manga.TYPE_COMIC)
+        // Enough webtoon chapters for a pace per chapter, but too few pages for one per page
+        val webtoons = finished("w", 3, 4, pages = 10, type = Manga.TYPE_WEBTOON)
+        val all = series + comics + webtoons
+        val fallbacks = ReadingPace.Fallbacks(all)
+
+        ReadingCategory.entries.forEach { category ->
+            listOf(series, emptyList(), finished("b", 4, 7)).forEach { own ->
+                val expected = Pace(
+                    perPage = ReadingPace.perPage(own)
+                        ?: ReadingPace.perPage(all.filter { ReadingCategory.of(it.seriesType) == category })
+                        ?: ReadingPace.perPage(all),
+                    perChapter = ReadingPace.perChapter(own)
+                        ?: ReadingPace.perChapter(all.filter { ReadingCategory.of(it.seriesType) == category })
+                        ?: ReadingPace.perChapter(all),
+                )
+                assertEquals(expected, ReadingPace.forSeries(own, category, fallbacks), "$category")
+            }
+        }
+    }
+
+    @Test
     fun `no pace or nothing left gives no estimate`() {
         assertNull(ReadingPace.timeLeft(listOf(whole(10)), emptyList(), ReadingCategory.MANGA, emptyList()))
         assertNull(ReadingPace.timeLeft(emptyList(), emptyList(), ReadingCategory.MANGA, finished("b", 5, 20)))

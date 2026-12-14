@@ -77,16 +77,34 @@ object ReadingPace {
     }
 
     /**
+     * The paces a series falls back on before it has enough reading of its own: the pace for its kind of series,
+     * then the pace overall, with pages and chapters each falling back on their own. Worked out once from all the
+     * reading, so estimating many series doesn't go through every session for each.
+     */
+    class Fallbacks(allSessions: List<ReadingSession>) {
+        private val overall = Pace(perPage(allSessions), perChapter(allSessions))
+        private val byCategory = allSessions.groupBy { ReadingCategory.of(it.seriesType) }.mapValues { (_, sessions) ->
+            Pace(perPage(sessions) ?: overall.perPage, perChapter(sessions) ?: overall.perChapter)
+        }
+
+        fun of(category: ReadingCategory): Pace = byCategory[category] ?: overall
+    }
+
+    /** The pace for a series: its own once it has enough reading, then [fallbacks]. */
+    fun forSeries(seriesSessions: List<ReadingSession>, category: ReadingCategory, fallbacks: Fallbacks): Pace {
+        val fallback by lazy { fallbacks.of(category) }
+        return Pace(
+            perPage = perPage(seriesSessions) ?: fallback.perPage,
+            perChapter = perChapter(seriesSessions) ?: fallback.perChapter,
+        )
+    }
+
+    /**
      * The pace for a series: its own once it has enough reading, then the pace for its kind of series, then
      * the pace overall. Pages and chapters each fall back on their own.
      */
-    fun forSeries(seriesSessions: List<ReadingSession>, category: ReadingCategory, allSessions: List<ReadingSession>): Pace {
-        val sameKind by lazy { allSessions.filter { ReadingCategory.of(it.seriesType) == category } }
-        return Pace(
-            perPage = perPage(seriesSessions) ?: perPage(sameKind) ?: perPage(allSessions),
-            perChapter = perChapter(seriesSessions) ?: perChapter(sameKind) ?: perChapter(allSessions),
-        )
-    }
+    fun forSeries(seriesSessions: List<ReadingSession>, category: ReadingCategory, allSessions: List<ReadingSession>): Pace =
+        forSeries(seriesSessions, category, Fallbacks(allSessions))
 
     /** Time left to read [entries] of a series, at [forSeries]' pace. */
     fun timeLeft(

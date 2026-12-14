@@ -108,6 +108,7 @@ import yokai.domain.stats.ReadingGoal
 import yokai.domain.stats.Streak
 import eu.kanade.tachiyomi.data.stats.MilestoneNotifier
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -874,7 +875,8 @@ class ReaderViewModel(
             try {
                 insertReadingSession.await(session)
                 // Once today's reading is enough to keep the streak going, the reminder no longer applies
-                if (Streak.atRisk(getReadingSessions.awaitAll(), Instant.now(), ZoneId.systemDefault()) == null) {
+                val zone = ZoneId.systemDefault()
+                if (Streak.counts(getReadingSessions.awaitOn(LocalDate.now(zone), zone).sumOf { it.duration })) {
                     StreakReminder.dismiss(Injekt.get<Application>())
                 }
             } catch (e: Exception) {

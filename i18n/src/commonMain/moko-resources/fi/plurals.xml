@@ -76,20 +76,4 @@
         <item quantity="one">%d laajennus päivitetty</item>
         <item quantity="other">%d laajennusta päivitetty</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d sarjatyyppi</item>
-        <item quantity="other">%d sarjatyyppiä</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d lähde</item>
-        <item quantity="other">%d lähdettä</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d tila</item>
-        <item quantity="other">%d tilaa</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d kieli</item>
-        <item quantity="other">%d kieltä</item>
-    </plurals>
 </resources>

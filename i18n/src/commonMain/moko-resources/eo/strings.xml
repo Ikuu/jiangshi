@@ -29,7 +29,6 @@
     <string name="migrate">Migri</string>
     <string name="settings">Agordoj</string>
     <string name="help">Asistado</string>
-    <string name="backup">Savkopio</string>
     <string name="website">Retejo</string>
     <string name="username">Uzantnomo</string>
     <string name="password">Pasvorto</string>
@@ -51,7 +50,6 @@
     <string name="version_">Versio: %1$s</string>
     <string name="language_">Lingvo: %1$s</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">Neoficiala</string>
     <string name="next_chapter">Sekvanta ĉapitro</string>
     <string name="previous_chapter">Antaŭa ĉapitro</string>
     <string name="volume_keys">Laŭtecaj klavoj</string>
@@ -105,7 +103,6 @@
     <string name="select_all">Elekti ĉiujn</string>
     <string name="share">Konigi</string>
     <string name="sort">Ordigi</string>
-    <string name="start">Komenci</string>
     <string name="stop">Halti</string>
     <string name="undo">Malfari</string>
     <string name="unpin">Depingli</string>
@@ -128,7 +125,6 @@
     <string name="completed">Finitaj</string>
     <string name="reading">Legata</string>
     <string name="add_tracking">Aldoni ŝanospuron</string>
-    <string name="no_chapters_error">Neniu ĉapitro trovita</string>
     <string name="remove_from_library">Forigi de biblioteko</string>
     <string name="unknown">Nekonata</string>
     <string name="ongoing">Okazanta</string>
@@ -136,7 +132,6 @@
     <string name="no_results_found">Neniu rezulto trovita</string>
     <string name="no_more_results">Ne pli rezultoj</string>
     <string name="unknown_error">Nekonata eraro</string>
-    <string name="whats_new">Kio novas</string>
     <string name="version">Versio</string>
     <string name="clear_database_completed">Eroj forigitaj</string>
     <string name="cache_delete_error">Eraro okazis dum viŝado de kaŝmemoro</string>
@@ -149,16 +144,13 @@
     <string name="edge_nav">Rande</string>
     <string name="kindlish_nav">Kindle-e</string>
     <string name="source_unsupported">Fonto ne subtenita</string>
-    <string name="myanimelist_relogin">Bonvole ensalutu al MAL denove</string>
     <string name="plan_to_read">Planas legi</string>
     <string name="paused">Paŭzita</string>
     <string name="on_hold">Haltetita</string>
     <string name="local_source">Loka fonta</string>
     <string name="check_for_updates">Kontroli por trovi ĝisdatigojn</string>
-    <string name="help_translate">Helpu traduki</string>
     <string name="restoring_backup">Restaŭras savkopion</string>
     <string name="restore_completed">Restaŭrado kompletita</string>
-    <string name="invalid_backup_file_type">Nevalida savkopia dosierspeco: %1$s \nĜi devas fini kun .proto.gz aŭ .json.</string>
     <string name="untrusted_extension">Malfidinda kromaĵo</string>
     <string name="charging">Ŝarĝas</string>
     <string name="lock_when_idle">Ŝlosi kiam senokupas</string>
@@ -166,7 +158,6 @@
     <string name="cancel_all_for_series">Nuligi ĉiujn por ĉi tiu serio</string>
     <string name="restoring_backup_canceled">Rezignita restaŭro</string>
     <string name="services">Servoj</string>
-    <string name="unofficial_extension_message">Ĉi tiu kromaĵo ne estas de la oficiala Tachiyomi kromaĵlisto.</string>
     <string name="secure_screen">Sekura ekrano</string>
     <string name="set_as_cover">Agordi kiel kovrilo</string>
     <string name="error_sharing_cover">Eraro dumo kovrila kunigado</string>
@@ -212,7 +203,6 @@
     <string name="network">Reto</string>
     <string name="every_6_hours">Po unu fojon 6 hore</string>
     <string name="fast">Rapida</string>
-    <string name="forward">Antaŭen</string>
     <string name="ignore">Ignori</string>
     <string name="pinned">Alpinglitaj</string>
     <string name="reset">Restartigi</string>
@@ -248,7 +238,6 @@
     <string name="animate_page_transitions">Animi transpaso de paĝoj</string>
     <string name="double_tap_anim_speed">Duobligi animacian rapidecon</string>
     <string name="show_page_number">Montri numero de paĝo</string>
-    <string name="true_32bit_color">32-bitaj koloroj</string>
     <string name="overlay">Plustavolo</string>
     <string name="keep_screen_on">Ne malŝalti ekranon</string>
     <string name="skip_read_chapters">Preterpasi ĉapitrojn markitajn kiel legitaj</string>
@@ -276,10 +265,8 @@
     <string name="backup_and_restore">Arkivi kaj restaŭri</string>
     <string name="restore_backup">Restaŭri savkopion</string>
     <string name="restore_from_backup_file">Restaŭri bibliotekon de savkopia dosiero</string>
-    <string name="backup_location">Savkopiejo</string>
     <string name="automatic_backups">Aŭtomataj savkopioj</string>
     <string name="backup_frequency">Savkopia ofteco</string>
-    <string name="backup_has_no_manga">Savkopio enhavas neniun mangaon.</string>
     <string name="backup_failed">Kreado de savkopio fiaskis</string>
     <string name="restore_missing_sources">Mankantaj fontoj:</string>
     <string name="restore_missing_trackers">Ŝanĝspuriloj ne ensalutintaj al:</string>
@@ -301,8 +288,6 @@
     <string name="successfully_logged_out">Vi nun estas elsalutita</string>
     <string name="download_paused">Elŝutito paŭzigita</string>
     <string name="download_complete">Elŝutado finita</string>
-    <string name="download_location">Elŝutejo</string>
-    <string name="custom_location">Propra dosierujo</string>
     <string name="manual">Mana</string>
     <string name="every_12_hours">Po unu fojon 12 hore</string>
     <string name="every_2_days">Po unu fojon 2 tage</string>
@@ -349,7 +334,6 @@
     <string name="clear_history_completed">Historio viŝita</string>
     <string name="clear_history_confirmation">Ĉu vi certas? La tuta historio forigos.</string>
     <string name="pref_manage_notifications">Administri sciigojn</string>
-    <string name="downloaded_chapters">Elŝutitaj ĉapitroj</string>
     <string name="pref_update_only_non_completed">Nur ĝisdatigi okazantaj mangaojn</string>
     <string name="tap_zones">Navigaranĝo</string>
     <string name="tap_to_see_details">Montri erarojn</string>

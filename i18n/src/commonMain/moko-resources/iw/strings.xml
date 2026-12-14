@@ -25,7 +25,6 @@
     <string name="chapter_">פרקים %1$s</string>
     <string name="bookmarked">סומן</string>
     <string name="chapter_not_found">פרק לא נמצא</string>
-    <string name="no_chapters_error">לא נמצאו פרקים</string>
     <string name="no_pages_found">לא נמצאו עמודים</string>
     <string name="by_chapter_number">לפי מספר הפרק</string>
     <string name="by_update_date">לפי תאריך ההעלאה</string>
@@ -88,9 +87,7 @@
     <string name="ext_installer_shizuku_unavailable_dialog">התקן והפעל את Shizuku כדי להשתמש בShizuku כמתקין ההרחבות.</string>
     <string name="untrusted_extension">תוסף לא מאומת</string>
     <string name="obsolete_extension_message">תוסף זה אינו זמין עוד.</string>
-    <string name="unofficial_extension_message">ההרחבה הזאת לא נמצאת ברשימת ההרחבות הרשמיות של Tachiyomi.</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">בלתי רשמי</string>
     <string name="app_info">פרטי האפליקצייה</string>
     <string name="update_all">עדכן הכל</string>
     <string name="set_as_cover">הגדר ככריכה</string>
@@ -114,7 +111,6 @@
     <string name="animate_page_transitions">הנפשת מעברי דפים</string>
     <string name="double_tap_anim_speed">מהירות הנפשה בהקשה כפולה</string>
     <string name="show_page_number">הצג מספר עמוד</string>
-    <string name="true_32bit_color">צבע 32-סיביות</string>
     <string name="crop_borders">חתוך גבולות</string>
     <string name="grayscale">טווח גווני האפור</string>
     <string name="pref_inverted_colors">הופכי</string>
@@ -222,11 +218,9 @@
     <string name="can_be_used_to_restore">ניתן לשימוש על מנת לשחזר את הספרייה הנוכחית</string>
     <string name="restore_backup">שחזור גיבוי</string>
     <string name="restore_from_backup_file">שחזר ספרייה מקובץ גיבוי</string>
-    <string name="backup_location">מיקום גיבוי</string>
     <string name="automatic_backups">גיבויים אוטומטיים</string>
     <string name="backup_frequency">תדירות גיבוי</string>
     <string name="invalid_backup_file">קובץ גיבוי לא תקין</string>
-    <string name="backup_has_no_manga">הגיבוי לא מכיל שום מנגה.</string>
     <string name="backup_failed">הגיבוי נכשל</string>
     <string name="backup_created">גיבוי נוצר</string>
     <string name="restore_completed">השחזור הושלם</string>
@@ -264,9 +258,6 @@
     <string name="show_in_sources_and_extensions">הצג ברשימות מקורות ותוספים</string>
     <string name="does_not_prevent_unofficial_nsfw">זה לא מונע תוספים לא רשמיים או תוספים שעלולים לסמן באופן שגוי מלהציג תוכן NSFW (18+) בתוך האפליקציה.</string>
     <string name="version">גרסה</string>
-    <string name="whats_new">מה חדש</string>
-    <string name="faq_and_guides">שו\"ת ומדריכים</string>
-    <string name="help_translate">עזור לתרגם</string>
     <string name="website">אתר</string>
     <string name="log_in_to_">התחבר אל %1$s</string>
     <string name="username">שם משתמש</string>
@@ -291,8 +282,6 @@
     <string name="could_not_download_unexpected_error">לא ניתן להוריד את הפרק בגלל שגיאה בלתי צפויה</string>
     <string name="no_wifi_connection">אין חיבור Wi-Fi זמין</string>
     <string name="no_network_connection">אין חיבור רשת זמין</string>
-    <string name="download_location">מיקום ההורדה</string>
-    <string name="custom_location">מיקום מותאם אישית</string>
     <string name="last_read_chapter">פרק שנקרא בפעם האחרונה</string>
     <string name="download_new_chapters">הורד פרקים חדשים</string>
     <string name="save_chapters_as_cbz">שמור כארכיון CBZ</string>
@@ -331,7 +320,6 @@
     <string name="edit">ערוך</string>
     <string name="fast">מהירה</string>
     <string name="filter">סנן</string>
-    <string name="forward">קדימה</string>
     <string name="free">חופשי</string>
     <string name="include_">כלול: %s</string>
     <string name="install">התקן</string>
@@ -362,10 +350,8 @@
     <string name="select_inverse">בחר את ההפך</string>
     <string name="share">שתף</string>
     <string name="sort">מיון</string>
-    <string name="start">התחל</string>
     <string name="stop">עצור</string>
     <string name="tap_to_see_details">לחץ כדי לראות פרטים</string>
-    <string name="tap_to_learn_more">לחץ כדי ללמוד עוד</string>
     <string name="top">חלק עליון</string>
     <string name="undo">בטל פעולה אחרונה</string>
     <string name="unknown_error">שגיאה לא ידועה</string>
@@ -402,14 +388,12 @@
     <string name="scanlators">סקנרים</string>
     <string name="no_chapters_to_delete">אין פרקים למחיקה</string>
     <string name="category">קטגוריה</string>
-    <string name="reduces_banding_impacts_performance">מפחית פסים, אך עשוי להשפיע על הביצועים</string>
     <string name="kindlish_nav">כמו ספר אלקטרוני</string>
     <string name="split_tall_images">פצל תמונה מוארכת</string>
     <string name="tap_zones">איזורי נגיעה</string>
     <string name="color_filter_blend_mode">פילטר צבע משתלב</string>
     <string name="multiply">להכפיל</string>
     <string name="long_strip_side_padding_5">5%</string>
-    <string name="downloaded_chapters">פרקים שירדו</string>
     <string name="local_source">מאנגה מקומית</string>
     <string name="overlay">כיסוי</string>
     <string name="invert_tapping">לחיצה הופכית</string>
@@ -452,7 +436,6 @@
     <string name="add_categories">הוסף קטגוריות</string>
     <string name="updating_">מעדכן %1$s</string>
     <string name="confirm_category_deletion">מחק קטגוריה?</string>
-    <string name="update_available">עדכון זמין</string>
     <string name="move_to_categories">העבר לקטגוריות</string>
     <string name="expand_all_categories">הרחב את כל הקטגוריות</string>
     <string name="could_not_install_update">התקנת עדכון נכשלה</string>
@@ -504,7 +487,6 @@
     <string name="open_source_licenses">רישיונות מקורות פתוחים</string>
     <string name="grid_size">גודל רשת</string>
     <string name="app_updates">עדכוני אפליקציה</string>
-    <string name="read_duration">משך קריאה</string>
     <string name="trackers">מעקבים</string>
     <string name="gray_background">אפור</string>
     <string name="skip_dupe_chapters">דלג על פרקים כפולים</string>

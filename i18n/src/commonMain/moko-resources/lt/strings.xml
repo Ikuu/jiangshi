@@ -32,7 +32,6 @@
     <string name="previous_chapter">Ankstesnis skyrius</string>
     <string name="fullscreen">Pilno ekrano rėžimas</string>
     <string name="animate_page_transitions">Puslapių perėjimų animacijos</string>
-    <string name="reduces_banding_impacts_performance">Sumažina spalvų gradientą, bet daro įtaką našumui</string>
     <string name="crop_borders">Apkarpyti kraštus</string>
     <string name="pref_inverted_colors">Invertuoti spalvas</string>
     <string name="color_filter_blend_mode">Spalvų filtrų maišymo rėžimas</string>
@@ -75,7 +74,6 @@
     <string name="show_in_sources_and_extensions">Rodyti šaltiniuose ir plėtinių sąrašuose</string>
     <string name="download_ahead">Atsisiųsti į priekį</string>
     <string name="save_chapters_as_cbz">Išsaugoti kaip CBZ archyvą</string>
-    <string name="downloaded_chapters">Atsisiųsti skyriai</string>
     <string name="all">Visi</string>
     <string name="bottom">Apačioje</string>
     <string name="descending">Mažėjimo tvarka</string>
@@ -159,9 +157,6 @@
     <string name="source_migration_guide">Šaltinio perkėlimo vadovas</string>
     <string name="does_not_prevent_unofficial_nsfw">Tai nesustabdo neoficialių ar potencialiai neteisingai pažymėtų plėtinių nuo N18+ turinio rodymo programoje.</string>
     <string name="version">Versija</string>
-    <string name="whats_new">Kas naujo</string>
-    <string name="faq_and_guides">DUK ir vadovai</string>
-    <string name="help_translate">Padėkite išversti programa</string>
     <string name="website">Internetinis puslapis</string>
     <string name="open_source_licenses">Atvirojo kodo licencijos</string>
     <string name="log_in_to_">Prisijunkite prie %1$s</string>
@@ -185,12 +180,9 @@
     <string name="download_paused">Atsisiuntimas pristabdytas</string>
     <string name="download_error">Atsiuntimo klaida</string>
     <string name="download_notifier_split_page_not_found">Puslapis %d nerastas skaidant</string>
-    <string name="download_notifier_split_failed">Nepavyko padalyti atsisiųsto vaizdo</string>
     <string name="could_not_download_unexpected_error">Nepavyko atsisiųsti skyriaus dėl netikėtos klaidos</string>
     <string name="no_wifi_connection">Nėra „Wi-Fi“ ryšio</string>
     <string name="no_network_connection">Tinklo ryšis nepasiekiamas</string>
-    <string name="download_location">Atsisiuntimo vieta</string>
-    <string name="custom_location">Pasirinktina vieta</string>
     <string name="last_read_chapter">Paskiausiai skaitytas skyrius</string>
     <string name="auto_download_while_reading">Automatinis atsisiuntimas beskaitant</string>
     <string name="download_ahead_info">Veikia tik bibliotekoje esantiems įrašams ir tik tada, jei jau atsisiųstas dabartinis ir kitas skyrius</string>
@@ -229,7 +221,6 @@
     <string name="exclude_">Neįtraukti: %s</string>
     <string name="fast">Greitai</string>
     <string name="filter">Filtras</string>
-    <string name="forward">Į priekį</string>
     <string name="free">Neribojamas</string>
     <string name="include_">Įtraukti: %s</string>
     <string name="install">Įdiegti</string>
@@ -269,10 +260,8 @@
     <string name="select_inverse">Atvirkščias žymėjimas</string>
     <string name="share">Dalintis</string>
     <string name="sort">Rikiavimas</string>
-    <string name="start">Pradėti</string>
     <string name="stop">Stop</string>
     <string name="tap_to_see_details">Paspausti klaidų rodymui</string>
-    <string name="tap_to_learn_more">Palieskite, kad sužinotumėte daugiau</string>
     <string name="view_chapters">Rodyti skyrius</string>
     <string name="warning">Įspėjimas</string>
     <string name="lock_when_idle">Užrakinti kai neveiksnus</string>
@@ -283,7 +272,6 @@
     <string name="chapter_not_found">Skyrius nerastas</string>
     <string name="local_invalid_format">Netinkamas skyriaus formatas</string>
     <string name="order_by">Rūšiuoti pagal</string>
-    <string name="no_chapters_error">Skyrių nerasta</string>
     <string name="no_pages_found">Puslapių nerasta</string>
     <string name="always_show_chapter_transition">Visada rodyti skyrių perėjimus</string>
     <string name="pref_long_strip_side_padding">Šoninis spaudinėjimas</string>
@@ -348,11 +336,9 @@
     <string name="can_be_used_to_restore">Galima naudoti dabartinei bibliotekai atkurti</string>
     <string name="restore_backup">Atkurti atsarginę kopiją</string>
     <string name="restore_from_backup_file">Atkurti biblioteką iš atsarginės failo kopijos</string>
-    <string name="backup_location">Atsarginės kopijos vieta</string>
     <string name="automatic_backups">Automatinės atsarginės kopijos</string>
     <string name="backup_frequency">Atsarginių kopijų kūrimo dažnis</string>
     <string name="invalid_backup_file">Netinkamas atsarginės kopijos failas</string>
-    <string name="backup_has_no_manga">Atsarginėje kopijoje nėra jokių mangų.</string>
     <string name="backup_failed">Nepavyko sukurti atsarginės kopijos</string>
     <string name="empty_backup_error">Nėra bibliotekos įrašų, kurių atsargines kopijas būtų galima sukurti</string>
     <string name="backup_created">Sukurta atsarginė kopija</string>
@@ -370,9 +356,7 @@
     <string name="blue_initial">B</string>
     <string name="alpha_initial">A</string>
     <string name="obsolete_extension_message">Šis plėtinys nebėra prieinamas.</string>
-    <string name="unofficial_extension_message">Šis plėtinys nėra iš oficialaus Tachiyomi sąrašo.</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">Neoficiali</string>
     <string name="app_info">Aplikacijos informacija</string>
     <string name="update_all">Atnaujinti viską</string>
     <string name="cover_updated">Atnaujintas viršelis</string>
@@ -385,7 +369,6 @@
     <string name="next_chapter">Sekantis skyrius</string>
     <string name="double_tap_anim_speed">Dvigubo paspaudimo animacijos greitis</string>
     <string name="show_page_number">Parodyti puslapio numerį</string>
-    <string name="true_32bit_color">32-bitų spalva</string>
     <string name="grayscale">Nespalvotai</string>
     <string name="screen">Ekranas</string>
     <string name="dodge_lighten">Pašviesinti</string>
@@ -450,7 +433,6 @@
     <string name="remove_all_downloads">Pašalinti visus atsisiuntimus?</string>
     <string name="statistics">Statistika</string>
     <string name="trackers">Sekliai</string>
-    <string name="read_duration">Skaitymo trukmė</string>
     <string name="skipped_reason_not_always_update">Praleista, nes serijai nereikia atnaujinimų</string>
     <string name="error_user_agent_string_invalid">Netinkama naudotojo agento eilutė</string>
     <string name="popular">Populiaru</string>

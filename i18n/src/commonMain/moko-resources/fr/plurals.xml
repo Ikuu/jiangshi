@@ -95,24 +95,4 @@
         <item quantity="many">Les %d suivants non lus</item>
         <item quantity="other">Les %d suivants non lus</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d type de série</item>
-        <item quantity="many">%d types de série</item>
-        <item quantity="other">%d types de série</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d source</item>
-        <item quantity="many">%d sources</item>
-        <item quantity="other">%d sources</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d état</item>
-        <item quantity="many">%d états</item>
-        <item quantity="other">%d états</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d langue</item>
-        <item quantity="many">%d langues</item>
-        <item quantity="other">%d langues</item>
-    </plurals>
 </resources>

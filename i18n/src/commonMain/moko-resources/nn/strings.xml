@@ -30,7 +30,6 @@
     <string name="restoring_backup">Gjenoppretter reservekopi</string>
     <string name="restoring_backup_canceled">Avbroten gjenoppretting</string>
     <string name="version">Versjon</string>
-    <string name="help_translate">Hjelp med å omsetje</string>
     <string name="username">Brukarnamn</string>
     <string name="email">E-postadresse</string>
     <string name="password">Passord</string>
@@ -42,7 +41,6 @@
     <string name="none">Ingen</string>
     <string name="all">Alle</string>
     <string name="untrusted_extension">Ikkje-tiltrudd utvidelse</string>
-    <string name="unofficial_extension_message">Denne utvidinga kjem ikkje frå den offisielle Tachiyomi-utvidingslista.</string>
     <string name="pref_inverted_colors">Invertert</string>
     <string name="kindlish_nav">Kindle-ish</string>
     <string name="right_and_left_nav">Høgre og Venstre</string>
@@ -56,7 +54,6 @@
     <string name="about_dont_kill_my_app">Nokre produsentar har ytterlegare appavgrensingar som drep bakgrunnstenester. Denne nettstaden har meir info om korleis det kan fiksast.</string>
     <string name="clear_database_source_item_count">%1$d ikkje-bibliotek manga i databasen</string>
     <string name="website">Nettstaden</string>
-    <string name="whats_new">Kva er nytt</string>
     <string name="unknown_error">Ukjend feil</string>
     <string name="description">Skildring</string>
     <string name="remove_from_library">Fjern frå bibliotek</string>
@@ -81,12 +78,10 @@
     <string name="version_">Versjon: %1$s</string>
     <string name="language_">Språk: %1$s</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">Uoffisiell</string>
     <string name="may_contain_nsfw">Kan innehalda NSFW (18+) innhald</string>
     <string name="update_all">Oppdater alle</string>
     <string name="previous_chapter">Førre kapittel</string>
     <string name="show_page_number">Vis sidetal</string>
-    <string name="true_32bit_color">32-bits farge</string>
     <string name="grayscale">Gråtonar</string>
     <string name="screen">Skjerm</string>
     <string name="skip_filtered_chapters">Hopp over filtrerte kapittel</string>
@@ -132,10 +127,8 @@
     <string name="create_backup">Lag reservekopi</string>
     <string name="restore_backup">Gjenopprett reservekopi</string>
     <string name="restore_from_backup_file">Gjenopprett bibliotek frå reservekopifil</string>
-    <string name="backup_location">Reservekopifil-mappe</string>
     <string name="automatic_backups">Automatisk reservekopiar</string>
     <string name="backup_frequency">Reservekopifrekvens</string>
-    <string name="backup_has_no_manga">Reservekopi inneheld ingen manga.</string>
     <string name="restore_missing_sources">Manglande kjelder:</string>
     <string name="restore_missing_trackers">Sporingstenester ikkje logga inn i:</string>
     <string name="what_should_backup">Kva ønskjer du å ta reservekopi av?</string>
@@ -173,7 +166,6 @@
     <string name="edit">Rediger</string>
     <string name="exclude_">Utelat: %s</string>
     <string name="filter">Filter</string>
-    <string name="forward">Fram</string>
     <string name="include_">Inkluder: %s</string>
     <string name="install">Installer</string>
     <string name="left">Venstre</string>
@@ -198,7 +190,6 @@
     <string name="select_inverse">Vel motsett</string>
     <string name="share">Del</string>
     <string name="sort">Sorter</string>
-    <string name="start">Start</string>
     <string name="stop">Stopp</string>
     <string name="tap_to_see_details">Trykk for å sjå detaljar</string>
     <string name="top">Topp</string>
@@ -206,7 +197,6 @@
     <string name="view_chapters">Vis kapittel</string>
     <string name="warning">Åtvaring</string>
     <string name="pref_manage_notifications">Handter varslingar</string>
-    <string name="faq_and_guides">FAQ og guidar</string>
     <string name="pref_highest">Høgaste</string>
     <string name="pref_high">Høg</string>
     <string name="pref_low">Låg</string>

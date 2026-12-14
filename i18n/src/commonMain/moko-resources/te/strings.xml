@@ -71,7 +71,6 @@
     <string name="delete">తొలగించుము</string>
     <string name="display">ప్రదర్శన</string>
     <string name="edit">సవరించుము</string>
-    <string name="forward">ముందుకు</string>
     <string name="install">ప్రతిష్ఠాపించుము</string>
     <string name="mark_as_read">చదివినట్లు గుర్తును పెట్టుము</string>
     <string name="mark_as_unread">చదవనట్లు గుర్తును పెట్టుము</string>
@@ -98,7 +97,6 @@
     <string name="select_all">అన్నిటినీ ఎంచుకోండి</string>
     <string name="share">పంచుకొనుము</string>
     <string name="sort">సర్దుము</string>
-    <string name="start">మొదలు పెట్టుము</string>
     <string name="stop">ఆపుము</string>
     <string name="top">పైన</string>
     <string name="view_chapters">అధ్యాయాములను చూడుము</string>
@@ -108,8 +106,6 @@
     <string name="descending">అవరోహికము</string>
     <string name="select_inverse">ఎంపికలను విపరీతమును చేయుము</string>
     <string name="pref_manage_notifications">సూచనలను నిర్వహించుము</string>
-    <string name="faq_and_guides">తరుచుగా అడిగిన ప్రశ్నలు మరియు మార్గదర్శకములు</string>
-    <string name="downloaded_chapters">దిగుమతి చేసిన అధ్యాయములు</string>
     <string name="unpin">పిన్నును తీయుము</string>
     <string name="loading">లోడ్ అవుతుంది…</string>
     <string name="navigation">మార్గదర్శనము</string>
@@ -174,7 +170,6 @@
     <string name="type">రకము</string>
     <string name="migration">వలస</string>
     <string name="auto_updates">స్వయం నవీకరణలు</string>
-    <string name="backup">భద్రపరుచుట</string>
     <string name="version">సంస్కరణ</string>
     <string name="website">జాలగూడు</string>
     <string name="password">గుప్తపదం</string>
@@ -185,7 +180,6 @@
     <string name="trust">నమ్మకం</string>
     <string name="untrusted">నమ్మదగినది కాదు</string>
     <string name="nsfw_short">౧౮+</string>
-    <string name="unofficial">అనధికారిక</string>
     <string name="portrait">చిత్తరువు</string>
     <string name="long_strip_side_padding_10">౧౦%</string>
     <string name="kindlish_nav">కిండల్ మాదిరి</string>
@@ -212,7 +206,6 @@
     <string name="automatic">స్వయంచాలకంగా</string>
     <string name="hide">దాచు</string>
     <string name="keep">ఉంచు</string>
-    <string name="lock">తాళంవేయు</string>
     <string name="menu">వస్తు సూచిక</string>
     <string name="previous_title">మునుపటి:</string>
     <string name="dark">దట్టము</string>

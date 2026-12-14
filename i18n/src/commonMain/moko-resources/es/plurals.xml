@@ -95,24 +95,4 @@
         <item quantity="many">Los siguientes %d capítulos sin leer</item>
         <item quantity="other">Los siguientes %d capítulos sin leer</item>
     </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d fuente</item>
-        <item quantity="many">%d fuentes</item>
-        <item quantity="other">%d fuentes</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d Lenguaje</item>
-        <item quantity="many">%d lenguajes</item>
-        <item quantity="other">%d Otros lenguajes</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d estado</item>
-        <item quantity="many">%d estados</item>
-        <item quantity="other">%d estados</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d tipos de serie</item>
-        <item quantity="many">%d tipos de series</item>
-        <item quantity="other">%d tipos de series</item>
-    </plurals>
 </resources>

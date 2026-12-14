@@ -76,20 +76,4 @@
         <item quantity="one">Επόμενο αδιάβαστο κεφάλαιο</item>
         <item quantity="other">Επόμενα %d αδιάβαστα κεφάλαια</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">Τύπος σειράς</item>
-        <item quantity="other">%d τύποι σειρών</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">Πηγή</item>
-        <item quantity="other">%d Πηγές</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">Κατάσταση</item>
-        <item quantity="other">%d καταστάσεις</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">Γλώσσα</item>
-        <item quantity="other">%d γλώσσες</item>
-    </plurals>
 </resources>

@@ -114,28 +114,4 @@
         <item quantity="many">Następne %d nieprzeczytanych rozdziałów</item>
         <item quantity="other">Następne %d nieprzeczytanych rozdziałów</item>
     </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d źródło</item>
-        <item quantity="few">%d źródła</item>
-        <item quantity="many">%d źródeł</item>
-        <item quantity="other">%d źródeł</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d status</item>
-        <item quantity="few">%d statusy</item>
-        <item quantity="many">%d statusów</item>
-        <item quantity="other">%d statusów</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d język</item>
-        <item quantity="few">%d języki</item>
-        <item quantity="many">%d języków</item>
-        <item quantity="other">%d języków</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d typ serii</item>
-        <item quantity="few">%d typów serii</item>
-        <item quantity="many">%d typów serii</item>
-        <item quantity="other">%d typów serii</item>
-    </plurals>
 </resources>

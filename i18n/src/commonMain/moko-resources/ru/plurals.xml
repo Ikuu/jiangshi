@@ -114,28 +114,4 @@
         <item quantity="many">Следующие %d непрочитанных глав</item>
         <item quantity="other">Следующие %d непрочитанных глав</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d тип серии</item>
-        <item quantity="few">%d типа серии</item>
-        <item quantity="many">%d типов серий</item>
-        <item quantity="other">%d типов серий</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d серия</item>
-        <item quantity="few">%d серии</item>
-        <item quantity="many">%d серий</item>
-        <item quantity="other">%d серий</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d статус</item>
-        <item quantity="few">%d статуса</item>
-        <item quantity="many">%d статусов</item>
-        <item quantity="other">%d статусов</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d язык</item>
-        <item quantity="few">%d языка</item>
-        <item quantity="many">%d языков</item>
-        <item quantity="other">%d языков</item>
-    </plurals>
 </resources>

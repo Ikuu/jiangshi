@@ -76,20 +76,4 @@
         <item quantity="one">Susunod na hindi pa nababasa na kabanata</item>
         <item quantity="other">Susunod na %d di pa nababasa na kabanata</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d uri ng serye</item>
-        <item quantity="other">%d mga uri ng serye</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d na pinagkukunan</item>
-        <item quantity="other">%d na mga pinagmumulan</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d na katayuan</item>
-        <item quantity="other">%d mga katayuan</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d wika</item>
-        <item quantity="other">%d na mga wika</item>
-    </plurals>
 </resources>

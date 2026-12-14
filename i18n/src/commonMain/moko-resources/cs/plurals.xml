@@ -102,18 +102,6 @@
         <item quantity="many">Mezipaměť vymazána. %d souborů bylo odstraněno</item>
         <item quantity="other">Mezipaměť vymazána. %d souborů bylo odstraněno</item>
     </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d zdroj</item>
-        <item quantity="few">%d zdroje</item>
-        <item quantity="many">%d zdrojů</item>
-        <item quantity="other">%d zdrojů</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d druh sérií</item>
-        <item quantity="few">%d druhy sérií</item>
-        <item quantity="many">%d druhů sérií</item>
-        <item quantity="other">%d druhů sérií</item>
-    </plurals>
     <plurals name="for_n_titles">
         <item quantity="one">Pro %d titul</item>
         <item quantity="few">Pro %d tituly</item>
@@ -125,17 +113,5 @@
         <item quantity="few">%d manga migrovány</item>
         <item quantity="many">%d manga migrováno</item>
         <item quantity="other">%d manga migrováno</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d jazyk</item>
-        <item quantity="few">%d jazyky</item>
-        <item quantity="many">%d jazyků</item>
-        <item quantity="other">%d jazyků</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d status</item>
-        <item quantity="few">%d statusy</item>
-        <item quantity="many">%d statusů</item>
-        <item quantity="other">%d statusů</item>
     </plurals>
 </resources>

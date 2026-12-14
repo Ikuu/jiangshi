@@ -95,24 +95,4 @@
         <item quantity="many">Próximos %d capítulos não lidos</item>
         <item quantity="other">Próximos %d capítulos não lidos</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d Tipo de série</item>
-        <item quantity="many">%d Tipos de séries</item>
-        <item quantity="other">%d Outras séries</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d Idioma</item>
-        <item quantity="many">%d Idiomas</item>
-        <item quantity="other">%d Outros Idiomas</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d Fonte</item>
-        <item quantity="many">%d Fontes</item>
-        <item quantity="other">%d Outras Fontes</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d estado</item>
-        <item quantity="many">%d estados</item>
-        <item quantity="other">%d outros estados</item>
-    </plurals>
 </resources>

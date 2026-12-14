@@ -95,24 +95,4 @@
         <item quantity="few">Sljedeća %d nepročitana poglavlja</item>
         <item quantity="other">Sljedećih %d nepročitanih poglavlja</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d vrsta serije</item>
-        <item quantity="few">%d vrste serije</item>
-        <item quantity="other">%d vrsta serije</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d stanje</item>
-        <item quantity="few">%d stanja</item>
-        <item quantity="other">%d stanja</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d izvor</item>
-        <item quantity="few">%d izvora</item>
-        <item quantity="other">%d izvora</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d jezik</item>
-        <item quantity="few">%d jezika</item>
-        <item quantity="other">%d jezika</item>
-    </plurals>
 </resources>

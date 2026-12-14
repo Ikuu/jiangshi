@@ -19,7 +19,6 @@
     <string name="edit">Editar</string>
     <string name="edit_categories">Editar categorías</string>
     <string name="move_to_categories">Mover a categorías</string>
-    <string name="start">Comenzar</string>
     <string name="stop">Detener</string>
     <string name="pause">Pausa</string>
     <string name="clear">Borrar</string>
@@ -49,7 +48,6 @@
     <string name="daily">Cada día</string>
     <string name="every_2_days">Cada 2 días</string>
     <string name="library_update_restriction">Restricciones del dispositivo</string>
-    <string name="library_update_restriction_summary">Actualizar solo cuando se cumplan las condiciones</string>
     <string name="wifi">Wi-Fi</string>
     <string name="charging">Mientras se carga la batería</string>
     <string name="app_theme">Tema de la aplicación</string>
@@ -81,13 +79,10 @@
     <string name="center">Centro</string>
     <string name="rotation">Rotación</string>
     <string name="free">Libre</string>
-    <string name="lock">Bloqueado</string>
     <!-- Downloads section -->
-    <string name="download_location">Directorio de descargas</string>
     <string name="only_download_over_wifi">Descargar solo por Wi-Fi</string>
     <string name="remove_when_marked_as_read">Eliminar al marcar como leído</string>
     <string name="remove_after_read">Eliminar después de leer</string>
-    <string name="custom_location">Directorio personalizado</string>
     <!-- Sources section -->
     <!-- Sync section -->
     <string name="services">Servicios</string>
@@ -143,7 +138,6 @@
     <string name="next_chapter_not_found">Siguiente capítulo no encontrado</string>
     <string name="decode_image_error">No se pudo cargar la imagen</string>
     <!-- Backup fragment -->
-    <string name="backup">Copia de seguridad</string>
     <!-- Recent manga fragment -->
     <!-- Downloads activity and service -->
     <!-- Library update service notifications -->
@@ -160,7 +154,6 @@
     <!--UpdateCheck Notifications-->
     <string name="download_complete">Descarga completa</string>
     <string name="download_error">Error en la descargar</string>
-    <string name="update_available">Actualización disponible</string>
     <!--Content Description-->
     <string name="cover_of_image">Portada de la serie</string>
     <!-- Information Text -->
@@ -195,9 +188,7 @@
     <string name="restore">Restablecer</string>
     <string name="updates">Nuevos</string>
     <string name="weekly">Semanalmente</string>
-    <string name="categories_to_include_in_global_update">Categorías a incluir en actualización global</string>
     <string name="all">Todos</string>
-    <string name="amoled_black">Negro AMOLED</string>
     <string name="language">Idioma</string>
     <string name="system_default">Predeterminado</string>
     <string name="default_category">Categoría predeterminada</string>
@@ -215,12 +206,10 @@
     <string name="fourth_to_last">Cuarto al último capítulo</string>
     <string name="fifth_to_last">Quinto al último capítulo</string>
     <string name="download_new_chapters">Descargar capítulos nuevos</string>
-    <string name="categories_to_include_in_download">Categorías a incluir en la descarga</string>
     <string name="create_backup">Crear copia de seguridad</string>
     <string name="can_be_used_to_restore">Se puede utilizar para restaurar la biblioteca actual</string>
     <string name="restore_backup">Restaurar copia de seguridad</string>
     <string name="restore_from_backup_file">Restaurar la biblioteca del archivo de copia de seguridad</string>
-    <string name="backup_location">Directorio de copia de seguridad</string>
     <string name="backup_frequency">Frecuencia de respaldo</string>
     <string name="max_auto_backups">Máximos respaldos automáticos</string>
     <string name="backup_created">Copia de seguridad creada</string>
@@ -267,7 +256,6 @@
     <string name="theres_no_previous_chapter">No hay capítulo anterior</string>
     <string name="migrate">Migrar</string>
     <string name="no_animation">Sin animación</string>
-    <string name="search_filters">Filtros de búsqueda</string>
     <string name="added_to_library">Añadido a la biblioteca</string>
     <string name="removed_from_library">Eliminado de la biblioteca</string>
     <string name="_copied_to_clipboard">%1$s copiado al portapapeles</string>
@@ -283,7 +271,6 @@
     <string name="double_tap_anim_speed">Velocidad de animación de doble toque</string>
     <string name="open_in_webview">Abrir en vista web</string>
     <string name="skip_read_chapters">Saltar capítulos marcados como leídos</string>
-    <string name="true_32bit_color">Color en 32 bits</string>
     <string name="color_filter_blend_mode">Modo de mezcla de filtro de color</string>
     <string name="overlay">Cubrir</string>
     <string name="multiply">Multiplicar</string>
@@ -319,7 +306,6 @@
     <string name="check_site_in_web">Abrir sitio en WebView</string>
     <string name="obsolete">Obsoleto</string>
     <string name="obsolete_extension_message">Esta extensión ya no está disponible.</string>
-    <string name="reduces_banding_impacts_performance">Reduce el efecto anillado en los degradados y mejora la calidad de los grises, algo más lento</string>
     <string name="skip_filtered_chapters">Saltar capítulos filtrados</string>
     <string name="continuous_vertical">Vertical continuo</string>
     <string name="paged">Paginado</string>
@@ -339,7 +325,6 @@
     <string name="secure_screen">Pantalla segura</string>
     <string name="security">Seguridad</string>
     <string name="back">Atrás</string>
-    <string name="forward">Adelante</string>
     <string name="less">Menos</string>
     <string name="mark_as_unread">Marcar como no leído</string>
     <string name="more">Más</string>
@@ -372,12 +357,7 @@
     <string name="comic">Cómic</string>
     <string name="reset_tags">Restablecer etiquetas</string>
     <string name="clear_tags">Borrar etiquetas</string>
-    <string name="oldest_first">De más antiguo a más nuevo</string>
-    <string name="newest_first">De más nuevo a más antiguo</string>
-    <string name="sort_by_chapter_number">Ordenar por número de capítulo</string>
-    <string name="sort_by_source_s_order">Ordenar por orden de las fuentes</string>
     <string name="hide_chapter_titles">Ocultar títulos de capítulos</string>
-    <string name="show_read_chapters">Mostrar capítulos leídos</string>
     <string name="show_unread_chapters">Mostrar capítulos sin leer</string>
     <string name="show_downloaded_chapters">Mostrar capítulos descargados</string>
     <string name="show_bookmarked_chapters">Mostrar capítulos marcados</string>
@@ -524,7 +504,6 @@
     <string name="to_show_again_setting_sources">Para volver a mostrar esta pantalla, vaya a Configuración -&gt; Fuentes.</string>
     <string name="include_extra_search_parameter">Incluir un parámetro de búsqueda adicional al buscar</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">No oficial</string>
     <string name="may_contain_nsfw">Puede incluir contenido solo apto para adultos</string>
     <string name="next_page">Siguiente página</string>
     <string name="previous_page">Página anterior</string>
@@ -532,9 +511,7 @@
     <string name="previous_chapter">Capítulo anterior</string>
     <string name="animate_page_transitions">Animar las transiciones de página</string>
     <string name="default_reading_mode">Modo de lectura predeterminado</string>
-    <string name="no_chapters_error">No hay capítulos</string>
     <string name="badges">Insignias</string>
-    <string name="unofficial_extension_message">Esta extensión no es de la lista oficial de extensiones de Tachiyomi.</string>
     <string name="l_nav">En forma de L</string>
     <string name="kindlish_nav">Estilo Kindle</string>
     <string name="edge_nav">Borde</string>
@@ -542,13 +519,10 @@
     <string name="none">Ninguna</string>
     <string name="started_reading_date">Fecha de inicio de lectura</string>
     <string name="finished_reading_date">Fecha de lectura finalizada</string>
-    <string name="myanimelist_relogin">Por favor inicie sesión de nuevo en MAL</string>
     <string name="search_settings">Buscar en configuración</string>
     <string name="locale">Configuración regional</string>
     <string name="automatic_backups">Copias de seguridad automáticas</string>
     <string name="invalid_backup_file">El archivo de copia de respaldo no es correcto</string>
-    <string name="invalid_backup_file_type">El tipo de archivo de respaldo no es correcto: %1$s \nDebería terminar en «.proto.gz» o «.json».</string>
-    <string name="backup_has_no_manga">La copia de seguridad no contiene ninguna entrada.</string>
     <string name="restore_missing_sources">Fuentes que faltan:</string>
     <string name="restore_missing_trackers">Rastreadores no conectados:</string>
     <string name="restoring_backup_canceled">Se ha cancelado la restauración</string>
@@ -556,7 +530,6 @@
     <string name="source_migration_guide">Guía de migración de fuentes</string>
     <string name="nsfw_sources">Fuentes NSFW (18+)</string>
     <string name="does_not_prevent_unofficial_nsfw">Esto no evita que las extensiones no oficiales o potencialmente marcadas incorrectamente muestren contenido para mayores de 18 años dentro de la aplicación.</string>
-    <string name="whats_new">Qué hay de nuevo</string>
     <string name="file_picker_error">No se ha encontrado ninguna aplicación con la que elegir archivos</string>
     <string name="open_log">Abrir registro</string>
     <string name="backup_and_restore">Respaldar y restaurar</string>
@@ -613,8 +586,6 @@
     <string name="shift_one_page_over">Mover únicamente una página</string>
     <string name="add_to_">Añadido a %1$s</string>
     <string name="delete_old_covers_in_library_used_">Elimina las portadas almacenadas en caché antiguas y sin uso de las entradas de tu biblioteca que se han actualizado. \nActualmente estás usando: %1$s</string>
-    <string name="not_logged_into_">Sin iniciar sesion en %1$s</string>
-    <string name="hot_pink">Rosa chicle</string>
     <string name="spring_blossom">Florecer de primavera</string>
     <string name="midnight_dusk">Crepúsculo de medianoche</string>
     <string name="turn_off_">Desactivar %s</string>
@@ -646,7 +617,6 @@
     <string name="delete_downloaded_if_removed_online">Eliminar capítulos descargados si la fuente ha removido los capítulos de la red</string>
     <string name="couldnt_download_low_space">No fue posible descargar capítulos debido a poco almacenamiento</string>
     <string name="visit_recents_for_download_queue">Visitar la pestaña de recientes para acceder a la cola de descarga. También puedes pulsar dos veces o mantener pulsado para un acceso más rápido</string>
-    <string name="whats_new_this_release">Actualizado en esta versión</string>
     <string name="migration_sources_changed">Fuentes de migración editadas</string>
     <string name="use_last_saved_migration_preferences">Usar las últimas preferencias y fuentes pre-migración para migrar masivamente</string>
     <string name="only_enable_enabled_for_migration">Solo permitir tus fuentes actualmente activadas para migrar</string>
@@ -673,10 +643,7 @@
     <string name="automatic_orientation">Automático (basado en orientación)</string>
     <string name="automatic_can_still_switch">Al usar diseño automático de página, todavía es viable cambiar entre diseños al leer sin sobrescribir este ajuste</string>
     <string name="page_layout">Diseño de página</string>
-    <string name="cutout_behavior_only_applies">El comportamiento del área recortada solo se aplica en modo vertical con ciertos tipos de escalas</string>
     <string name="pad_cutout_areas">Rellenar áreas recortadas</string>
-    <string name="switch_to_single">Cambiar a página única</string>
-    <string name="switch_to_double">Cambiar a páginas dobles</string>
     <string name="single_page">Página única</string>
     <string name="double_pages">Páginas dobles</string>
     <string name="crop_borders_paged">Recortar bordes (Páginado)</string>
@@ -806,8 +773,6 @@
     <string name="by_default_side_nav_info">De manera predeterminada, la navegación lateral se utiliza en ciertos teléfonos y tabletas pequeñas cuando están en horizontal, y siempre se muestra en tabletas más grandes</string>
     <string name="default_behavior">Comportamiento predeterminado</string>
     <string name="use_side_navigation">Usar la navegación lateral</string>
-    <string name="helpful_translation_links">Enlaces útiles para la traducción</string>
-    <string name="help_translate">Ayudar a traducir</string>
     <string name="filter_groups">Filtrar grupos de scanlations</string>
     <string name="cannot_remove_tracking_while_offline">El seguimiento no se puede retirar de %1$s mientras esta fuera de línea</string>
     <string name="theme_buttons_based_on_cover">Botones del tema basados en la portada</string>
@@ -825,7 +790,6 @@
     <string name="show_outline_around_covers">Portadas con borde grueso</string>
     <string name="ext_installer_shizuku_stopped">Shizuku no está activo</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Instala e inicia Shizuku para utilizar Shizuku como instalador de extensiones.</string>
-    <string name="classic_blue">Azul clásico</string>
     <string name="lime_time">Lima limonera</string>
     <string name="download_queue_size_warning">Advertencia: Las descargas grandes pueden llevar a que las fuentes se vuelvan cada vez más lentas y en casos extremos que los servidores limiten o impidan el acceso a Tachiyomi. Toca aquí para más información.</string>
     <string name="every_3_days">Cada 3 días</string>
@@ -874,7 +838,6 @@
     <string name="pref_update_only_non_completed">Marcadas como completadas</string>
     <string name="pref_update_only_started">Sin empezar</string>
     <string name="tap_to_see_details">Toca para ver los detalles del error</string>
-    <string name="tap_to_learn_more">Ver más detalles</string>
     <string name="pref_clear_webview_data">Limpiar datos del WebView</string>
     <string name="webview_data_deleted">Se han limpiado los datos del WebView</string>
     <string name="show_">Ver %1$s</string>
@@ -884,8 +847,6 @@
     <string name="backup_restore_invalid_uri">Error: dirección URI vacía</string>
     <string name="backup_info">Es una buena idea tener copias de respaldo automáticas, así como respaldarlas fuera de tu dispositivo.</string>
     <string name="use_staggered_grid">Usar cuadrícula escalonada</string>
-    <string name="pref_update_only_completely_read_summary">Actualizar solo las series si no hay ningún capítulo sin leer (completamente terminado)</string>
-    <string name="view_all">Ver todo</string>
     <string name="update_tracking_after_reading">Actualizar el seguimiento después de leer</string>
     <string name="update_tracking_marked_read">Actualizar el seguimiento cuando se marque como leído</string>
     <string name="must_view_details_before_migration">La página de detalles de esta entrada debe verse antes de poder migrar</string>
@@ -896,16 +857,13 @@
     <string name="download_ahead_info">Solo funciona con manga que ya esté en tu biblioteca y cuando el capítulo actual y el que va después ya estén descargados</string>
     <string name="pref_manage_notifications">Gestionar notificaciones</string>
     <string name="battery_not_low">Batería cargada</string>
-    <string name="faq_and_guides">Guías y soluciones</string>
     <string name="secure_screen_summary">Pantalla segura oculta el contenido al cambiar de aplicación y bloquea las capturas de pantalla</string>
     <string name="pref_high">Alta</string>
     <string name="pref_hide_threshold">Sensibilidad para ocultar automáticamente el menú al desplazarse</string>
     <string name="pref_highest">Más alta</string>
     <string name="pref_low">Baja</string>
     <string name="pref_lowest">Más baja</string>
-    <string name="learn_why">Para más información</string>
     <string name="open_in_app">Abrir en la aplicación</string>
-    <string name="download_notifier_split_failed">No se pudo dividir la imagen descargada</string>
     <string name="split_tall_images">Dividir las imágenes altas</string>
     <string name="split_tall_images_summary">Mejora el rendimiento del lector dividiendo páginas descargadas mucho más altas que anchas</string>
     <string name="download_notifier_split_page_not_found">No se ha encontrado la página %d al dividir</string>
@@ -924,32 +882,10 @@
     <string name="clear_db_exclude_read">Guardar las entradas con los capítulos leídos</string>
     <string name="all_read_manga">Todas las series leídas</string>
     <string name="auto_download_while_reading">Descarga los capítulos siguientes mientras lees</string>
-    <string name="downloaded_chapters">Capítulos descargados</string>
-    <string name="stat">Estadística</string>
-    <string name="chapters_read">Capítulos leídos</string>
-    <string name="start_year">Año de comienzo</string>
-    <string name="no_data_for_filters">No se han encontrado datos para sus filtros actuales</string>
-    <string name="length">Longitud</string>
     <string name="stats">Estadísticas</string>
     <string name="statistics">Estadísticas</string>
-    <string name="titles_in_library">Títulos en biblioteca</string>
-    <string name="tracked_titles">Títulos rastreados</string>
-    <string name="tags">Etiquetas</string>
-    <string name="local_titles">Títulos locales</string>
-    <string name="titles_in_global_update">Títulos en la actualización global</string>
     <string name="trackers">Rastreadores</string>
-    <string name="read_duration">Tiempo de lectura</string>
-    <string name="manga_status_distribution">Distribución de estado</string>
-    <string name="manga_score_distribution">Distribución de puntuación</string>
-    <string name="not_rated">Sin clasificar</string>
-    <string name="statistics_details">Detalles de estadísticas</string>
-    <string name="view_detailed_statistics">Ver estadísticas detalladas</string>
-    <string name="source">Fuente</string>
-    <string name="count">Cuenta</string>
-    <string name="tracker">Rastreador</string>
-    <string name="read_duration_info">Tiempo usado por el lector, basado en el historial del capítulo</string>
     <string name="skipped_reason_not_always_update">Omitido, ya que no es necesario actualizarse</string>
-    <string name="mean_tracking_score">Puntuación media de seguimiento</string>
     <string name="error_user_agent_string_invalid">El nombre de agente de usuario no vale</string>
     <string name="popular">Popular</string>
     <string name="skip_dupe_chapters">Saltarse los capítulos repetidos</string>
@@ -981,7 +917,6 @@
     <string name="onboarding_storage_info">Seleccione una carpeta donde %1$s almacenará descargas de capítulos, copias de seguridad y más.\n\nSe recomienda una carpeta dedicada.\n\nCarpeta seleccionada: %2$s</string>
     <string name="onboarding_permission_install_apps_description">Para instalar la aplicación en actualizaciones.</string>
     <string name="onboarding_description">Tomemos algunos valores predeterminados. Puedes cambiarlos más adelante en los ajustes.</string>
-    <string name="label_recent_updates">Actualizaciones</string>
     <string name="onboarding_permission_ignore_battery_opts_description">Evite interrupciones en las actualizaciones de bibliotecas, descargas y restauraciones de copias de seguridad de larga duración.</string>
     <string name="pref_double_tap_zoom">Toca dos veces para hacer zoom</string>
     <string name="pref_verbose_logging_summary">Imprimir registros detallados en el registro del sistema (puede reducir el rendimiento de la aplicación)</string>
@@ -1005,7 +940,6 @@
     <string name="action_webview_back">Volver</string>
     <string name="action_webview_forward">Avanzar</string>
     <string name="action_webview_refresh">Actualizar</string>
-    <string name="internal_error">Error interno: %s</string>
     <string name="sfw">SFW</string>
     <string name="nsfw">NSFW</string>
     <string name="content_type">Tipo de contenido</string>
@@ -1039,7 +973,6 @@
     <string name="invalid_location">Ubicación no válida: %s</string>
     <string name="invalid_location_generic">Ubicación no válida</string>
     <string name="page_x_of_y">Página %1$d de %2$d</string>
-    <string name="not_selected">No seleccionado</string>
     <string name="selected">Seleccionado</string>
     <string name="open_random_series_global">Abrir una serie aleatoria (Global)</string>
     <string name="ext_installer_packageinstaller">Default</string>
@@ -1074,7 +1007,6 @@
     <string name="save_search_hint">Guardar nombre de búsqueda</string>
     <string name="save_search_invalid_name">Nombre de búsqueda guardado no válido</string>
     <string name="save_search_delete">¿Eliminar esta consulta de búsqueda guardada?</string>
-    <string name="save_search_delete_message">¿Está seguro que desea eliminar esta consulta de búsqueda guardada: \'%1$s\'?</string>
     <string name="action_menu_overflow_description">Más opciones</string>
     <string name="action_bar_up_description">Subir un nivel</string>
     <string name="pref_legacy_cutout_info">En dispositivos anteriores a Android 9.0, debe configurar los ajustes de recorte manualmente a través de la configuración del sistema</string>

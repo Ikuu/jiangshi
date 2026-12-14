@@ -28,7 +28,6 @@
     <string name="add">Pievienot</string>
     <string name="edit_categories">Rediģēt kategorijas</string>
     <string name="move_to_categories">Pārvietot uz kategorijam</string>
-    <string name="start">Sākt</string>
     <string name="stop">Beigt</string>
     <string name="pause">Pārtraukt</string>
     <string name="clear">Notīrīt</string>
@@ -60,7 +59,6 @@
     <string name="lock_with_biometrics">Vajadzīgs atbloķēt</string>
     <string name="lock_when_idle">Bloķēt, ja dīkstāvē</string>
     <string name="security">Drošība</string>
-    <string name="backup">Rezerves kopija</string>
     <string name="backup_failed">Dublēšana neizdevās</string>
     <string name="restore_completed">Atjaunošana pabeigta</string>
     <string name="creating_backup">Izveido dublējumu</string>
@@ -91,7 +89,6 @@
     <string name="date_format">Datuma formāts</string>
     <string name="secure_screen">Drošs ekrāns</string>
     <string name="default_value">Noklusējums</string>
-    <string name="forward">Uz priekšu</string>
     <string name="ignore">Ignorēt</string>
     <string name="mark_as_unread">Atzīmēt kā neizlasītu</string>
     <string name="more">Vairāk</string>
@@ -127,7 +124,6 @@
     <string name="local">Lokāls</string>
     <string name="updating_library">Atjauninās bibliotēka</string>
     <string name="new_version_available">Pieejama jauna versija!</string>
-    <string name="update_available">Pieejams atjauninājums</string>
     <string name="updating_">Artjauninās %1$s</string>
     <string name="jump_to_category">Pārlec uz kategoriju</string>
     <string name="long_press_category">Nospied un turi lai labotu kategoriju</string>
@@ -170,14 +166,12 @@
     <string name="none">Neviens</string>
     <string name="tracked">Izsekots</string>
     <string name="search_settings">Meklēt Uzstādījumos</string>
-    <string name="backup_has_no_manga">Dublējums nesatur nekādu mangu.</string>
     <string name="restore_missing_sources">Trūkst avotu:</string>
     <string name="restore_duration">%02d min, %02d sec</string>
     <string name="open_log">Atvērt žurnālfailu</string>
     <string name="next_chapter">Nākama nodaļa</string>
     <string name="previous_chapter">Iepriekšēja nodaļa</string>
     <string name="label_global_search">Globālā meklēšana</string>
-    <string name="invalid_backup_file_type">Nederīgs dublējuma faila tips: %1$s \nTam vajadzētu beigties ar .proto.gz vai .json.</string>
     <string name="restrictions_">Ierobežojumi: %1$s</string>
     <string name="library_update_restriction">Bibliotēkas atjaunināšanas ierobežojumi</string>
     <string name="new_chapters_found">Atrastas jaunas nodaļas</string>
@@ -195,7 +189,6 @@
     <string name="backup_in_progress">Dublēšana jau notiek</string>
     <string name="move_x_to">Pārvietot %1$s uz…</string>
     <string name="portrait">Portrets</string>
-    <string name="download_location">Lejuplādes vieta</string>
     <string name="extension_updates">Paplašinājumu atjauninājumi</string>
     <string name="restore_backup">Atjaunot dublējumu</string>
     <string name="landscape">Ainava</string>
@@ -215,7 +208,6 @@
     <string name="pref_update_only_started">Kas nav sāktas</string>
     <string name="cancel_all_for_series">Atcelt visu šai sērijai</string>
     <string name="untrusted_extension">Neuzticams paplašinājums</string>
-    <string name="unofficial_extension_message">Šis paplašinājums nav no oficiālo Tachiyomi paplašinājumu saraksta.</string>
     <string name="ext_installer_shizuku_stopped">Shizuku nedarbojas</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Instalējiet un startējiet Shizuku, lai izmantotu Shizuku kā paplašinājuma instalētāju.</string>
     <string name="pref_update_only_completely_read">Ar nelasītu(ām) nodaļu(ām)</string>
@@ -238,7 +230,6 @@
     <string name="backup_info">Automātiskā dublēšana ir ļoti ieteicama. Kopijas vajadzētu glabāt arī citās vietās.</string>
     <string name="invalid_backup_file">Nederīgs dublējuma fails</string>
     <string name="website">Tīmekļa vietne</string>
-    <string name="whats_new">Jaunumi</string>
     <string name="split_tall_images">Sadalīt augstus attēlus</string>
     <string name="pref_inverted_colors">Invertēts</string>
     <string name="pref_long_strip_side_padding">Sānu platums</string>
@@ -269,12 +260,10 @@
     <string name="pref_low">Zems</string>
     <string name="pref_lowest">Zemākais</string>
     <string name="disabled">Atspējots</string>
-    <string name="help_translate">Palīdzi tulkot</string>
     <string name="installing">Instalē</string>
     <string name="clear_database">Notīrīt datu bāzi</string>
     <string name="show_in_sources_and_extensions">Rādīt avotos un paplašinājumu sarakstos</string>
     <string name="does_not_prevent_unofficial_nsfw">Šis neliedz neoficiāliem vai, iespējams, nepareizi atzīmētiem paplašinājumiem parādīties NSFW (18+) saturu lietotnē.</string>
-    <string name="true_32bit_color">32-bit krāsa</string>
     <string name="free">Brīvs</string>
     <string name="default_reading_mode">Noklusējuma lasīšanas režīms</string>
     <string name="fit_screen">Ietilpt ekrānā</string>
@@ -300,7 +289,6 @@
     <string name="crop_borders">Apgriezt apmales</string>
     <string name="color_filter_blend_mode">Krāsu filtra sajaukšanas režīms</string>
     <string name="multiply">Reizināt</string>
-    <string name="backup_location">Dublējuma atrašanās vieta</string>
     <string name="automatic_backups">Automātiskā dublēšana</string>
     <string name="backup_frequency">Rezerves kopijas izveides biežums</string>
     <string name="disable_battery_optimization">Atspējot akumulatora optimizāciju</string>
@@ -316,7 +304,6 @@
     <string name="skip_read_chapters">Izlaist izlasītās nodaļas</string>
     <string name="keep_screen_on">Turēt ekrānu ieslēgtu</string>
     <string name="midnight_dusk">Pusnakts Krēsla</string>
-    <string name="custom_location">Pielāgota lokācija</string>
     <string name="updated_to_">Atjaunināts uz v%1$s</string>
     <string name="every_12_hours">Ik pēc 12 stundām</string>
     <string name="restore_from_backup_file">Atjaunot bibliotēku no dublējuma faila</string>
@@ -377,12 +364,9 @@
     <string name="every_6_hours">Ik pēc 6 stundām</string>
     <string name="side_nav_icon_alignment">Sāna navigācijas ikonu līdzināšana</string>
     <string name="clear_chapter_cache">Notīrīt nodaļas kešatmiņu</string>
-    <string name="unofficial">Neoficiāls</string>
     <string name="overlay">Parklājums</string>
     <string name="updates_tracking_details">Atjaunina statusu, vērtējumu un pēdējo izlasīto nodaļu no sekošanas servisa</string>
-    <string name="faq_and_guides">Biežāk uzdotie jautājumi un rokasgrāmatas</string>
     <string name="browse">Pārlūkot</string>
-    <string name="no_chapters_error">Nav atrastu nodaļu</string>
     <string name="remove_from_library">Noņemt no bibliotēkas</string>
     <string name="channel_errors">Kļūdas</string>
     <string name="download_queue_size_warning">Brīdinājums: liela apjoma lejupielāde var izraisīt to, ka avoti kļūst lēnāki un/vai bloķē Tachiyomi. Pieskarieties, lai uzzinātu vairāk.</string>
@@ -412,7 +396,6 @@
     <string name="on_hold_list">Aizturēto saraksts</string>
     <string name="error_saving_cover">Kļūda saglabājot vāku</string>
     <string name="status">Statuss</string>
-    <string name="download_notifier_split_failed">Nevarēja sadalīt lejupielādēto attēlu</string>
     <string name="skipped_reason_not_started">Izlaists, jo neviena nodaļa nav izlasīta</string>
     <string name="skipped_reason_not_caught_up">Izlaists, jo ir nelasītas nodaļas</string>
     <string name="notification_update_error">%1$d atjauninājums(-i) neizdevās</string>
@@ -484,7 +467,6 @@
     <string name="complete">Pabeigts</string>
     <string name="successfully_logged_out">Tagad jūs esat izrakstījies</string>
     <string name="downloading_progress">Lejupielādē (%1$d/%2$d)</string>
-    <string name="tap_to_learn_more">Pieskarieties, lai uzzinātu vairāk</string>
     <string name="no_pages_found">Lapas nav atrastas</string>
     <string name="chapters_">Nodaļas %1$s</string>
     <string name="clear_history">Notīrīt vēsturi</string>
@@ -492,9 +474,7 @@
     <string name="rereading">Pārlasīšana</string>
     <string name="lavender">Lavanda</string>
     <string name="tap_zones">Skāriena zonas</string>
-    <string name="reduces_banding_impacts_performance">Samazina grupēšanu, bet var ietekmēt veiktspēju</string>
     <string name="long_strip_side_padding_5">5%</string>
-    <string name="downloaded_chapters">Lejupielādētās nodaļas</string>
     <string name="allow_deleting_bookmarked_chapters">Atļaut dzēst ar grāmatzīmēm atzīmētās nodaļas</string>
     <string name="updates_last_update_info">Bibliotēka pēdējo reizi atjaunināta: %s</string>
     <string name="download_ahead">Lejupielādēt uz priekšu</string>
@@ -512,7 +492,6 @@
     <string name="statistics">Statistika</string>
     <string name="grid_size">Režģa izmērs</string>
     <string name="app_updates">Lietotnes atjauninājumi</string>
-    <string name="read_duration">Lasīšanas ilgums</string>
     <string name="trackers">Izsekotāji</string>
     <string name="gray_background">Pelēks</string>
     <string name="skip_dupe_chapters">Izlaist vienādas nodaļas</string>

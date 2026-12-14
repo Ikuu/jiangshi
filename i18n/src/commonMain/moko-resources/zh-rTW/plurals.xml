@@ -36,12 +36,6 @@
     <plurals name="next_unread_chapters">
         <item quantity="other">接下來未讀的 %d 章</item>
     </plurals>
-    <plurals name="_sources">
-        <item quantity="other">%d 個來源</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="other">%d 種語言</item>
-    </plurals>
     <plurals name="_updates_pending">
         <item quantity="other">有%d個更新正在等待</item>
     </plurals>
@@ -56,12 +50,6 @@
     </plurals>
     <plurals name="copy_manga">
         <item quantity="other">確定要複製 %1$d%2$s 個漫畫系列嗎？</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="other">%d 系列類型</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="other">%d 狀態</item>
     </plurals>
     <plurals name="pages_plural">
         <item quantity="other">%1$d 頁</item>

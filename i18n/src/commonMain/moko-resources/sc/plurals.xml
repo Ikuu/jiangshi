@@ -76,20 +76,4 @@
         <item quantity="one">Su capìtulu non lèghidu imbeniente</item>
         <item quantity="other">Sos %d capìtulos non lèghidos imbenientes</item>
     </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d fonte</item>
-        <item quantity="other">%d fontes</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d istadu</item>
-        <item quantity="other">%d istados</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d limba</item>
-        <item quantity="other">%d limbas</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d casta de sèrie</item>
-        <item quantity="other">%d castas de sèrie</item>
-    </plurals>
 </resources>

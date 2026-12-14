@@ -95,24 +95,4 @@
         <item quantity="many">I prossimi %d capitoli non letti</item>
         <item quantity="other">I prossimi %d capitoli non letti</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">Un tipo di serie</item>
-        <item quantity="many">%d tipi di serie</item>
-        <item quantity="other">%d tipi di serie</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">Fonte</item>
-        <item quantity="many">%d fonti</item>
-        <item quantity="other">%d fonti</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">Status</item>
-        <item quantity="many">%d stati</item>
-        <item quantity="other">%d stati</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">Una lingua</item>
-        <item quantity="many">%d lingue</item>
-        <item quantity="other">%d lingue</item>
-    </plurals>
 </resources>

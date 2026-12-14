@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Jiangshi</string>
-    <string name="app_short_name" translatable="false">Jiangshi</string>
     <string name="app_normalized_name" translatable="false">Jiangshi</string>
 
     <string name="action_menu_overflow_description">More options</string>
@@ -82,7 +81,6 @@
     <string name="chapter_not_found">Chapter not found</string>
     <string name="local_invalid_format">Invalid chapter format</string>
     <string name="order_by">Order by</string>
-    <string name="no_chapters_error">No chapters found</string>
     <string name="no_pages_found">No pages found</string>
     <string name="remove_all_downloads">Remove all downloads?</string>
     <string name="no_chapters_to_delete">No chapters to delete</string>
@@ -120,7 +118,6 @@
     <!-- Updates -->
     <string name="update">Update</string>
     <string name="updating_">Updating %1$s</string>
-    <string name="update_available">Update available</string>
     <string name="new_version_available">New version available!</string>
     <string name="new_beta_version_available">New beta version available!</string>
     <string name="no_new_updates_available">No new updates available</string>
@@ -135,7 +132,6 @@
     <string name="library">Library</string>
     <string name="your_library">Your library</string>
     <string name="updating_library">Updating library</string>
-    <string name="not_selected">Not selected</string>
     <string name="selected">Selected</string>
     <string name="selected_">Selected: %1$d</string>
     <string name="local">Local</string>
@@ -232,14 +228,11 @@
     <string name="pref_update_only_completely_read">With unread chapter(s)</string>
     <string name="pref_update_only_non_completed">With \"Completed\" status</string>
     <string name="pref_update_only_started">That haven\'t been started</string>
-    <string name="pref_update_only_completely_read_summary">Only update series if there is no unread chapter (completely read)</string>
     <string name="library_update_restriction">Device restrictions</string>
-    <string name="library_update_restriction_summary">Update only when the conditions are met</string>
     <string name="restrictions_">Restrictions: %1$s</string>
     <string name="sort_by_ignoring_articles">Sort by ignoring articles</string>
     <string name="when_sorting_ignore_articles">When sorting alphabetically, sort ignoring
         articles (a, an, the) at the start of a series\' title</string>
-    <string name="categories_to_include_in_global_update">Categories to include in global update</string>
     <string name="include_in_global_update">Include in global update</string>
     <string name="auto_refresh_covers">Automatically refresh covers</string>
     <string name="auto_refresh_covers_summary">Refresh covers in library as well
@@ -259,7 +252,6 @@
     <string name="history">History</string>
     <string name="reset_chapter_history">Reset chapter history</string>
     <string name="recent_updates">Recent updates</string>
-    <string name="label_recent_updates">Updates</string>
     <string name="this_will_remove_the_read_date_for_x_question">This will remove the read date of
         \"%1$s\". Are you sure?</string>
     <string name="reset_all_chapters_for_this_">Reset all chapters for this %1$s</string>
@@ -306,7 +298,6 @@
     <string name="recents_long_tap">Long tap Recents behavior</string>
 
     <!-- Browse -->
-    <string name="search_filters">Search filters</string>
     <string name="no_more_results">No more results</string>
     <string name="no_results_found">No results found</string>
     <string name="local_source">Local source</string>
@@ -355,12 +346,10 @@
     <string name="untrusted_extension">Untrusted extension</string>
     <string name="untrusted_extension_message">Malicious extensions can read any stored login credentials or execute arbitrary code.\n\nBy trusting this extension you accept these risks.</string>
     <string name="obsolete_extension_message">This extension is no longer available.</string>
-    <string name="unofficial_extension_message">This extension is not from the official Tachiyomi extensions list.</string>
     <string name="version_">Version: %1$s</string>
     <string name="language_">Language: %1$s</string>
     <string name="nsfw_short">18+</string>
     <string name="installed_">Installed %1$s</string>
-    <string name="unofficial">Unofficial</string>
     <string name="extensions_miui_warning">MIUI Optimization must be disabled to install extensions.</string>
     <string name="may_contain_nsfw">May contain NSFW (18+) content</string>
     <string name="app_info">App info</string>
@@ -417,11 +406,8 @@
     <string name="enable_zoom_out">Enable zoom out</string>
     <string name="double_tap_anim_speed">Double tap animation speed</string>
     <string name="show_page_number">Show page number</string>
-    <string name="true_32bit_color">32-bit color</string>
     <string name="page_preload_amount">Page preload amount</string>
     <string name="amount_of_pages_to_preload">The amount of pages to preload when reading. Higher values will result in a smoother reading experience, at the cost of higher cache and network usage.</string>
-    <string name="reduces_banding_impacts_performance">Reduces banding, but may impact
-        performance</string>
     <string name="invert_double_pages">Invert double pages</string>
     <string name="zoom_double_page_spreads">Zoom into double page spreads</string>
     <string name="navigate_pan">Navigate to pan</string>
@@ -472,8 +458,6 @@
     <string name="split_double_pages">Split double pages</string>
     <string name="double_pages">Double pages</string>
     <string name="single_page">Single page</string>
-    <string name="switch_to_double">Switch to double pages</string>
-    <string name="switch_to_single">Switch to single page</string>
     <string name="portrait">Portrait</string>
     <string name="landscape">Landscape</string>
     <string name="locked_portrait">Locked portrait</string>
@@ -506,7 +490,6 @@
     <string name="cutout_area_behavior">Cutout area behavior</string>
     <string name="pad_cutout_areas">Pad cutout areas</string>
     <string name="start_past_cutout">Start past cutout</string>
-    <string name="cutout_behavior_only_applies">Cutout area behavior only applies in portrait mode with certain scale types</string>
     <string name="pref_legacy_cutout">Open legacy cutout settings</string>
     <string name="pref_legacy_cutout_info">On devices older than Android 9.0, you need to set cutout settings manually through your system settings</string>
     <string name="pref_cutout_short">Show content in cutout area</string>
@@ -567,12 +550,7 @@
     <string name="show_bookmarked_chapters">Show bookmarked chapters</string>
     <string name="show_downloaded_chapters">Show downloaded chapters</string>
     <string name="show_unread_chapters">Show unread chapters</string>
-    <string name="show_read_chapters">Show read chapters</string>
     <string name="hide_chapter_titles">Hide chapter titles</string>
-    <string name="sort_by_source_s_order">Sort by source\'s order</string>
-    <string name="sort_by_chapter_number">Sort by chapter number</string>
-    <string name="newest_first">Newest to oldest</string>
-    <string name="oldest_first">Oldest to newest</string>
     <string name="add_tag">Add tag</string>
     <string name="clear_tags">Clear tags</string>
     <string name="reset_tags">Reset tags</string>
@@ -644,7 +622,6 @@
     <string name="could_not_update_scoring_">Could not update scoring type: %1$s</string>
     <string name="started_reading_date">Started reading date</string>
     <string name="finished_reading_date">Finished reading date</string>
-    <string name="myanimelist_relogin">Please log in to MAL again</string>
     <string name="use_suggested_date">Use suggested date</string>
     <string name="failed_to_update_">Failed to update %1$s</string>
 
@@ -698,8 +675,6 @@
     <string name="light_theme">Light theme</string>
     <string name="dark_theme">Dark theme</string>
     <string name="dark">Dark</string>
-    <string name="amoled_black">AMOLED Black</string>
-    <string name="classic_blue">Classic Blue</string>
     <string name="midnight_dusk">Midnight Dusk</string>
     <string name="spring_blossom">Spring Blossom</string>
     <string name="strawberry_daiquiri">Strawberry Daiquiri</string>
@@ -714,7 +689,6 @@
     <string name="sapphire_dusk">Sapphire Dusk</string>
     <string name="lavender">Lavender</string>
     <string name="violet">Violet</string>
-    <string name="hot_pink">Hot Pink</string>
     <string name="lime_time">Lime Time</string>
     <string name="flat_lime">Flat Lime</string>
     <string name="white_theme">Pure White</string>
@@ -767,7 +741,6 @@
     <string name="available_disk_space_info">Available: %1$s / Total: %2$s</string>
 
     <!-- Backup -->
-    <string name="backup">Backup</string>
     <string name="backup_and_restore">Backup and restore</string>
     <string name="create_backup">Create backup</string>
     <string name="can_be_used_to_restore">Can be used to restore current library</string>
@@ -775,13 +748,10 @@
     <string name="restore_from_backup_file">Restore library from backup file</string>
     <string name="restore_in_progress">Restore already in progress</string>
     <string name="backup_in_progress">Backup already in progress</string>
-    <string name="backup_location">Backup location</string>
     <string name="automatic_backups">Automatic backups</string>
     <string name="backup_frequency">Backup frequency</string>
     <string name="max_auto_backups">Max automatic backups</string>
     <string name="invalid_backup_file">Invalid backup file</string>
-    <string name="invalid_backup_file_type">Invalid backup file type: %1$s\nIt should end with ".proto.gz" or ".json".</string>
-    <string name="backup_has_no_manga">Backup does not contain any entries.</string>
     <string name="backup_failed">Backup failed</string>
     <string name="empty_backup_error">No library entries to back up</string>
     <string name="backup_created">Backup created</string>
@@ -800,7 +770,6 @@
     <string name="restore_miui_warning">Backup/restore may not function properly if MIUI Optimization is disabled.</string>
     <string name="progress">Progress</string>
     <string name="complete">Complete</string>
-    <string name="not_logged_into_">Not logged into %1$s</string>
     <string name="backup_private_pref">Include sensitive settings (e.g. tracker login tokens)</string>
     <string name="last_auto_backup_info">Last automatically backed up: %s</string>
 
@@ -828,14 +797,6 @@
     <string name="user_agent_string">Default user agent string</string>
     <string name="error_user_agent_string_invalid">Invalid user agent string</string>
     <string name="disabled">Disabled</string>
-    <string name="cloudflare" translatable="false">Cloudflare</string>
-    <string name="google" translatable="false">Google</string>
-    <string name="ad_guard" translatable="false">AdGuard</string>
-    <string name="quad9" translatable="false">Quad9</string>
-    <string name="aliDNS" translatable="false">AliDNS</string>
-    <string name="dnsPod" translatable="false">DNSPod</string>
-    <string name="dns_360" translatable="false">360</string>
-    <string name="quad_101" translatable="false">Quad 101</string>
     <string name="requires_app_restart">Requires app restart to take effect</string>
     <string name="used_">Used: %1$s</string>
     <string name="cache_delete_error">Error occurred while clearing</string>
@@ -918,11 +879,6 @@
     <!-- About section -->
     <string name="version">Version</string>
     <string name="build_time">Build time</string>
-    <string name="whats_new">What\'s new</string>
-    <string name="faq_and_guides">FAQ and Guides</string>
-    <string name="whats_new_this_release">What\'s new in this release</string>
-    <string name="help_translate">Help translate</string>
-    <string name="helpful_translation_links">Helpful translation links</string>
     <string name="website">Website</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="action_open_repo">Open source repo</string>
@@ -969,7 +925,6 @@
         queue. You can also double tap or press and hold for quicker access</string>
     <string name="couldnt_download_low_space">Couldn\'t download chapters due to low disk space</string>
     <string name="download_notifier_split_page_not_found">Page %d not found while splitting</string>
-    <string name="download_notifier_split_failed">Couldn\'t split downloaded image</string>
     <string name="download_with_id">Auto-append ID</string>
     <string name="download_with_id_details">May fix issue with downloaded chapters conflicts with one another when they have the same name</string>
 
@@ -979,13 +934,11 @@
     <string name="no_network_connection">No network connection available</string>
 
     <!-- Downloads settings -->
-    <string name="download_location">Download location</string>
     <string name="only_download_over_wifi">Only download over Wi-Fi</string>
     <string name="remove_when_marked_as_read">Remove when marked as read</string>
     <string name="allow_deleting_bookmarked_chapters">Allow deleting bookmarked chapters</string>
     <string name="remove_after_read">Remove after read</string>
     <string name="pref_remove_exclude_categories">Excluded categories</string>
-    <string name="custom_location">Custom location</string>
     <string name="last_read_chapter">Last read chapter</string>
     <string name="second_to_last">Second to last chapter</string>
     <string name="third_to_last">Third to last chapter</string>
@@ -995,7 +948,6 @@
     <string name="auto_download_while_reading">Auto download while reading</string>
     <string name="download_ahead_info">Only works on entries in library and if the current chapter plus the next one are already downloaded</string>
     <string name="download_new_chapters">Download new chapters</string>
-    <string name="categories_to_include_in_download">Categories to include in download</string>
     <string name="delete_removed_chapters">Delete removed chapters</string>
     <string name="delete_downloaded_if_removed_online">Delete downloaded chapters if the source
         has removed the chapter online</string>
@@ -1008,31 +960,9 @@
     <string name="split_tall_images_summary">Improves reader performance</string>
 
     <!-- Stats -->
-    <string name="stat">Stat</string>
     <string name="stats">Stats</string>
     <string name="statistics">Statistics</string>
-    <string name="statistics_details">Statistics details</string>
-    <string name="titles_in_library">Titles in library</string>
-    <string name="chapters_read">Read chapters</string>
-    <string name="mean_tracking_score">Mean tracking score</string>
-    <string name="tracked_titles">Tracked titles</string>
-    <string name="downloaded_chapters">Downloaded chapters</string>
-    <string name="tags">Tags</string>
-    <string name="local_titles">Local titles</string>
-    <string name="titles_in_global_update">Titles in global update</string>
     <string name="trackers">Trackers</string>
-    <string name="read_duration">Read duration</string>
-    <string name="read_duration_info">Time spent in the reader, based on chapter history</string>
-    <string name="manga_status_distribution">Status distribution</string>
-    <string name="manga_score_distribution">Score distribution</string>
-    <string name="view_detailed_statistics">View detailed statistics</string>
-    <string name="count">Count</string>
-    <string name="not_rated">Not rated</string>
-    <string name="source">Source</string>
-    <string name="tracker">Tracker</string>
-    <string name="length">Length</string>
-    <string name="start_year">Start year</string>
-    <string name="no_data_for_filters">No data found for your current filters</string>
 
     <!-- Reading stats -->
     <string name="stats_period_week">7 days</string>
@@ -1331,7 +1261,6 @@
     <string name="exclude_">Exclude: %s</string>
     <string name="fast">Fast</string>
     <string name="filter">Filter</string>
-    <string name="forward">Forward</string>
     <string name="free">Free</string>
     <string name="hide">Hide</string>
     <string name="ignore">Ignore</string>
@@ -1339,11 +1268,9 @@
     <string name="install">Install</string>
     <string name="keep">Keep</string>
     <string name="keep_in_">Keep in %1$s</string>
-    <string name="learn_why">Learn why</string>
     <string name="left">Left</string>
     <string name="less">Less</string>
     <string name="loading">Loading…</string>
-    <string name="lock">Lock</string>
     <string name="mark_all_as_read">Mark all as read</string>
     <string name="mark_all_as_unread">Mark all as unread</string>
     <string name="mark_as_read">Mark as read</string>
@@ -1398,7 +1325,6 @@
     <string name="save_search_hint">Save search name</string>
     <string name="save_search_invalid_name">Invalid saved search name</string>
     <string name="save_search_delete">Delete this saved search query?</string>
-    <string name="save_search_delete_message">Are you sure you wish to delete this saved search query: \'%1$s\'?</string>
     <string name="search">Search</string>
     <string name="search_">Search %1$s</string>
     <string name="select_all">Select all</string>
@@ -1408,22 +1334,18 @@
     <string name="share">Share</string>
     <string name="sort">Sort</string>
     <string name="sort_and_filter">Sort &amp; Filter</string>
-    <string name="start">Start</string>
     <string name="stop">Stop</string>
     <string name="tag">Tag</string>
     <string name="tap_to_see_details">Tap to see details</string>
-    <string name="tap_to_learn_more">Tap to learn more</string>
     <string name="top">Top</string>
     <string name="undo">Undo</string>
     <string name="unknown_error">Unknown error</string>
     <string name="unpin">Unpin</string>
     <string name="use_default">Use default</string>
-    <string name="view_all">View all</string>
     <string name="view_chapters">View chapters</string>
     <string name="warning">Warning</string>
     <string name="wifi">Wi-Fi</string>
     <string name="webtoon">Webtoon</string>
-    <string name="internal_error">Internal error: %s</string>
     <string name="sfw">SFW</string>
     <string name="nsfw">NSFW</string>
     <string name="content_type">Content type</string>

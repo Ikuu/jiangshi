@@ -16,7 +16,6 @@
     <string name="library">Library</string>
     <string name="searching_for_updates">အပ်ဒိတ်ရှိ၊ မရှိရှာဖွေနေပါတယ်…</string>
     <string name="no_new_updates_available">မည်သည့်အပ်ဒိတ်မှမရှိသေးပါ</string>
-    <string name="update_available">အပ်ဒိတ်ထွက်နေပါပြီ</string>
     <string name="new_version_available">ဗားရှင်းအသစ်ထွက်ပါပြီ</string>
     <string name="updating_">%1$s ကိုအပ်ဒိတ်လုပ်နေပါတယ်</string>
     <string name="update">အပ်ဒိတ်</string>
@@ -41,7 +40,6 @@
     <string name="categories">အမျိုးအစားများ</string>
     <string name="category">အမျိုးအစား</string>
     <string name="no_pages_found">မည်သည့်စာမျက်နှာမျှရှာမတွေ့ပါ</string>
-    <string name="no_chapters_error">မည်သည့်အပိုင်းမျှမရှိပါ</string>
     <string name="chapter_not_found">ဤအပိုင်းကိုရှာမတွေ့ပါ</string>
     <string name="chapters_removed">အပိုင်းများပြန်ဖြုတ်ချထားသည်။</string>
     <string name="marked_as_unread">မဖတ်ရသေးဘူးလို့သတ်မှတ်မယ်</string>
@@ -79,7 +77,6 @@
     <string name="settings">ဆက်တင်များ</string>
     <string name="search">ရှာဖွေရန်</string>
     <string name="list">စာရင်းစဉ်</string>
-    <string name="start">စတင်မည်</string>
     <string name="advanced">ပိုမိုဆက်လက်၍</string>
     <string name="about">အကြောင်း</string>
     <string name="help">အကူအညီ</string>
@@ -93,7 +90,6 @@
     <string name="delete">ဖျက်သည်</string>
     <string name="display">ပြသပုံ</string>
     <string name="filter">စစ်ထုတ်သည်</string>
-    <string name="forward">ရှေ့သို့</string>
     <string name="loading">လုပ်ဆောင်နေသည်…</string>
     <string name="mark_as_read">ဖတ်ပြီးဟုသတ်မှတ်သည်</string>
     <string name="more">နောက်ထပ်</string>
@@ -152,7 +148,6 @@
     <string name="descending">ကြီးစဉ်ငယ်လိုက်</string>
     <string name="select_inverse">ပြောင်းပြန်ရွေးချယ်ရန်</string>
     <string name="backup_and_restore">အရံ</string>
-    <string name="downloaded_chapters">ဒေါင်းလုဒ်အမှတ်အသားများ</string>
     <string name="newly_added">အသစ်ထည့်ထားသော</string>
     <string name="no_chapters_to_delete">ဖျက်စရာအပိုင်းမရှိပါ</string>
     <string name="remove_all_downloads">ဒေါင်းထားတာတွေအားလုံးကို ဖျက်မှာလား?</string>

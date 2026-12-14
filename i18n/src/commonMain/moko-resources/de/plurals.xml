@@ -76,20 +76,4 @@
         <item quantity="one">Nächstes ungelesenes Kapitel</item>
         <item quantity="other">Nächste %d ungelesene Kapitel</item>
     </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d Sprache</item>
-        <item quantity="other">%d Sprachen</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d Quelle</item>
-        <item quantity="other">%d Quellen</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d Status</item>
-        <item quantity="other">%d Status</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d Serientyp</item>
-        <item quantity="other">%d Serientypen</item>
-    </plurals>
 </resources>

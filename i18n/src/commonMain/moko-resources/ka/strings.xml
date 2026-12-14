@@ -11,7 +11,6 @@
     <string name="date_added">დამატების თარიღი</string>
     <string name="global_search">გლობალური ძებნა…</string>
     <string name="obsolete_extension_message">დამატება აღარ არის ხელმისაწვდომი.</string>
-    <string name="unofficial_extension_message">დამატება არ არის Tachiyomi-ს ოფიციალური დამატებების სიიდან.</string>
     <string name="nsfw_short">18+</string>
     <string name="may_contain_nsfw">შეიძლება შეიჩაცდეს უცენზურო(18+) კონტენტს</string>
     <string name="vertical_viewer">ვერტიკალური</string>
@@ -19,13 +18,10 @@
     <string name="none">არცერთი</string>
     <string name="search_settings">პარამეტრების ძიება</string>
     <string name="updated_to_">განახლებულია v%1$s-მდე</string>
-    <string name="backup_has_no_manga">რეზერვი არ შეიცავს არცერთ მანგას.</string>
     <string name="what_should_backup">რას გსურს რომ შეუქმნა რეზერვი?</string>
     <string name="does_not_prevent_unofficial_nsfw">ეს არ აღმოფხვრავს პროგრამაში NSFW (18+) შიგთავსის არაოფიციალურ, ან შესაძლო არასწორად მონიშნული გაფართოებებოიდან გამოჩენას.</string>
-    <string name="whats_new">რა არის ახალი</string>
     <string name="download_queue">გადმოწერის რიგი</string>
     <string name="loading">იტვირთება…</string>
-    <string name="start">დაწყება</string>
     <string name="name">სახელი</string>
     <string name="navigation">ნავიგაცია</string>
     <string name="started">დაწყებული</string>
@@ -36,7 +32,6 @@
     <string name="reader">წამკითხველი</string>
     <string name="warning">გაფრთხილება</string>
     <string name="tap_to_see_details">დააჭირე დეტალების სანახავად</string>
-    <string name="faq_and_guides">ხდკ და სახელმძღვანელოები</string>
     <string name="on_hold">ლოდინის რეჟიმში</string>
     <string name="date_format">თარიღის ფორმატი</string>
     <string name="check_for_updates">განახლებების მოძებნა</string>
@@ -66,9 +61,7 @@
     <string name="battery_optimization_disabled">ელემენტის ოპტიმიზაცუა უკვე გამორთულია</string>
     <string name="version">ვერსია</string>
     <string name="successfully_logged_out">გამოსვლა წარმატებით მოხერხდა</string>
-    <string name="downloaded_chapters">გადმოწერის ნიშნაკი</string>
     <string name="filter">ფილტრი</string>
-    <string name="forward">წინ</string>
     <string name="free">თავისუფალი</string>
     <string name="mark_as_read">ყველას წაკითხულად მონიშვნა</string>
     <string name="open_in_webview">აპლიკაციაში გახსნა</string>
@@ -83,7 +76,6 @@
     <string name="total_chapters">თავების რაოდენობა</string>
     <string name="last_read">ბოლოს წაკითხული</string>
     <string name="badges">ნიშნაკები</string>
-    <string name="reduces_banding_impacts_performance">აუმჯობესებს ხარისხს, თუმცა ამცირებს წარმადობას</string>
     <string name="long_strip_side_padding_25">25%</string>
     <string name="tracking_info">ცალმხრივი სინქრონიზაცია თვალყურის სადევნებელ სერვისებში თავების პროგრესის განსაახლებლად. მიადევნე თვალყური ინდივიდუალურ მანგებს მათი ჩანართებიდან.</string>
     <string name="restore_backup">რეზერვის აღდგენა</string>
@@ -145,7 +137,6 @@
     <string name="untrusted">არასანდო</string>
     <string name="uninstall">წაშლა</string>
     <string name="untrusted_extension">არასანდო დამატება</string>
-    <string name="unofficial">არაოფიციცალური</string>
     <string name="use_image_as_cover">გამოვიყენოთ ეს სურათი ყდის ნახატად?</string>
     <string name="current_chapter">მიმდინარე:</string>
     <string name="next_title">შემდეგი:</string>
@@ -166,8 +157,6 @@
     <string name="check_for_extension_updates">მოძებნე გავრცობის განახლებები</string>
     <string name="email">ელ. ფოსტა</string>
     <string name="log_out">გამოსვლა</string>
-    <string name="download_location">გადმოწერის ადგილი დისკზე</string>
-    <string name="custom_location">ინდივიდუალური ადგილმდებარეობა</string>
     <string name="select_all">ყველას მონიშვნა</string>
     <string name="reading">ვკითხულობ</string>
     <string name="migrate">მიგრაცია</string>
@@ -190,7 +179,6 @@
     <string name="finished_chapter">დამთავრებულია:</string>
     <string name="fullscreen">მთლიან ეკრანზე</string>
     <string name="animate_page_transitions">გვერდის გადასვლების ანიმირება</string>
-    <string name="true_32bit_color">32-bit ფერი</string>
     <string name="crop_borders">კუთხეების ჩამოჭრა</string>
     <string name="color_filter_blend_mode">ფერთა ფილტრის შეხამების რეჟიმი</string>
     <string name="overlay">გადაფარება</string>
@@ -247,7 +235,6 @@
     <string name="edit">რედაქტირება</string>
     <string name="download_new_chapters">გადმოწერე ახალი თავები</string>
     <string name="backup_and_restore">რეზერვი</string>
-    <string name="backup_location">რეზერვის ლოკაცია</string>
     <string name="automatic_backups">ავტომატურად რეზერვის შექმნა</string>
     <string name="backup_frequency">რეზერვის შექმნის სიხშირე</string>
     <string name="every_2_days">ყოველ 2 დღეში ერთხელ</string>
@@ -317,7 +304,6 @@
     <string name="lock_with_biometrics">განბლოკვის მოთხოვნა</string>
     <string name="decode_image_error">გამოსახულებსი ჩატვირთვის შეცდომა</string>
     <string name="backup_in_progress">მარქაფი უკვე მიმდინარეობს</string>
-    <string name="learn_why">გაიგეთ, რატომ</string>
     <string name="gray_background">ნაცრისფერი</string>
     <string name="library_entries">ბიბლიოთეკის ჩანაწერები</string>
     <string name="clear_database_summary">ისტორიიდან წაიშლება ჩანაწერები, რომლებიც თქვენს ბიბლიოთეკაში არაა შენახული</string>

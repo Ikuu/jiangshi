@@ -43,7 +43,6 @@
     <string name="searching_for_updates">Tarkistetaan päivityksiä…</string>
     <string name="download_complete">Lataus valmis</string>
     <string name="download_error">Latausvirhe</string>
-    <string name="update_available">Päivitys saatavilla</string>
     <string name="cover_of_image">Sarjan kansikuva</string>
     <string name="no_recent_chapters">Ei viimeisimpiä lukuja</string>
     <string name="no_recently_read_manga">Ei viimeksi luettuja sarjoja</string>
@@ -69,7 +68,6 @@
     <string name="add">Lisää</string>
     <string name="edit_categories">Muokkaa kategorioita</string>
     <string name="retry">Yritä uudelleen</string>
-    <string name="start">Aloita</string>
     <string name="stop">Lopeta</string>
     <string name="pause">Pysäytä</string>
     <string name="clear">Tyhjennä</string>
@@ -107,15 +105,12 @@
     <string name="daily">Päivittäin</string>
     <string name="every_2_days">Kahden päivän välein</string>
     <string name="weekly">Viikoittain</string>
-    <string name="categories_to_include_in_global_update">Globaalin päivityksen sisältämät kategoriat</string>
     <string name="all">Kaikki</string>
     <string name="library_update_restriction">Kirjaston päivityksen rajoitukset</string>
-    <string name="library_update_restriction_summary">Päivitä vain kun vaatimukset täyttyvät</string>
     <string name="wifi">Wi-Fi</string>
     <string name="charging">Latauksessa</string>
     <string name="app_theme">Sovelluksen teema</string>
     <string name="dark">Tumma teema</string>
-    <string name="amoled_black">AMOLED teema</string>
     <string name="language">Kieli</string>
     <string name="system_default">Järjestelmän oletus</string>
     <string name="default_category">Oletus kategoria</string>
@@ -132,7 +127,6 @@
     <string name="fullscreen">Koko näyttö</string>
     <string name="double_tap_anim_speed">Tuplanäpäytyksen animaation nopeus</string>
     <string name="show_page_number">Näytä sivunumero</string>
-    <string name="true_32bit_color">32-bittinen väri</string>
     <string name="crop_borders">Rajaa reunat</string>
     <string name="use_custom_brightness">Käytä mukautettua kirkautta</string>
     <string name="use_custom_color_filter">Käytä mukautettua värisuodatinta</string>
@@ -164,23 +158,19 @@
     <string name="fast">Nopea</string>
     <string name="rotation">Rotaatio</string>
     <string name="free">Vapaa</string>
-    <string name="lock">Lukitse</string>
     <string name="red_initial">Punainen</string>
     <string name="green_initial">Vihreä</string>
     <string name="blue_initial">Sininen</string>
     <string name="alpha_initial">Alpha</string>
-    <string name="download_location">Latausten kansio</string>
     <string name="only_download_over_wifi">Lataa vain Wi-Fin yli</string>
     <string name="remove_when_marked_as_read">Poista luetuksi merkitsemisen jälkeen</string>
     <string name="remove_after_read">Poista lukemisen jälkeen</string>
-    <string name="custom_location">Mukautettu kansio</string>
     <string name="last_read_chapter">Viimeksi luettu luku</string>
     <string name="second_to_last">Toiseksi viimeinen luku</string>
     <string name="third_to_last">Kolmanneksi viimenen luku</string>
     <string name="fourth_to_last">Neljänneksi viimeinen luku</string>
     <string name="fifth_to_last">Viidenneksi viimeinen luku</string>
     <string name="download_new_chapters">Lataa uudet luvut</string>
-    <string name="categories_to_include_in_download">Kategoriat jotka sisällytetään latauksiin</string>
     <string name="services">Palvelut</string>
     <string name="can_be_used_to_restore">Voidaan käyttää nykyisen kirjaston palauttamiseen</string>
     <string name="restore_from_backup_file">Palauta kirjasto varmuuskopiointi-tiedostosta</string>
@@ -228,11 +218,8 @@
     <string name="started">Aloitettu</string>
     <string name="type">Tyyppi</string>
     <string name="category_with_name_exists">Tämän niminen kategoria on jo olemassa!</string>
-    <string name="backup">Varmuuskopiointi</string>
     <string name="create_backup">Luo varmuuskopio</string>
     <string name="restore_backup">Palauta varmuuskopio</string>
-    <string name="backup_location">Varmuuskopio kansio</string>
-    <string name="search_filters">Hakusuodattimet</string>
     <string name="local_source">Paikalliset lähteet</string>
     <string name="other">Muut</string>
     <string name="latest">Viimeisimmät</string>
@@ -281,11 +268,9 @@
     <string name="check_site_in_web">Katso sivu WebViewissä</string>
     <string name="obsolete">Vanhentunut</string>
     <string name="obsolete_extension_message">Tämä laajennus ei ole enää saatavilla.</string>
-    <string name="reduces_banding_impacts_performance">Vähentää juovia, mutta vaikuttaa suorituskykyyn</string>
     <string name="skip_filtered_chapters">Ohita suodatetut luvut</string>
     <string name="continuous_vertical">Jatkuva pystysuora</string>
     <string name="paged">Sivutettu</string>
-    <string name="forward">Eteenpäin</string>
     <string name="less">Vähemmän</string>
     <string name="mark_as_unread">Merkitse lukemattomaksi</string>
     <string name="more">Lisää</string>
@@ -380,8 +365,6 @@
     <string name="locale">Paikallinen</string>
     <string name="automatic_backups">Automaattiset varmuuskopiot</string>
     <string name="invalid_backup_file">Virheellinen varmuuskopio</string>
-    <string name="invalid_backup_file_type">Virheellinen varmuuskopiotiedosto: %1$s \nSen pitäisi päättyä .proto.gz or .json.</string>
-    <string name="backup_has_no_manga">Varmuuskopio ei sisällä mangaa.</string>
     <string name="restore_missing_sources">Puuttuvat lähteet:</string>
     <string name="restore_missing_trackers">Seurantapalvelimet joihin et ole kirjautunut sisään:</string>
     <string name="restore_content_full">Varmuuskopiotiedoston tiedot palautetaan. \n \nSinun on asennattava puuttuvat laajennukset ja kirjauduttava seurantapalveluihin jälkeenpäin käyttääksesi niitä.</string>
@@ -397,14 +380,10 @@
     <string name="none">Ei mitään</string>
     <string name="started_reading_date">Aloituspäivämäärä</string>
     <string name="finished_reading_date">Lopetuspäivämäärä</string>
-    <string name="myanimelist_relogin">Kirjaudu uudelleen MAL: iin</string>
     <string name="search_settings">Hakuasetukset</string>
-    <string name="no_chapters_error">Lukuja ei löytynyt</string>
     <string name="badges">Merkit</string>
     <string name="last_used">Viimeksi käytetty</string>
-    <string name="unofficial_extension_message">Tämä laajennus ei ole virallisesta Tachiyomi-laajennusluettelosta.</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">Epävirallinen</string>
     <string name="may_contain_nsfw">Voi sisältää NSFW (18+) -sisältöä</string>
     <string name="next_page">Seuraava sivu</string>
     <string name="previous_page">Edellinen sivu</string>
@@ -413,14 +392,12 @@
     <string name="source_migration_guide">Lähteen siirto-opas</string>
     <string name="nsfw_sources">NSFW (18+) lähteet</string>
     <string name="does_not_prevent_unofficial_nsfw">Tämä ei estä epävirallisia tai mahdollisesti väärin merkittyjä laajennuksia näyttämästä NSFW 18+ sisältöä sovelluksessa.</string>
-    <string name="whats_new">Mitä uutta</string>
     <string name="file_picker_error">Tiedostonvalitsinsovellusta ei löytynyt</string>
     <string name="next">Seuraava</string>
     <string name="open_log">Avaa loki</string>
     <string name="delete_unused_chapters">Poista olemattomat, osittain ladatut ja luettujen lukujen kansiot</string>
     <string name="clean_up_downloaded_chapters">Poista ladatut luvut</string>
     <string name="data_management">Tiedonhallinta</string>
-    <string name="not_logged_into_">Et ole kirjautunut sisään: %1$s</string>
     <string name="restore_error">Varmuuskopion palauttaminen epäonnistui</string>
     <string name="backup_in_progress">Varmuuskopiointi on jo käynnissä</string>
     <string name="restore_in_progress">Palautus on jo käynnissä</string>
@@ -467,12 +444,7 @@
     <string name="reset_cover">Nollaa kansi</string>
     <string name="reset_tags">Nollaa tunnisteet</string>
     <string name="clear_tags">Tyhjennä tunnisteet</string>
-    <string name="oldest_first">Vanhimmasta uusimpaan</string>
-    <string name="newest_first">Uusimmasta vanhimpaan</string>
-    <string name="sort_by_chapter_number">Lajittele luvun numeron mukaan</string>
-    <string name="sort_by_source_s_order">Lajittele lähteen järjestyksen mukaan</string>
     <string name="hide_chapter_titles">Piilota luvun otsikot</string>
-    <string name="show_read_chapters">Näytä luetut luvut</string>
     <string name="show_unread_chapters">Näytä lukemattomat luvut</string>
     <string name="show_downloaded_chapters">Näytä ladatut luvut</string>
     <string name="show_bookmarked_chapters">Näytä kirjanmerkityt luvut</string>
@@ -596,7 +568,6 @@
     <string name="not_downloaded">Ei ladattu</string>
     <string name="downloading_">Ladataan: %1$s</string>
     <string name="username_must_not_be_blank">Käyttäjänimi tai salasana ei voi olla tyhjä</string>
-    <string name="whats_new_this_release">Mikä on uutta tässä julkaisussa</string>
     <string name="you_can_migrate_in_library">Voit myös siirtää valitsemalla mangan kirjastostasi</string>
     <string name="migration_sources_changed">Siirtolähteet muuttuneet</string>
     <string name="use_last_saved_migration_preferences">Käytä viimeksi tallennettuja siirtoa edeltäviä asetuksia ja lähteitä massasiirtoon</string>
@@ -605,8 +576,6 @@
     <string name="automatic_orientation">Automaattinen (suuntautumisen perusteella)</string>
     <string name="automatic_can_still_switch">Kun käytät automaattista sivun asettelua, voit silti siirtyä asettelusta toiseen lukemisen aikana ohittamatta tätä asetusta</string>
     <string name="page_layout">Sivun asettelu</string>
-    <string name="switch_to_single">Vaihda yksittäiseen sivuun</string>
-    <string name="switch_to_double">Vaihda tuplasivuihin</string>
     <string name="single_page">Yksittäinen sivu</string>
     <string name="double_pages">Tuplasivut</string>
     <string name="amount_of_pages_to_preload">Esiladattavien sivujen määrä lukemisen aikana. Suuremmat arvot johtavat sujuvampaan lukukokemukseen, joka lisää välimuistin ja verkon käyttöä.</string>
@@ -633,7 +602,6 @@
     <string name="drag_handle">Vedä kahvaa</string>
     <string name="match_enabled_sources">Sovita käytössä olevat lähteet</string>
     <string name="match_pinned_sources">Sovita kiinnitetyt lähteet</string>
-    <string name="cutout_behavior_only_applies">Leikkausalueen toiminta pätee vain pystytilassa tietyissä skaalaustyypeissä</string>
     <string name="unread_or_downloaded">Lukematon tai ladattu</string>
     <string name="only_downloaded">Vain ladatut</string>
     <string name="follow_system_theme">Seuraa järjestelmän teemaa</string>
@@ -652,7 +620,6 @@
     <string name="doh">DNS HTTPS:n kautta</string>
     <string name="uniform_grid_covers">Yhtenäiset ruudukon kannet</string>
     <string name="flat_lime">Flat Lime</string>
-    <string name="hot_pink">Kuuma vaaleanpunainen</string>
     <string name="pauses_reading_history">Keskeyttää lukuhistorian</string>
     <string name="incognito_mode">Incognito-tila</string>
     <string name="turn_off_">Poista käytöstä %s</string>
@@ -753,11 +720,9 @@
     <string name="clear_history_completed">Historia poistettu</string>
     <string name="clear_history_confirmation">Oletko varma? Koko historia menetetään.</string>
     <string name="pref_manage_notifications">Hallitse ilmoituksia</string>
-    <string name="faq_and_guides">Usein kysytyt kysymykset ja oppaat</string>
     <string name="secure_screen_summary">Turvallinen ruutu piilottaa sovelluksen sisällön sovelluksia vaihdettaessa ja estää kuvakaappauksen ottamisen</string>
     <string name="long_strip_side_padding_5">5%</string>
     <string name="backup_restore_invalid_uri">Virhe: tyhjä URI</string>
-    <string name="downloaded_chapters">Ladatut luvut</string>
     <string name="pref_update_only_started">Ei lukemattomia lukuja</string>
     <string name="pref_update_only_non_completed">Sarja on päättynyt</string>
     <string name="tap_zones">Navigointiasettelu</string>
@@ -766,7 +731,6 @@
     <string name="pref_highest">Korkein</string>
     <string name="confirm_manga_add_duplicate">Kirjastossasi on sarja samalla nimellä, mutta eri lähteestä (%1$s). \n \nHaluatko silti jatkaa?</string>
     <string name="pref_low">Alhainen</string>
-    <string name="help_translate">Auta kääntämisessä</string>
     <string name="empty_backup_error">Ei varmuuskopioitavia sarjoja kirjastossa</string>
     <string name="on_hiatus">Tauolla</string>
     <string name="auto_download_while_reading">Automaattinen lataus luetessa</string>
@@ -774,7 +738,6 @@
     <string name="enhanced_services">Parannetut palvelut</string>
     <string name="pref_high">Korkea</string>
     <string name="pref_lowest">Alhaisin</string>
-    <string name="download_notifier_split_failed">Ladattua kuvaa ei voitu jakaa</string>
     <string name="download_ahead">Etukäteen lataus</string>
     <string name="restore_miui_warning">Varmuuskopiointi/palautus ei välttämättä toimi oikein, jos MIUI-optimointi on poistettu käytöstä.</string>
     <string name="download_ahead_info">Toimii vain kirjastossa oleville sarjoille joissa nykyinen ja seuraava luku on jo ladattu</string>
@@ -795,7 +758,6 @@
     <string name="channel_skipped">Ohitettu</string>
     <string name="notification_update_error">%1$d päivitys(tä) epäonnistui</string>
     <string name="lavender">Laventeli</string>
-    <string name="tap_to_learn_more">Napauta saadaksesi lisätietoja</string>
     <string name="order_by">Järjestä</string>
     <string name="save_chapters_as_cbz">Tallenna CBZ-arkistona</string>
     <string name="skipped_reason_not_always_update">Ohitettu, koska sarja ei vaadi päivityksiä</string>
@@ -809,7 +771,6 @@
     <string name="onboarding_storage_help_action">Varastoinnin opas</string>
     <string name="show_more_chapters">Näytä lisää lukuja</string>
     <string name="enable_chapter_swipe_action">Ota luvun pyyhkäisytoiminto käyttöön</string>
-    <string name="pref_update_only_completely_read_summary">Päivitä sarja vain, jos siinä ei ole lukematonta lukua (lue kokonaan)</string>
     <string name="remove_previous_tracker">Poistetaanko edellinen jäljitin?</string>
     <string name="random">Satunnainen</string>
     <string name="extension_updates_pending">Odottavat laajennuspäivitykset</string>
@@ -858,7 +819,6 @@
     <string name="library_entries">Kirjaston merkinnät</string>
     <string name="page_x_of_y">Sivu %1$d/%2$d</string>
     <string name="new_beta_version_available">Uusi beta-versio saatavilla!</string>
-    <string name="not_selected">Ei valittu</string>
     <string name="selected">Valittu</string>
     <string name="open_random_series_global">Avaa satunnainen sarja (laajamittainen)</string>
     <string name="language_badge">Kielinimiöt</string>
@@ -890,7 +850,6 @@
     <string name="on_hold_list">Odotuslista</string>
     <string name="cannot_remove_tracking_while_offline">Jäljitintä ei voi poistaa kohteesta %1$s ei-verkkotilassa</string>
     <string name="global_updates">Yleisesti pätevät päivitykset</string>
-    <string name="label_recent_updates">Päivitykset</string>
     <string name="updates_last_update_info">Kirjasto päivitetty viimeksi: %s</string>
     <string name="collapse_grouped_chapters">Kutista ryhmitetyt luvut</string>
 </resources>

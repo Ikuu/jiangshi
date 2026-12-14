@@ -114,28 +114,4 @@
         <item quantity="many">Наступні %d непрочитані розділи</item>
         <item quantity="other">Наступні %d непрочитані розділи</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d тип серії</item>
-        <item quantity="few">%d типи серій</item>
-        <item quantity="many">%d типів серій</item>
-        <item quantity="other">%d типів серій</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d серія</item>
-        <item quantity="few">%d серій</item>
-        <item quantity="many">%d серій</item>
-        <item quantity="other">%d серій</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d статус</item>
-        <item quantity="few">%d статусів</item>
-        <item quantity="many">%d статусів</item>
-        <item quantity="other">%d статусів</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d мова</item>
-        <item quantity="few">%d мов</item>
-        <item quantity="many">%d мов</item>
-        <item quantity="other">%d мов</item>
-    </plurals>
 </resources>

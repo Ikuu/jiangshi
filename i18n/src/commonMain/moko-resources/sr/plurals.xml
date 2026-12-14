@@ -95,24 +95,4 @@
         <item quantity="few">Следећа %d непрочитана поглавља</item>
         <item quantity="other">Следећих %d непрочитаних поглавља</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d врста серије</item>
-        <item quantity="few">%d врсте серије</item>
-        <item quantity="other">%d врста серија</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d статус</item>
-        <item quantity="few">%d статуса</item>
-        <item quantity="other">%d статуса</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d извор</item>
-        <item quantity="few">%d извора</item>
-        <item quantity="other">%d извора</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d језик</item>
-        <item quantity="few">%d језика</item>
-        <item quantity="other">%d језика</item>
-    </plurals>
 </resources>

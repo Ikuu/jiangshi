@@ -24,7 +24,6 @@
     <string name="no_results_found">Nuk u gjet asnjë rezultat</string>
     <string name="clear_cookies">Pastro cookie-t</string>
     <string name="by_chapter_number">Sipas numrit të kapitullit</string>
-    <string name="reduces_banding_impacts_performance">Redukton brezin, por mund të ndikojë në performancën</string>
     <string name="title">Titulli</string>
     <string name="split_tall_images_summary">Përmirëson performancën e lexuesit</string>
     <string name="filter">Filtro</string>
@@ -33,7 +32,6 @@
     <string name="label_global_search">Kërkimi global</string>
     <string name="chapters_">Kapitujt %1$s</string>
     <string name="skipped_reason_not_always_update">U anashkalua sepse seritë nuk kërkojnë përditësime</string>
-    <string name="backup_location">Vendndodhja rezervë</string>
     <string name="previous_title">E mëparshme:</string>
     <string name="next_chapter_not_found">Kapitulli tjetër nuk u gjet</string>
     <string name="lock_with_biometrics">Kërkohet shkyçja</string>
@@ -74,7 +72,6 @@
     <string name="next">Tjetra</string>
     <string name="search_settings">Cilësimet e kërkimit</string>
     <string name="restore_backup">Rivendos kopjen rezervë</string>
-    <string name="tap_to_learn_more">Trokit për të mësuar më shumë</string>
     <string name="pref_update_only_non_completed">Me statusin \"Përfunduar\"</string>
     <string name="downloading">Po shkarkohet</string>
     <string name="local_invalid_format">Format i pavlefshëm i kapitullit</string>
@@ -87,7 +84,6 @@
     <string name="error_sharing_cover">Gabim në ndarjen e kopertinës</string>
     <string name="user_agent_string">Varg i parazgjedhur i agjentit të përdoruesit</string>
     <string name="normal">Normale</string>
-    <string name="download_location">Shkarko vendndodhjen</string>
     <string name="backup_failed">Rezervimi dështoi</string>
     <string name="animate_page_transitions">Animoni tranzicionet e faqeve</string>
     <string name="all">Të gjitha</string>
@@ -120,13 +116,11 @@
     <string name="white">E bardhë</string>
     <string name="update">Përditëso</string>
     <string name="no_more_results">Nuk ka më rezultate</string>
-    <string name="custom_location">Vendndodhja e personalizuar</string>
     <string name="restore_completed">Rivendosja përfundoi</string>
     <string name="restore_content_full">Të dhënat nga skedari rezervë do të rikthehen. \n \n Do t\'ju duhet të instaloni çdo shtesë që mungon dhe më pas të identifikoheni në shërbimet e gjurmimit për t\'i përdorur ato.</string>
     <string name="pref_inverted_colors">I përmbysur</string>
     <string name="crop_borders">Kufijtë e prerjeve</string>
     <string name="start_downloading_now">Fillo shkarkimin tani</string>
-    <string name="unofficial">Jozyrtare</string>
     <string name="hide_notification_content">Fshih përmbajtjen e njoftimit</string>
     <string name="screen">Ekrani</string>
     <string name="type">Lloji</string>
@@ -176,7 +170,6 @@
     <string name="zoom_start_position">Pozicioni fillestar i zmadhimit</string>
     <string name="delete">Fshije</string>
     <string name="webview_data_deleted">Të dhënat e WebView u pastruan</string>
-    <string name="start">Fillo</string>
     <string name="what_should_backup">Çfarë dëshironi të bëni rezervë?</string>
     <string name="skip_read_chapters">Kapërceni kapitujt e shënuar si të lexuar</string>
     <string name="move_to_top">Lëvizni në krye</string>
@@ -188,14 +181,12 @@
     <string name="plan_to_read">Planifikoni të lexoni</string>
     <string name="midnight_dusk">Perëndim Mesnate</string>
     <string name="version">Version</string>
-    <string name="faq_and_guides">FAQ dhe udhëzues</string>
     <string name="open_in_webview">Hapni në WebView</string>
     <string name="copy_value">Kopjo</string>
     <string name="skipped_reason_not_caught_up">U anashkalua sepse ka kapituj të palexuar</string>
     <string name="hide_in_library_items">Fshih hyrjet tashmë në bibliotekë</string>
     <string name="fit_width">Gjerësia e përshtatshme</string>
     <string name="scale_type">Lloji i shkallës</string>
-    <string name="help_translate">Ndihmoni në përkthimin</string>
     <string name="retry">Provo sërish</string>
     <string name="other">Tjetër</string>
     <string name="used_">Përdorur: %1$s</string>
@@ -239,7 +230,6 @@
     <string name="ext_installer_shizuku_unavailable_dialog">Instaloni dhe filloni Shizuku për të përdorur Shizuku si instalues shtesë.</string>
     <string name="kindlish_nav">Kindle-ish</string>
     <string name="finished_chapter">Përfunduar:</string>
-    <string name="forward">Përpara</string>
     <string name="downloaded">Shkarkuar</string>
     <string name="about">Rreth</string>
     <string name="alphabetically">Sipas alfabetit</string>
@@ -255,7 +245,6 @@
     <string name="clear_history_confirmation">A je i sigurt? E gjithë historia do të humbasë.</string>
     <string name="pref_global_search">Kërkimi global</string>
     <string name="l_nav">Në formë L</string>
-    <string name="true_32bit_color">Ngjyra 32-bit</string>
     <string name="status">Statusi</string>
     <string name="allow_deleting_bookmarked_chapters">Lejo fshirjen e kapitujve të shënuar</string>
     <string name="include_">Përfshi: %s</string>
@@ -276,7 +265,6 @@
     <string name="invert_volume_keys">Inverto tastet e volumit</string>
     <string name="landscape">Peizazh</string>
     <string name="set_as_cover">Vendos si kopertinë</string>
-    <string name="whats_new">Cfare ka te re</string>
     <string name="cancel">Anulo</string>
     <string name="check_for_updates">Kontrolloni për përditësime</string>
     <string name="about_dont_kill_my_app">Disa prodhues kanë kufizime shtesë të aplikacioneve që shkatërrojnë shërbimet e sfondit. Kjo faqe interneti ka më shumë informacion se si ta rregulloni atë.</string>
@@ -327,13 +315,11 @@
     <string name="automatic_backups">Rezervime automatike</string>
     <string name="actions">Veprimet</string>
     <string name="download_new_chapters">Shkarkoni kapitujt e rinj</string>
-    <string name="read_duration">Koha e të lezuarit</string>
     <string name="can_be_used_to_restore">Mund të përdoret për të rivendosur bibliotekën aktuale</string>
     <string name="tracked">Gjurmuar</string>
     <string name="remove_from_library">Hiqe nga biblioteka</string>
     <string name="right_and_left_nav">E djathta dhe e majta</string>
     <string name="restore_from_backup_file">Rivendosni bibliotekën nga skedari rezervë</string>
-    <string name="downloaded_chapters">Kapitujt e shkarkuar</string>
     <string name="long_strip_side_padding_0">Asnje</string>
     <string name="select_backup_file">Zgjidhni skedarin rezervë</string>
     <string name="never">Kurrë</string>
@@ -395,7 +381,6 @@
     <string name="mark_as_unread">Shëno si të palexuar</string>
     <string name="latest">Të fundit</string>
     <string name="new_version_available">Versioni i ri në dispozicion!</string>
-    <string name="no_chapters_error">Nuk u gjet asnjë kapitull</string>
     <string name="pref_hide_threshold">Ndjeshmëria për fshehjen e menysë në lëvizje</string>
     <string name="publishing_finished">Botim i përfunduar</string>
     <string name="cover_only_grid">Rrjetë vetëm me mbulesë</string>

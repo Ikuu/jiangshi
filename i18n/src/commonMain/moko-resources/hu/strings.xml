@@ -32,15 +32,12 @@
     <string name="daily">Naponta</string>
     <string name="every_2_days">2 naponta</string>
     <string name="weekly">Hetente</string>
-    <string name="categories_to_include_in_global_update">Globális frissítésben tartalmazott kategóriák</string>
     <string name="all">Összes</string>
     <string name="library_update_restriction">Könyvtár frissítési korlátozások</string>
-    <string name="library_update_restriction_summary">Frissítés csak akkor, ha a feltételek teljesülnek</string>
     <string name="wifi">Wi-Fi</string>
     <string name="charging">Töltés</string>
     <string name="app_theme">Alkalmazás téma</string>
     <string name="dark">Sötét téma</string>
-    <string name="amoled_black">AMOLED téma</string>
     <string name="language">Nyelv</string>
     <string name="system_default">Rendszer alapértelmezése</string>
     <string name="default_category">Alapértelmezett kategória</string>
@@ -52,8 +49,6 @@
     <string name="volume_keys">Hangerőszabályzó gombokkal</string>
     <string name="invert_volume_keys">Gombok felcserélése</string>
     <string name="background_color">Háttérszín</string>
-    <string name="download_location">Letöltések könyvtára</string>
-    <string name="backup">Biztonsági mentés</string>
     <string name="version">Verzió</string>
     <string name="completed">Befejezett</string>
     <string name="dropped">Dobott</string>
@@ -85,7 +80,6 @@
     <string name="add">Hozzáadás</string>
     <string name="edit_categories">Kategóriák szerkesztése</string>
     <string name="move_to_categories">Áthelyezés kategóriákba</string>
-    <string name="start">Kezdés</string>
     <string name="stop">Megállítás</string>
     <string name="pause">Szüneteltetés</string>
     <string name="clear">Törlés</string>
@@ -136,7 +130,6 @@
     <string name="please_update_webview">A jobb kompatibilitás érdekében kérlek, frissítsd a WebView alkalmazást</string>
     <string name="back">Vissza</string>
     <string name="common">Gyakori</string>
-    <string name="forward">Előre</string>
     <string name="mark_as_unread">Olvasatlannak jelölés</string>
     <string name="more">Több</string>
     <string name="newest">Legújabb</string>
@@ -147,7 +140,6 @@
     <string name="date_added">Dátum hozzáadva</string>
     <string name="version_">Verzió: %1$s</string>
     <string name="language_">Nyelv: %1$s</string>
-    <string name="true_32bit_color">32 bites színmélység</string>
     <string name="original_size">Eredeti méret</string>
     <string name="security">Biztonság</string>
     <string name="always">Mindig</string>
@@ -157,9 +149,7 @@
     <string name="never">Soha</string>
     <string name="search_settings">Keresési beállítások</string>
     <string name="locale">Helyszín</string>
-    <string name="unofficial_extension_message">Ez a bővítmény nem a hivatalos Tachiyomi bővítménylistából származik.</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">Nem hivatalos</string>
     <string name="nsfw_sources">NSFW (18+) források</string>
     <string name="open_log">Napló megnyitása</string>
     <string name="all_sources">Minden forrás</string>
@@ -214,7 +204,6 @@
     <string name="updating_library">Könyvtár frissítése</string>
     <string name="searching_for_updates">Frissítések keresése…</string>
     <string name="no_new_updates_available">Nincs új elérhető frissítés</string>
-    <string name="update_available">Frissítés elérhető</string>
     <string name="updating_">%1$s frissítése</string>
     <string name="jump_to_category">Ugrás a kategóriához</string>
     <string name="long_press_category">Nyomd hosszan a kategória módosításához</string>
@@ -233,7 +222,6 @@
     <string name="_already_in_queue">%1$s már sorban van</string>
     <string name="adding_category_to_queue">%1$s hozzáadása a frissítési sorba</string>
     <string name="category">Kategória</string>
-    <string name="no_chapters_error">Nem található fejezet</string>
     <string name="chapter_not_found">A fejezet nem található</string>
     <string name="chapters_removed">Fejezetek eltávolítva.</string>
     <string name="removed_bookmark">Eltávolított könyvjelző</string>
@@ -277,7 +265,6 @@
     <string name="alpha_initial">Áttetszőség</string>
     <string name="reading_mode">Olvasási mód</string>
     <string name="date_fetched">Lekérés dátuma</string>
-    <string name="reduces_banding_impacts_performance">Csökkenti a sávosodást, de befolyásolhatja a teljesítményt</string>
     <string name="zoom_start_position">Nagyítás kezdő pozíciója</string>
     <string name="pin">Kitűzés</string>
     <string name="side_nav_icon_alignment">Oldalsó navigációs ikon illeszkedés</string>
@@ -336,7 +323,6 @@
     <string name="cancel_all">Mégse az összesre</string>
     <string name="start_downloading_now">Letöltés elkezdése most</string>
     <string name="invalid_download_location">Érvénytelen letöltési hely</string>
-    <string name="custom_location">Egyedi hely</string>
     <string name="download_new_chapters">Új fejezetek letöltése</string>
     <string name="webview_is_required">A Tachiyomi működéséhez WebView szükséges</string>
     <string name="automatic">Automatikus</string>
@@ -384,8 +370,6 @@
     <string name="add_tracking">Tracking hozzáadása</string>
     <string name="clear_database_completed">Elemek törölve</string>
     <string name="clear_database_confirmation">Biztos benne? Nem könyvtári elemek olvasott fejezetei elvesznek</string>
-    <string name="whats_new">Újdonságok</string>
-    <string name="help_translate">Segíts fordítani</string>
     <string name="picture_saved">Kép elmentve</string>
     <string name="download_notifier_split_page_not_found">%d oldal nem található felosztás közben</string>
     <string name="creating_backup">Biztonsági mentés létrehozása</string>
@@ -393,7 +377,6 @@
     <string name="cover_saved">Fedlap elmentve</string>
     <string name="error_saving_cover">Hiba fedlap mentése közben</string>
     <string name="error_sharing_cover">Hiba a fedlap megosztása közben</string>
-    <string name="download_notifier_split_failed">Nem sikerült a letöltött képet felosztani</string>
     <string name="date">Dátum</string>
     <string name="local_invalid_format">Helytelen fejezet formátum</string>
     <string name="pref_update_only_non_completed">Csak a jelenleg is folyamatban lévőket frissítse</string>
@@ -441,7 +424,6 @@
     <string name="clear_cookies">Sütik törlése</string>
     <string name="clear_database">Adatbázis törlése</string>
     <string name="updates_tracking_details">Frissíti az állapotot, értékelést és az utolsó olvasott fejezetet a tracking szolgáltatás által</string>
-    <string name="faq_and_guides">Gyakori kérdések és Útmutatók</string>
     <string name="failed_to_bypass_cloudflare">Nem sikerült megkerülni a Cloudflare-t</string>
     <string name="tap_zones">Érintési zónák</string>
     <string name="used_">Felhasznált gyorsítótár: %1$s</string>
@@ -460,7 +442,6 @@
     <string name="failed_to_load_pages_">%1$s oldalt nem lehetett betölteni</string>
     <string name="restore_content_full">Adatok visszaállítása a biztonsági mentésből. \n \nEzek után telepíteni kell a hiányzó bővítményeket és be kell jelentkezni a tracking szolgáltatásokba, hogy újra használhassa őket.</string>
     <string name="set_as_default">Beállítás alapértelmezettként</string>
-    <string name="backup_has_no_manga">A biztonsági mentés nem tartalmaz mangát.</string>
     <string name="check_for_extension_updates">Bővítmény frissítések keresése</string>
     <string name="use_image_as_cover">Ez a kép legyen a fedlap?</string>
     <string name="finished_chapter">Befejezve:</string>
@@ -473,7 +454,6 @@
     <string name="loading_pages">Oldalak betöltése…</string>
     <string name="create_backup">Biztonsági mentés készítése</string>
     <string name="restore_from_backup_file">Könyvtár visszaállítása biztonsági mentésről</string>
-    <string name="backup_location">Biztonsági mentés helye</string>
     <string name="automatic_backups">Automatikus biztonsági mentések</string>
     <string name="backup_failed">Biztonsági mentés sikertelen</string>
     <string name="order_by">Szűrés</string>
@@ -487,7 +467,6 @@
     <string name="restore_missing_sources">Hiányzó források:</string>
     <string name="tap_to_see_details">Hibák mutatása</string>
     <string name="downloading_progress">Letöltés (%1$d/%2$d)</string>
-    <string name="tap_to_learn_more">Koppintson további információért</string>
     <string name="dump_crash_logs">Hibaüzenetetek törlése</string>
     <string name="saves_error_logs">Feljegyzi a hibát egy fájlba, hogy meg lehessen osztani a fejlesztővel</string>
     <string name="network">Hálózat</string>
@@ -526,11 +505,9 @@
     <string name="series_type">Sorozat típus</string>
     <string name="long_strip_side_padding_5">5%</string>
     <string name="user_agent_string">Alap hálózati kliens szöveg</string>
-    <string name="downloaded_chapters">Letölzozz fejezetek</string>
     <string name="hide_start_reading_button">Kezdése gomb elrejtése</string>
     <string name="more_library_settings">Több könyvtár beállítás</string>
     <string name="when_sorting_ignore_articles">Amikor abc-be rendez figyelmen kívül hagyja az (a, an, the) kezdetű manga címeket</string>
-    <string name="pref_update_only_completely_read_summary">Csak akkor frissítse ha nincs olvasatlan fejezet</string>
     <string name="display_as">Kijelzés mint</string>
     <string name="library_is_empty_add_from_browse">A könyvtárad üres, adj hozzá mangát a böngészés fülön</string>
     <string name="updates_and_history">Frissítések és Előzmények</string>
@@ -544,14 +521,12 @@
     <string name="statistics">Statisztika</string>
     <string name="decode_image_error">A képet nem lehetett betölteni</string>
     <string name="popular">Felkapott</string>
-    <string name="view_all">Mutasd mindet</string>
     <string name="tracking_status">Nyomonkövetés állapota</string>
     <string name="not_bookmarked">Nem könyvjelzőzött</string>
     <string name="drag_and_drop">Drag &amp; Drop</string>
     <string name="hide_in_library_items">Már könyvtári bejegyzések elrejtése</string>
     <string name="grid_size">Rács mérete</string>
     <string name="app_updates">Alkalmazás frissítések</string>
-    <string name="read_duration">Olvasási idő</string>
     <string name="gray_background">Szürke</string>
     <string name="skip_dupe_chapters">Duplikált fejezetek átugrása</string>
     <string name="pref_remove_exclude_categories">Tiltott kategóriák</string>

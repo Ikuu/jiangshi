@@ -67,7 +67,6 @@
     <string name="chapter_not_found">章が見つかりませんでした</string>
     <string name="local_invalid_format">章フォーマットが無効です</string>
     <string name="order_by">並び順</string>
-    <string name="no_chapters_error">章が見つかりません</string>
     <string name="no_pages_found">ページが見つかりません</string>
     <string name="remove_all_downloads">全てのダウンロードを削除しますか？</string>
     <string name="no_chapters_to_delete">削除する章がありません</string>
@@ -102,7 +101,6 @@
     <!-- Updates -->
     <string name="update">更新</string>
     <string name="updating_">%1$sを更新</string>
-    <string name="update_available">更新可能</string>
     <string name="new_version_available">アップデート利用可能！</string>
     <string name="new_beta_version_available">新しいベータバージョンが利用可能！</string>
     <string name="no_new_updates_available">新しいバージョンがありません</string>
@@ -192,13 +190,10 @@
     <string name="pref_update_only_completely_read">未読の章あり</string>
     <string name="pref_update_only_non_completed">ステータスが「完結済み」</string>
     <string name="pref_update_only_started">読み始めていない</string>
-    <string name="pref_update_only_completely_read_summary">未読の章がない時のみ（つまり完読後のみ）漫画を更新</string>
     <string name="library_update_restriction">デバイス制限</string>
-    <string name="library_update_restriction_summary">条件に合致する場合にのみ更新する</string>
     <string name="restrictions_">制限：%1$s</string>
     <string name="sort_by_ignoring_articles">冠詞を無視してソート</string>
     <string name="when_sorting_ignore_articles">アルファベット順に並べ替える場合は、項目のタイトルの先頭にある冠詞（a、an、the）を無視して並べ替えます</string>
-    <string name="categories_to_include_in_global_update">グローバルアップデートに含まれるカテゴリー</string>
     <string name="include_in_global_update">グローバルアップデートに含める</string>
     <string name="auto_refresh_covers">カバーを自動的に更新</string>
     <string name="auto_refresh_covers_summary">ライブラリを更新する時に、ライブラリのカバーも更新する</string>
@@ -258,7 +253,6 @@
     <string name="recents_long_tap_last_read">最後に読んだ章を開く</string>
     <string name="recents_long_tap">長押しで最近の動作</string>
     <!-- Browse -->
-    <string name="search_filters">フィルターを検索</string>
     <string name="no_more_results">これ以上の結果はありません</string>
     <string name="no_results_found">結果が見つかりませんでした</string>
     <string name="local_source">ローカルソース</string>
@@ -302,12 +296,10 @@
     <string name="untrusted_extension">信頼できない拡張</string>
     <string name="untrusted_extension_message">悪意のある拡張機能は、保存されたログイン情報を読み取ったり、任意のコードを実行することができます。\n\nこの拡張機能を信頼することにより、あなたは、これらのリスクを受け入れることになります。</string>
     <string name="obsolete_extension_message">この拡張機能は利用不可になりました。</string>
-    <string name="unofficial_extension_message">この拡張機能はTachiyomiの公式拡張機能リストに含まれていません。</string>
     <string name="version_">バージョン：%1$s</string>
     <string name="language_">言語： %1$s</string>
     <string name="nsfw_short">成人向け</string>
     <string name="installed_">%1$sをインストールしました</string>
-    <string name="unofficial">非公式</string>
     <string name="extensions_miui_warning">MIUI最適化を無効にしてから拡張機能をインストールしてください。</string>
     <string name="may_contain_nsfw">成人向けのコンテンツが含まれる可能性があります</string>
     <string name="app_info">アプリ情報</string>
@@ -359,10 +351,8 @@
     <string name="enable_zoom_out">ズームアウトを有効にする</string>
     <string name="double_tap_anim_speed">ダブルタップアニメーション速度</string>
     <string name="show_page_number">ページ数を表示</string>
-    <string name="true_32bit_color">32ビットカラー</string>
     <string name="page_preload_amount">プリロードするページの数</string>
     <string name="amount_of_pages_to_preload">読書中にプリロードするページの数です。数値を大きくすると、キャッシュとネットワークの使用量が増える代わりに、よりスムーズな読書体験を得られます。</string>
-    <string name="reduces_banding_impacts_performance">バンディングを軽減しますが、パフォーマンスを影響するかもしれません</string>
     <string name="invert_double_pages">見開きページを反転</string>
     <string name="zoom_double_page_spreads">ダブルページ上でズーム</string>
     <string name="navigate_pan">ページ内で移動</string>
@@ -412,8 +402,6 @@
     <string name="split_double_pages">ダブルページを分割</string>
     <string name="double_pages">見開きページ</string>
     <string name="single_page">単ページ</string>
-    <string name="switch_to_double">見開きページに切替</string>
-    <string name="switch_to_single">単ページに切替</string>
     <string name="portrait">縦向き</string>
     <string name="landscape">横向き</string>
     <string name="locked_portrait">縦向き（固定）</string>
@@ -445,7 +433,6 @@
     <string name="cutout_area_behavior">カットアウト領域の動作</string>
     <string name="pad_cutout_areas">カットアウト領域を埋める</string>
     <string name="start_past_cutout">カットアウト領域外から描画</string>
-    <string name="cutout_behavior_only_applies">カットアウト領域の動作は、特定のスケールタイプの縦向きモードでのみ適用されます</string>
     <string name="pref_legacy_cutout">レガシーカットアウト設定を開く</string>
     <string name="pref_legacy_cutout_info">Android 9.0 より古いデバイスでは、システム設定から手動で設定する以外に、カットアウト設定を変更する方法はありません</string>
     <string name="pref_cutout_short">カットアウト領域にコンテンツを表示</string>
@@ -497,12 +484,7 @@
     <string name="show_bookmarked_chapters">ブックマークした章を表示</string>
     <string name="show_downloaded_chapters">ダウンロードした章を表示</string>
     <string name="show_unread_chapters">未読の章を表示</string>
-    <string name="show_read_chapters">既読の章を表示</string>
     <string name="hide_chapter_titles">章のタイトルを隠す</string>
-    <string name="sort_by_source_s_order">ソースの並び順</string>
-    <string name="sort_by_chapter_number">章の番号順</string>
-    <string name="newest_first">新しい順</string>
-    <string name="oldest_first">古い順</string>
     <string name="add_tag">タグを追加</string>
     <string name="clear_tags">タグを全消去</string>
     <string name="reset_tags">タグをリセット</string>
@@ -564,7 +546,6 @@
     <string name="could_not_update_scoring_">評価種類を更新できませんでした：%1$s</string>
     <string name="started_reading_date">読み始めた日付</string>
     <string name="finished_reading_date">読み終わった日付</string>
-    <string name="myanimelist_relogin">もう一度MALにログインしてください</string>
     <string name="use_suggested_date">推奨の日付を使用</string>
     <string name="failed_to_update_">%1$s を更新できませんでした</string>
     <!-- Migration -->
@@ -611,8 +592,6 @@
     <string name="light_theme">ライトテーマ</string>
     <string name="dark_theme">ダークテーマ</string>
     <string name="dark">ダークテーマ</string>
-    <string name="amoled_black">AMOLEDテーマ</string>
-    <string name="classic_blue">クラシックブルー</string>
     <string name="midnight_dusk">ミッドナイトダスク</string>
     <string name="spring_blossom">スプリングブロッサム</string>
     <string name="strawberry_daiquiri">いちごダイキリ</string>
@@ -627,7 +606,6 @@
     <string name="sapphire_dusk">サファイアダスク</string>
     <string name="lavender">ラベンダー色</string>
     <string name="violet">バイオレット</string>
-    <string name="hot_pink">ホットピンク</string>
     <string name="lime_time">石灰の世代</string>
     <string name="flat_lime">フラットライム</string>
     <string name="white_theme">ピュアホワイト</string>
@@ -677,7 +655,6 @@
     <string name="storage_usage">ストレージ使用量</string>
     <string name="available_disk_space_info">空き容量: %1$s 総計: %2$s</string>
     <!-- Backup -->
-    <string name="backup">バックアップ</string>
     <string name="backup_and_restore">バックアップと復元</string>
     <string name="create_backup">バックアップを作成する</string>
     <string name="can_be_used_to_restore">現在のライブラリを復元するために使用できます</string>
@@ -685,13 +662,10 @@
     <string name="restore_from_backup_file">バックアップファイルからライブラリを復元する</string>
     <string name="restore_in_progress">復元は既に実行中です</string>
     <string name="backup_in_progress">バックアップは既に実行中です</string>
-    <string name="backup_location">バックアップディレクトリ</string>
     <string name="automatic_backups">自動バックアップ</string>
     <string name="backup_frequency">バックアップ頻度</string>
     <string name="max_auto_backups">最大自動バックアップ</string>
     <string name="invalid_backup_file">バックアップファイルは無効です</string>
-    <string name="invalid_backup_file_type">無効なバックアップ ファイル：%1$s \nファイル拡張子は.proto.gzもしくは.jsonであるよう確認してください。</string>
-    <string name="backup_has_no_manga">バックアップには項目が含まれていません。</string>
     <string name="backup_failed">バックアップできませんでした</string>
     <string name="empty_backup_error">バックアップできるライブラリ項目はありません</string>
     <string name="backup_created">バックアップが作成されました</string>
@@ -710,7 +684,6 @@
     <string name="restore_miui_warning">MIUI最適化が有効な場合はバックアップ・復元が正常に機能しない恐れがあります。</string>
     <string name="progress">プログレス</string>
     <string name="complete">完了</string>
-    <string name="not_logged_into_">%1$sにログインしていません</string>
     <string name="backup_private_pref">機密設定を含める (例: トラッカーログイントークン)</string>
     <string name="last_auto_backup_info">最後の自動バックアップ: %s</string>
     <!-- Advanced section -->
@@ -802,11 +775,6 @@
     <!-- About section -->
     <string name="version">バージョン</string>
     <string name="build_time">ビルド日時</string>
-    <string name="whats_new">更新情報</string>
-    <string name="faq_and_guides">よくあるご質問とガイド</string>
-    <string name="whats_new_this_release">このリリースの更新情報</string>
-    <string name="help_translate">翻訳に協力</string>
-    <string name="helpful_translation_links">役に立つ翻訳リンク</string>
     <string name="website">Webサイト</string>
     <string name="open_source_licenses">オープンソースライセンス</string>
     <string name="action_open_repo">ソース リポジトリを開く</string>
@@ -848,7 +816,6 @@
     <string name="visit_recents_for_download_queue">「最近」タブにアクセスして、ダウンロードキューにアクセスします。ダブルタップまたは長押しで素早くアクセスすることもできます</string>
     <string name="couldnt_download_low_space">ディスク容量が不足しているため、章をダウンロードできません</string>
     <string name="download_notifier_split_page_not_found">分割時にページ%dが見つかりませんでした</string>
-    <string name="download_notifier_split_failed">ダウンロードした画像を分割できませんでした</string>
     <string name="download_with_id">ID を自動追加</string>
     <string name="download_with_id_details">ダウンロードしたチャプターが同じ名前の場合、チャプター同士が競合する問題が修正される可能性があります。</string>
     <!-- Download Notification -->
@@ -856,13 +823,11 @@
     <string name="no_wifi_connection">Wi-Fi接続は利用できません</string>
     <string name="no_network_connection">ネットワーク接続が利用できません</string>
     <!-- Downloads settings -->
-    <string name="download_location">ダウンロードディレクトリ</string>
     <string name="only_download_over_wifi">Wi-Fi経由でのみダウンロード</string>
     <string name="remove_when_marked_as_read">既読の場合は削除</string>
     <string name="allow_deleting_bookmarked_chapters">ブックマークした章の削除を許可</string>
     <string name="remove_after_read">読んだ後に削除</string>
     <string name="pref_remove_exclude_categories">除外されるカテゴリー</string>
-    <string name="custom_location">カスタムディレクトリ</string>
     <string name="last_read_chapter">最後に読んだ章</string>
     <string name="second_to_last">最後に読んだ章の2番目</string>
     <string name="third_to_last">最後に読んだ章の3番目</string>
@@ -872,7 +837,6 @@
     <string name="auto_download_while_reading">読書中に自動でダウンロード</string>
     <string name="download_ahead_info">現在のと次の章は既にダウンロード済みの場合のみ、そしてライブラリの項目にのみ有効です</string>
     <string name="download_new_chapters">新しい章をダウンロードする</string>
-    <string name="categories_to_include_in_download">ダウンロードに含まれるカテゴリー</string>
     <string name="delete_removed_chapters">消去された章を削除</string>
     <string name="delete_downloaded_if_removed_online">ソースがオンラインの章を消去していた場合、ダウンロードした章を削除します</string>
     <string name="ask_on_chapters_page">グローバルアップデート中に削除、章ごとに尋ねる</string>
@@ -883,31 +847,9 @@
     <string name="split_tall_images">長い画像を分割</string>
     <string name="split_tall_images_summary">ビューアのパフォーマンスを向上させます</string>
     <!-- Stats -->
-    <string name="stat">統計</string>
     <string name="stats">統計</string>
     <string name="statistics">統計情報</string>
-    <string name="statistics_details">統計情報詳細</string>
-    <string name="titles_in_library">書籍タイトル</string>
-    <string name="chapters_read">章を読む</string>
-    <string name="mean_tracking_score">平均追跡スコア</string>
-    <string name="tracked_titles">追跡されたタイトル</string>
-    <string name="downloaded_chapters">ダウンロードした章の数</string>
-    <string name="tags">タグ</string>
-    <string name="local_titles">ローカルタイトル</string>
-    <string name="titles_in_global_update">グローバルアップデート対象タイトル</string>
     <string name="trackers">トラッカー</string>
-    <string name="read_duration">読書時間</string>
-    <string name="read_duration_info">章の履歴に基づいた、ビューアで滞在した時間</string>
-    <string name="manga_status_distribution">ステータス配布</string>
-    <string name="manga_score_distribution">得点分布</string>
-    <string name="view_detailed_statistics">詳細な統計を表示</string>
-    <string name="count">カウント</string>
-    <string name="not_rated">未評価</string>
-    <string name="source">ソース</string>
-    <string name="tracker">トラッカー</string>
-    <string name="length">長さ</string>
-    <string name="start_year">開始年</string>
-    <string name="no_data_for_filters">現在のフィルターのデータが見つかりません</string>
     <!-- Time -->
     <string name="manual">マニュアル</string>
     <string name="every_6_hours">6時間ごと</string>
@@ -963,7 +905,6 @@
     <string name="exclude_">下記を除外：%s</string>
     <string name="fast">速い</string>
     <string name="filter">フィルター</string>
-    <string name="forward">次へ</string>
     <string name="free">自由回転</string>
     <string name="hide">隠す</string>
     <string name="ignore">無視</string>
@@ -971,11 +912,9 @@
     <string name="install">インストール</string>
     <string name="keep">保持</string>
     <string name="keep_in_">%1$sにキープ</string>
-    <string name="learn_why">原因を表示</string>
     <string name="left">左</string>
     <string name="less">詳細を非表示</string>
     <string name="loading">読み込み中…</string>
-    <string name="lock">ロック</string>
     <string name="mark_all_as_read">全てを既読にする</string>
     <string name="mark_all_as_unread">全てを未読にする</string>
     <string name="mark_as_read">既読にする</string>
@@ -1034,22 +973,18 @@
     <string name="share">シェア</string>
     <string name="sort">ソート</string>
     <string name="sort_and_filter">ソート＆フィルター</string>
-    <string name="start">開始</string>
     <string name="stop">停止</string>
     <string name="tag">タグ</string>
     <string name="tap_to_see_details">タップで詳細を表示</string>
-    <string name="tap_to_learn_more">タップでもっと詳しく</string>
     <string name="top">トップ</string>
     <string name="undo">取り消し</string>
     <string name="unknown_error">不明なエラー</string>
     <string name="unpin">ピン留めを外す</string>
     <string name="use_default">デフォルトを使用</string>
-    <string name="view_all">全て表示</string>
     <string name="view_chapters">章を見る</string>
     <string name="warning">警告</string>
     <string name="wifi">Wi-Fi</string>
     <string name="webtoon">Webtoon</string>
-    <string name="internal_error">内部エラー: %s</string>
     <string name="sfw">SFW</string>
     <string name="nsfw">NSFW</string>
     <string name="content_type">コンテンツの種類</string>
@@ -1061,9 +996,7 @@
     <string name="random">無作為</string>
     <string name="action_menu_overflow_description">もっと設定</string>
     <string name="page_x_of_y">ページ%1$dから%2$d</string>
-    <string name="not_selected">不選択</string>
     <string name="selected">選択</string>
-    <string name="label_recent_updates">更新</string>
     <string name="pref_double_tap_zoom">ダブルタップして拡大</string>
     <string name="pref_verbose_logging">詳細ログ</string>
     <string name="pref_verbose_logging_summary">詳細なログをシステムログに出力します（アプリのパフォーマンスが低下する可能性があります）</string>
@@ -1088,7 +1021,6 @@
     <string name="save_search_hint">検索名を保存する</string>
     <string name="save_search_invalid_name">保存した検索名が無効です</string>
     <string name="save_search_delete">この保存した検索クエリを削除しますか？</string>
-    <string name="save_search_delete_message">この保存した検索クエリ「%1$s」を削除してもよろしいですか？</string>
     <string name="pref_behavior">挙動</string>
     <string name="ext_installer_summary_legacy">レガシーインストーラーはまだ実装されていないため、現在は PackageInstaller (デフォルト) にフォールバックしています</string>
 </resources>

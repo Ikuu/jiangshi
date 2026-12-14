@@ -76,20 +76,4 @@
         <item quantity="one">Sonraki okunmayan bölüm</item>
         <item quantity="other">Sonraki %d okunmayan bölüm</item>
     </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d kaynak</item>
-        <item quantity="other">%d kaynak</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d durum</item>
-        <item quantity="other">%d durum</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d dil</item>
-        <item quantity="other">%d dil</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d seri türü</item>
-        <item quantity="other">%d seri türü</item>
-    </plurals>
 </resources>

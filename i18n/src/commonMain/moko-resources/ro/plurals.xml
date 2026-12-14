@@ -95,24 +95,4 @@
         <item quantity="few">Omiterea a %d capitole, fie că sursa nu le are, fie că au fost filtrate</item>
         <item quantity="other">Omiterea a %d capitole, fie că sursa nu le are, fie că au fost filtrate</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d Tip de serii</item>
-        <item quantity="few">%d Tipuri de serii</item>
-        <item quantity="other">%d Tipuri de serii</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d sursă</item>
-        <item quantity="few">%d surse</item>
-        <item quantity="other">%d surse</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d Limbă</item>
-        <item quantity="few">%d Limbi</item>
-        <item quantity="other">%d Limbi</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d status</item>
-        <item quantity="few">%d statusuri</item>
-        <item quantity="other">%d statusuri</item>
-    </plurals>
 </resources>

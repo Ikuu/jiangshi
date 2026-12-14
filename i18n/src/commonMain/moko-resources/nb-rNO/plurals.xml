@@ -76,20 +76,4 @@
         <item quantity="one">Neste uleste kapittel</item>
         <item quantity="other">Neste %d uleste kapitler</item>
     </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d språk</item>
-        <item quantity="other">%d språk</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d serietype</item>
-        <item quantity="other">%d serietyper</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d status</item>
-        <item quantity="other">%d statuser</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d kilde</item>
-        <item quantity="other">%d kilder</item>
-    </plurals>
 </resources>

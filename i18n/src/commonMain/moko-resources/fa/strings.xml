@@ -8,8 +8,6 @@
     <string name="fullscreen">تمام صفحه</string>
     <string name="double_tap_anim_speed">Double tap animation speed</string>
     <string name="show_page_number">نمایش شماره صفحه</string>
-    <string name="true_32bit_color">رنگ ۳۲ بیتی</string>
-    <string name="reduces_banding_impacts_performance">نوار نوار بودن صفحه را کاهش می‌دهد، ولی ممکن است در عملکرد تاثیر بگذارد</string>
     <string name="crop_borders">بریدن حاشیه‌ها</string>
     <string name="color_filter_blend_mode">حالت blend فیلتر رنگ</string>
     <string name="overlay">Overlay</string>
@@ -72,13 +70,11 @@
     <string name="edit">ویرایش</string>
     <string name="fast">سریع</string>
     <string name="filter">فیلتر</string>
-    <string name="forward">رو به جلو</string>
     <string name="free">آزاد</string>
     <string name="ignore">نادیده گرفتن</string>
     <string name="install">نصب</string>
     <string name="left">چپ</string>
     <string name="less">نمایش اطلاعات کمتر</string>
-    <string name="lock">قفل</string>
     <string name="mark_as_read">علامت گذاری به عنوان خوانده شده</string>
     <string name="mark_as_unread">علامت گذاری به عنوان خوانده نشده</string>
     <string name="mark_previous_as_read">علامت گذاری قبلی‌ها به عنوان خوانده شده</string>
@@ -108,8 +104,6 @@
     <string name="new_chapters_found">فصل‌های جدید پیدا شدند</string>
     <string name="library_update_frequency">فرکانس آپدیت کتابخانه</string>
     <string name="library_update_restriction">محدودیت‌های آپدیت کتابخانه</string>
-    <string name="library_update_restriction_summary">در چه شرایطی کتابخانه آپدیت شود</string>
-    <string name="categories_to_include_in_global_update">دسته بندی هایی که در به آپدیت سراسری شامل می شوند</string>
     <string name="updates">آپدیت‌ها</string>
     <string name="other">دیگر</string>
     <string name="global_search">جست و جو در تمام منابع…</string>
@@ -150,7 +144,6 @@
     <string name="can_be_used_to_restore">می تواند برای بازگرداندن کتابخانه فعلی استفاده شود</string>
     <string name="restore_backup">برگرداندن نسخه پشتیبان</string>
     <string name="restore_from_backup_file">بازگرداندن کتابخانه از فایل پشتیبان</string>
-    <string name="backup_location">محل پشتیبان گیری</string>
     <string name="backup_frequency">فرکانس پشتیبان گیری</string>
     <string name="backup_failed">پشتیبان گیری ناموفق بود</string>
     <string name="what_should_backup">چه چیزی را می خواهید پشتیبان گیری کنید ؟</string>
@@ -179,11 +172,8 @@
     <string name="could_not_download_unexpected_error">به دلیل خطای غیرمنتظره فصل دانلود نشد</string>
     <string name="no_wifi_connection">اتصال Wi-Fi در دسترس نیست</string>
     <string name="no_network_connection">هیچ اتصال به شبکه در دسترس نیست</string>
-    <string name="download_location">مکان دانلود</string>
     <string name="only_download_over_wifi">فقط از طریق Wi-Fi بارگیری شود</string>
-    <string name="custom_location">مکان سفارشی</string>
     <string name="download_new_chapters">دانلود فصل‌های جدید</string>
-    <string name="categories_to_include_in_download">دسته بندی هایی که در دانلود شامل می شوند</string>
     <string name="manual">فقط دستی</string>
     <string name="every_6_hours">هر ۶ ساعت یکبار</string>
     <string name="every_12_hours">هر ۱۲ ساعت یکبار</string>
@@ -203,7 +193,6 @@
     <string name="select_all">انتخاب همه</string>
     <string name="share">اشتراک گذاری</string>
     <string name="sort">مرتب سازی</string>
-    <string name="start">آغاز</string>
     <string name="stop">متوقف کردن</string>
     <string name="undo">خنثی کردن (Undo)</string>
     <string name="unpin">برداشتن پین</string>
@@ -226,7 +215,6 @@
     <string name="email">آدرس ایمیل</string>
     <string name="username">نام کاربری</string>
     <string name="website">وب سایت</string>
-    <string name="whats_new">موارد جدید</string>
     <string name="build_time">زمان ساخت</string>
     <string name="version">نسخهٔ</string>
     <string name="battery_optimization_disabled">بهینه سازی باتری از قبل غیرفعال شده است</string>
@@ -239,7 +227,6 @@
     <string name="creating_backup">درحال ایجاد نسخه پشتیبان</string>
     <string name="restore_completed">بازیابی کامل شد</string>
     <string name="backup_created">نسخه پشتیبان ایجاد شد</string>
-    <string name="backup">پشتیبان گیری</string>
     <string name="secure_screen">صفحه نمایش امن</string>
     <string name="check_for_updates">بررسی برای به آپدیت‌ها</string>
     <string name="system_default">پیش‌فرض سیستم</string>
@@ -304,15 +291,11 @@
     <string name="locale">محلی</string>
     <string name="automatic_backups">پشتیبان گیری خودکار</string>
     <string name="invalid_backup_file">فایل پشتیبان نامعتبر است</string>
-    <string name="backup_has_no_manga">فایل پشتیبان شامل هیچ مانگا ای نیست.</string>
     <string name="restore_missing_sources">منابع ناموجود:</string>
     <string name="restore_missing_trackers">ردیابی هایی که به سیستم وارد نشده اند:</string>
-    <string name="no_chapters_error">هیچ قسمتی پیدا نشد</string>
     <string name="badges">تعداد</string>
     <string name="last_used">آخرین استفاده</string>
-    <string name="unofficial_extension_message">این افزونه در لیست افزونه‌های رسمی تاچیومی نیست.</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">غیررسمی</string>
     <string name="finished_chapter">تمام شده:</string>
     <string name="current_chapter">فعلی:</string>
     <string name="next_title">بعدی:</string>
@@ -325,7 +308,6 @@
     <string name="default_reading_mode">حالت پیش فرض خواندن</string>
     <string name="invert_tapping">منطقه‌های لمس را معکوس کن</string>
     <string name="none">هیچ‌کدام</string>
-    <string name="myanimelist_relogin">لطفا دوباره به MAL وارد شوید</string>
     <string name="search_settings">جست و جوی تنضیمات</string>
     <string name="restoring_backup_canceled">بازیابی لغو شده</string>
     <string name="restore_duration">%02d دقیقه, %02d ثانیه</string>
@@ -358,7 +340,6 @@
     <string name="extension_updates">آپدیت افزونه‌ها</string>
     <string name="source_hidden">منبع پنهان شده</string>
     <string name="all_sources">همه منابع</string>
-    <string name="search_filters">فیلترهای جست و جو</string>
     <string name="reset_chapter_question">چپتر را بازنشانی می کنید؟</string>
     <string name="no_recently_read_manga">هیچ مانگایی که تازه خوانده باشید ندارید</string>
     <string name="no_recent_chapters">هیچ چپتر جدیدی یافت نشد</string>
@@ -388,7 +369,6 @@
     <string name="show_all_categories">همه دسته بندی ها را نشان بده</string>
     <string name="no_matches_for_filters">هیچ نمونه مشابهی برای فیلترهای فعلی شما پیدا نشد</string>
     <string name="library_is_empty_add_from_browse">کتابخانه شما خالی است، می توانید از صفحه مرور به کتابخانه خود اضافه کنید</string>
-    <string name="update_available">بروزرسانی در دسترس است</string>
     <string name="jump_to_category">پرش به دسته بندی</string>
     <string name="long_press_category">برای ویرایش یک دسته بندی بر روی آن ضربه بزنید و نگه دارید</string>
     <string name="category_deleted">این دسته بندی حذف شد</string>
@@ -490,7 +470,6 @@
     <string name="descending">نزولی</string>
     <string name="show_number_of_items">نمایش تعداد موارد</string>
     <string name="tako">تاکو</string>
-    <string name="faq_and_guides">پرسش و پاسخ‌های متداول و راهنمایی‌ها</string>
     <string name="split_tall_images">نصف کردن خودکار عکس های بلند</string>
     <string name="tap_zones">مناطق قابل لمس</string>
     <string name="category_cannot_be_blank">نام دسته نمی تواند خالی باشد</string>
@@ -512,7 +491,6 @@
     <string name="no_chapters_to_delete">هیچ فصلی برای حذف وجود ندارد</string>
     <string name="no_recent_read_updated_manga">مانگای اخیرا خوانده یا به‌روزرسانی نشده است</string>
     <string name="long_strip_side_padding_5">5%</string>
-    <string name="downloaded_chapters">قسمت‌های دانلود شده</string>
     <string name="navigate_pan">هدایت به پن</string>
     <string name="auto_download_while_reading">دانلود خودکار در حین خواندن</string>
     <string name="download_ahead">بارگیری شود</string>

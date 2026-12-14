@@ -90,26 +90,6 @@
         <item quantity="many">Ignorando %d capítulos, ou a fonte está em falta ou foi filtrado</item>
         <item quantity="other">Capítulos %d ignorados, ou a fonte está em falta ou foi filtrado</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">1 tipo de série</item>
-        <item quantity="many">%d tipos de séries</item>
-        <item quantity="other">%d tipos de séries</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">1 fonte</item>
-        <item quantity="many">%d fontes</item>
-        <item quantity="other">%d fontes</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">1 estado</item>
-        <item quantity="many">%d estados</item>
-        <item quantity="other">%d estados</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">1 idioma</item>
-        <item quantity="many">%d idiomas</item>
-        <item quantity="other">%d idiomas</item>
-    </plurals>
     <plurals name="next_unread_chapters">
         <item quantity="one">Próximo capítulo não lido</item>
         <item quantity="many">Próximos %d capítulos não lidos</item>

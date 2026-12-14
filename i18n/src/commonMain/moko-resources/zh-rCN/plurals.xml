@@ -57,16 +57,4 @@
     <plurals name="next_unread_chapters">
         <item quantity="other">下 %d 个未读章节</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="other">%d 种连载类型</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="other">%d 个图源</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="other">%d 种状态</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="other">%d 种语言</item>
-    </plurals>
 </resources>

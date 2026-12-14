@@ -61,7 +61,6 @@
     <!-- Updates -->
     <string name="update">Aktualizuj</string>
     <string name="updating_">Aktualizowanie %1$s</string>
-    <string name="update_available">Aktualizacja dostępna</string>
     <string name="new_version_available">Nowa wersja dostępna!</string>
     <string name="no_new_updates_available">Brak nowych aktualizacji</string>
     <string name="searching_for_updates">Szukanie aktualizacji…</string>
@@ -110,10 +109,8 @@
     <!-- Library settings -->
     <string name="library_update_frequency">Częstotliwość aktualizowania biblioteki</string>
     <string name="library_update_restriction">Ograniczenia urządzenia</string>
-    <string name="library_update_restriction_summary">Aktualizuj tylko kiedy spełnione są te warunki</string>
     <string name="sort_by_ignoring_articles">Sortuj ignorując przedimki</string>
     <string name="when_sorting_ignore_articles">Podczas alfabetycznego sortowania, sortuj ignorując angielskie przedimki (a, an, the) rozpoczynające tytuły mang</string>
-    <string name="categories_to_include_in_global_update">Kategorie zawarte w globalnej aktualizacji</string>
     <string name="include_in_global_update">Zawrzyj w globalnej aktualizacji</string>
     <string name="auto_refresh_covers">Automatycznie odśwież okładki</string>
     <string name="auto_refresh_covers_summary">Odśwież okładki w bibliotece podczas aktualizowania biblioteki</string>
@@ -136,7 +133,6 @@
     <string name="no_recently_read_manga">Brak ostatnio czytanych mang</string>
     <string name="reset_chapter_question">Zrestartować rozdział?</string>
     <!-- Browse -->
-    <string name="search_filters">Filtry wyszukiwania</string>
     <string name="no_more_results">Nie znaleziono więcej wyników</string>
     <string name="no_results_found">Nie znaleziono wyników</string>
     <string name="local_source">Źródło lokalne</string>
@@ -190,8 +186,6 @@
     <string name="enable_zoom_out">Włącz możliwość oddalania</string>
     <string name="double_tap_anim_speed">Szybkość animacji podwójnego dotknięcia</string>
     <string name="show_page_number">Pokazuj numer strony</string>
-    <string name="true_32bit_color">Kolor 32-bitowy</string>
-    <string name="reduces_banding_impacts_performance">Ogranicza banding, ale może mieć wpływ na wydajność</string>
     <string name="crop_borders">Przycinaj krawędzie</string>
     <string name="use_custom_brightness">Niestandardowa jasność</string>
     <string name="use_custom_color_filter">Niestandardowy filtr kolorów</string>
@@ -269,12 +263,7 @@
     <string name="show_bookmarked_chapters">Wyświetl rozdziały zapisane w zakładkach</string>
     <string name="show_downloaded_chapters">Wyświetl pobrane rozdziały</string>
     <string name="show_unread_chapters">Wyświetl nieprzeczytane rozdziały</string>
-    <string name="show_read_chapters">Wyświetl przeczytane rozdziały</string>
     <string name="hide_chapter_titles">Ukryj tytuły rozdziałów</string>
-    <string name="sort_by_source_s_order">Sortuj według kolejności źródła</string>
-    <string name="sort_by_chapter_number">Sortuj według numeru rozdziałów</string>
-    <string name="newest_first">Od najnowszego do najstarszego</string>
-    <string name="oldest_first">Od najstarszego do najnowszego</string>
     <string name="clear_tags">Wyczyść tagi</string>
     <string name="reset_tags">Resetuj tagi</string>
     <string name="reset_cover">Resetuj okładkę</string>
@@ -339,7 +328,6 @@
     <!-- General settings -->
     <string name="app_theme">Motyw aplikacji</string>
     <string name="dark">Ciemny</string>
-    <string name="amoled_black">Ciemny AMOLED</string>
     <string name="white_theme">Jasny</string>
     <string name="language">Język</string>
     <string name="system_default">Domyślny w systemie</string>
@@ -348,12 +336,10 @@
     <string name="secure_screen">Ukryj ekran</string>
     <string name="security">Zabezpieczenia</string>
     <!-- Backup -->
-    <string name="backup">Kopia zapasowa</string>
     <string name="create_backup">Utwórz kopię zapasową</string>
     <string name="can_be_used_to_restore">Może być użyta do przywrócenia aktualnej biblioteki</string>
     <string name="restore_backup">Przywróć kopię zapasową</string>
     <string name="restore_from_backup_file">Przywraca bibliotekę z pliku kopii zapasowej</string>
-    <string name="backup_location">Lokalizacja kopii zapasowych</string>
     <string name="backup_frequency">Częstotliwość tworzenia kopii</string>
     <string name="max_auto_backups">Maks. ilość kopii automatycznych</string>
     <string name="backup_failed">Tworzenie kopii nie powiodło się</string>
@@ -363,7 +349,6 @@
     <string name="creating_backup">Tworzenie kopii zapasowej</string>
     <string name="what_should_backup">Co zawrzeć w kopii zapasowej?</string>
     <string name="restoring_backup">Przywracanie kopii zapasowej</string>
-    <string name="not_logged_into_">Niezalogowany do %1$s</string>
     <!-- Advanced section -->
     <string name="clear_chapter_cache">Wyczyść pamięć podręczną rozdziałów</string>
     <string name="data_management">Zarządzanie Danymi</string>
@@ -409,7 +394,6 @@
     <!-- About section -->
     <string name="version">Wersja</string>
     <string name="build_time">Data utworzenia kompilacji</string>
-    <string name="whats_new">Co nowego</string>
     <string name="website">Strona WWW</string>
     <string name="open_source_licenses">Licencje typu open source</string>
     <!-- Login/Logout dialog -->
@@ -445,18 +429,15 @@
     <string name="no_wifi_connection">Brak połączenia Wi-Fi</string>
     <string name="no_network_connection">Brak dostępnego połączenia z internetem</string>
     <!-- Downloads settings -->
-    <string name="download_location">Folder pobierania</string>
     <string name="only_download_over_wifi">Pobieraj tylko przez Wi-Fi</string>
     <string name="remove_when_marked_as_read">Usuwaj po oznaczeniu jako przeczytane</string>
     <string name="remove_after_read">Usuwaj rozdziały po przeczytaniu</string>
-    <string name="custom_location">Folder niestandardowy</string>
     <string name="last_read_chapter">Ostatnio czytany rozdział</string>
     <string name="second_to_last">Przedostatnio czytany rozdział</string>
     <string name="third_to_last">3 rozdziały do tyłu</string>
     <string name="fourth_to_last">4 rozdziały do tyłu</string>
     <string name="fifth_to_last">5 rozdziałów do tyłu</string>
     <string name="download_new_chapters">Pobieraj nowe rozdziały</string>
-    <string name="categories_to_include_in_download">Kategorie do auto-pobierania</string>
     <string name="delete_removed_chapters">Usuń usunięte rozdziały</string>
     <string name="delete_downloaded_if_removed_online">Usuń pobrane rozdziały jeżeli źródło usunęło rozdziały online</string>
     <string name="ask_on_chapters_page">Usuń podczas aktualizacji globalnych, pytaj na stronie rozdziałów</string>
@@ -501,7 +482,6 @@
     <string name="enabled">Włączone</string>
     <string name="fast">Szybka</string>
     <string name="filter">Filtr</string>
-    <string name="forward">Naprzód</string>
     <string name="free">Dowolna</string>
     <string name="hide">Ukryj</string>
     <string name="ignore">Ignoruj</string>
@@ -510,7 +490,6 @@
     <string name="left">Od lewej</string>
     <string name="less">Mniej</string>
     <string name="loading">Ładowanie…</string>
-    <string name="lock">Zablokuj</string>
     <string name="mark_all_as_read">Oznacz wszystko jako przeczytane</string>
     <string name="mark_all_as_unread">Oznacz wszystko jako nieprzeczytane</string>
     <string name="mark_as_read">Oznacz jako przeczytane</string>
@@ -546,7 +525,6 @@
     <string name="share">Udostępnij</string>
     <string name="sort">Sortuj</string>
     <string name="sort_and_filter">Sortuj i Filtruj</string>
-    <string name="start">Start</string>
     <string name="stop">Stop</string>
     <string name="tag">Tag</string>
     <string name="top">Góra</string>
@@ -564,15 +542,11 @@
     <string name="download_unread">Pobierz nieprzeczytane</string>
     <string name="started_reading_date">Data rozpoczęcia czytania</string>
     <string name="finished_reading_date">Data zakończenia czytania</string>
-    <string name="myanimelist_relogin">Wymagane ponowne zalogowanie do MAL</string>
     <string name="search_settings">Ustawienia szukania</string>
     <string name="locale">Język</string>
-    <string name="no_chapters_error">Nie znaleziono rozdziałów</string>
     <string name="badges">Plakietki</string>
-    <string name="unofficial_extension_message">Te rozszerzenie nie jest na liście oficjalnych rozszerzeń Tachiyomi.</string>
     <string name="open_log">Otwórz log</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">Nieoficjalne</string>
     <string name="may_contain_nsfw">Może zawierać zawartość NSFW (18+)</string>
     <string name="next_page">Następna strona</string>
     <string name="previous_page">Poprzednia strona</string>
@@ -588,8 +562,6 @@
     <string name="none">Brak</string>
     <string name="automatic_backups">Automatyczna kopia zapasowa</string>
     <string name="invalid_backup_file">Nieprawidłowy plik kopii zapasowej</string>
-    <string name="invalid_backup_file_type">Nieprawidłowe rozszczerzenie pliku kopii zapasowej: %1$s \nPowinno być .proto.gz albo .json.</string>
-    <string name="backup_has_no_manga">Kopia zapasowa nie zawiera żadnych mang.</string>
     <string name="restore_missing_sources">Brakujące źródła:</string>
     <string name="restore_missing_trackers">Serwisy, do których nie zalogowono:</string>
     <string name="restoring_backup_canceled">Anulowano przywracanie</string>
@@ -609,7 +581,6 @@
     <string name="previous">Poprzedni</string>
     <string name="next">Następny</string>
     <string name="menu">menu</string>
-    <string name="whats_new_this_release">Co nowego w tej wersji</string>
     <string name="restore_content_full">Dane z kopii zapasowej zostaną przywrócone. \n \nBędziesz musiał zainstalować wszystkie brakujące rozszerzenia oraz zalogować się do usług śledzenia by móc je używać.</string>
     <string name="backup_in_progress">Kopia zapasowa jest już w trakcie tworzenia</string>
     <string name="restore_in_progress">Kopia zapasowa jest już w trakcie przywracania</string>
@@ -732,7 +703,6 @@
     <string name="over_any_network">Po dowolnej sieci</string>
     <string name="over_wifi_only">Tylko po Wi-Fi</string>
     <string name="pure_black_dark_mode">Czarny tryb ciemny</string>
-    <string name="hot_pink">Gorący Róż</string>
     <string name="sapphire_dusk">Szafirowy Zmierzch</string>
     <string name="teal_ocean">Turkusowy Ocean</string>
     <string name="chocolate_strawberries">Czekoladowe Truskawki</string>
@@ -757,8 +727,6 @@
     <string name="default_orientation">Domyślna orientacja</string>
     <string name="locked_landscape">Wymuś poziomo</string>
     <string name="locked_portrait">Wymuś pionowo</string>
-    <string name="switch_to_single">Przełącz na pojedynczą stronę</string>
-    <string name="switch_to_double">Przełącz na podwójne strony</string>
     <string name="double_pages">Podwójne strony</string>
     <string name="split_double_pages">Podziel podwójne strony</string>
     <string name="remove_crop">Usuń przycięcie</string>
@@ -796,11 +764,8 @@
     <string name="select_an_entry">Wybierz tytuł</string>
     <string name="warning">Uwaga</string>
     <string name="added_to_">Dodano do %1$s</string>
-    <string name="cutout_behavior_only_applies">Zachowanie obszaru wycięcia dotyczy tylko trybu portretowego przy niektórych typach skali</string>
     <string name="change">Zmień</string>
     <string name="affects_library_grid">Wpływa na okładki siatki w bibliotece</string>
-    <string name="helpful_translation_links">Linki przydatne do tłumaczenia</string>
-    <string name="help_translate">Pomóż tłumaczyć</string>
     <string name="keep_both_on_service">Zachowaj oba na %1$s i zamień tylko lokalnie</string>
     <string name="remove_x_from_service_and_add_y">Usuń %1$s z %2$s i dodaj %3$s</string>
     <string name="remove_previous_tracker">Usunąć wcześniejsze śledzenie?</string>
@@ -831,7 +796,6 @@
     <string name="show_outline_around_covers">Pokaż obrys wokół okładek</string>
     <string name="ext_installer_shizuku_stopped">Shizuku nie jest aktywne</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Zainstaluj i uruchom Shizuku, aby używać go jako instalatora rozszerzeń.</string>
-    <string name="classic_blue">Klasyczny Niebieski</string>
     <string name="lime_time">Pora na Limonkę</string>
     <string name="download_queue_size_warning">Ostrzeżenie: Duże aktualizacje biblioteki mogą prowadzić do zwiększonego zużycia baterii oraz spowolnienia działania źródeł.</string>
     <string name="every_3_days">Co 3 dni</string>
@@ -876,14 +840,12 @@
     <string name="pref_update_only_completely_read">Posiada nieprzeczytane rozdziały</string>
     <string name="pref_update_only_non_completed">Ukończone serie</string>
     <string name="pref_update_only_started">Brak przeczytanych rozdziałów</string>
-    <string name="pref_update_only_completely_read_summary">Aktualizuj tytuł tylko wtedy, gdy nie ma żadnego nieprzeczytanego rozdziału (całkowicie przeczytany)</string>
     <string name="scoring_type_updated">Zaktualizowano typ punktacji</string>
     <string name="could_not_update_scoring_">Nie można zaktualizować typu punktacji: %1$s</string>
     <string name="update_tracking_after_reading">Aktualizacja śledzenia po przeczytaniu</string>
     <string name="update_tracking_marked_read">Aktualizuj śledzenie po oznaczeniu jako przeczytane</string>
     <string name="move_series_to_top">Przenieś serię na górę</string>
     <string name="pref_manage_notifications">Zarządzaj powiadomieniami</string>
-    <string name="faq_and_guides">FAQ i poradniki</string>
     <string name="secure_screen_summary">Ukrywa zawartość ekranu przy przełączaniu między aplikacjami i blokuj zrzuty ekranu</string>
     <string name="pref_highest">Najwyższy</string>
     <string name="pref_hide_threshold">Czułość ukrywania dolnego paska podczas przewijania</string>
@@ -896,7 +858,6 @@
     <string name="reading_list">Lista czytanych</string>
     <string name="wish_list">Lista życzeń</string>
     <string name="empty_backup_error">Brak pozycji w bibliotece do utworzenia kopii zapasowej</string>
-    <string name="download_notifier_split_failed">Nie można rozdzielić pobranego obrazka</string>
     <string name="show_larger_toolbar">Pokaż większy, rozszerzony pasek narzędzi na górze większości stron (nie pokaże się na małych urządzeniach niezależnie od ustawienia)</string>
     <string name="pref_clear_webview_data">Wyczyść dane WebView</string>
     <string name="webview_data_deleted">Dane WebView wyczyszczone</string>
@@ -907,10 +868,8 @@
     <string name="split_tall_images">Dziel długie obrazy</string>
     <string name="unfinished_list">Lista niezakończonych</string>
     <string name="download_notifier_split_page_not_found">Strona %d nie została znaleziona podczas podziału</string>
-    <string name="tap_to_learn_more">Kliknij, by dowiedzieć się więcej</string>
     <string name="tap_zones">Strefy kliknięcia</string>
     <string name="lavender">Lawenda</string>
-    <string name="view_all">Pokaż wszystko</string>
     <string name="open_in_app">Otwórz w aplikacji</string>
     <string name="long_strip_side_padding_5">5%</string>
     <string name="user_agent_string">Domyślny user agent string</string>
@@ -923,15 +882,12 @@
     <string name="select_uninstalled_sources">Wybierz niezainstalowane źródła</string>
     <string name="most_entries">Najwięcej wpisów</string>
     <string name="download_ahead">Pobierz z wyprzedzeniem</string>
-    <string name="learn_why">Dowiedz się dlaczego</string>
     <string name="zoom_double_page_spreads">Przybliż na szerszych stronach</string>
     <string name="update_tracking_scoring_type">Aktualizuj typ punktowania %1$s</string>
     <string name="all_read_manga">Wszystkie przeczytane mangi</string>
     <string name="language_requires_app_restart">Niektóre języki mogą wymagać ponownego uruchomienia aplikacji aby wyświetlać się poprawnie</string>
     <string name="warning_unenroll_from_beta">Przywrócenie poprzedniej wersji produkcyjnej może spowodować problemy i wymagać wyczyszczenia danych aplikacji.</string>
     <string name="auto_download_while_reading">Pobieraj podczas czytania</string>
-    <string name="downloaded_chapters">Pobrane rozdziały</string>
-    <string name="read_duration">Czas odczytu</string>
     <string name="statistics">Statystyki</string>
     <string name="trackers">Elementy śledzące</string>
     <string name="error_user_agent_string_invalid">Nieprawidłowy ciąg agenta użytkownika</string>
@@ -941,25 +897,9 @@
     <string name="popular">Popularne</string>
     <string name="appwidget_updates_description">Zobacz ostatnio zaktualizowane wpisy</string>
     <string name="appwidget_unavailable_locked">Widżet nie jest dostępny kiedy blokada aplikacji jest włączona</string>
-    <string name="stat">Statystyka</string>
     <string name="stats">Statystyki</string>
-    <string name="manga_status_distribution">Status dystrybucji</string>
-    <string name="view_detailed_statistics">Zobacz szczegółowe statystyki</string>
-    <string name="statistics_details">Szczegółowe statystyki</string>
-    <string name="tracked_titles">Śledzone tytuły</string>
-    <string name="source">Źródło</string>
-    <string name="not_rated">Nie ocenione</string>
-    <string name="length">Długość</string>
     <string name="hide_in_library_items">Ukryj pozycje znajdujące się już w bibliotece</string>
-    <string name="read_duration_info">Czas spędzony w czytniku, na podstawie historii rozdziałów</string>
     <string name="failed_to_update_">Nie udało się zaktualizować %1$s</string>
-    <string name="tags">Tagi</string>
-    <string name="chapters_read">Przeczytane rozdziały</string>
-    <string name="titles_in_library">Tytuły w bibliotece</string>
-    <string name="count">Liczba</string>
-    <string name="local_titles">Lokalne tytuły</string>
-    <string name="start_year">Rok rozpoczęcia</string>
-    <string name="no_data_for_filters">Nie znaleziono danych dla bieżących filtrów</string>
     <string name="updates_last_update_info">Biblioteka ostatnio aktualizowana: %s</string>
     <string name="show_more_chapters">Pokaż więcej rozdziałów</string>
     <string name="gray_background">Szary</string>
@@ -969,10 +909,6 @@
     <string name="by_day">Według dnia</string>
     <string name="by_week">Według tygodnia</string>
     <string name="by_series">Według serii</string>
-    <string name="titles_in_global_update">Tytuły globalnie</string>
-    <string name="mean_tracking_score">Średni wynik śledzenia</string>
-    <string name="manga_score_distribution">Status wyniku</string>
-    <string name="tracker">Element śledzący</string>
     <string name="allow_notifications_recommended">Zezwalanie na powiadomienia jest zalecane, aby zapewnić aktualność twojej biblioteki.</string>
     <string name="pref_remove_exclude_categories">Wykluczone kategorie</string>
     <string name="ext_installer_pref">Instalator</string>

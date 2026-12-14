@@ -57,16 +57,4 @@
     <plurals name="cleanup_done">
         <item quantity="other">정리가 완료되었습니다. 제거된 %d 폴더</item>
     </plurals>
-    <plurals name="_languages">
-        <item quantity="other">%d 언어</item>
-    </plurals>
-    <plurals name="_series_types">
-        <item quantity="other">%d 개의 시리즈 유형</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="other">%d 소스</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="other">%d 상태</item>
-    </plurals>
 </resources>

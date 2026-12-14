@@ -58,7 +58,6 @@
     <string name="landscape">Landscape</string>
     <string name="untrusted_extension">Dili kasaligan nga extension</string>
     <string name="obsolete_extension_message">Kini nga extension dili na magamit.</string>
-    <string name="unofficial_extension_message">Kini nga extension dili gikan sa opisyal nga listahan sa mga extension sa Tachiyomi.</string>
     <string name="ext_installer_shizuku_stopped">Si Shizuku wala modagan</string>
     <string name="ext_installer_shizuku_unavailable_dialog">I-install ug sugdi ang Shizuku aron gamiton ang Shizuku isip extension installer.</string>
     <string name="none">Wala</string>
@@ -87,7 +86,6 @@
     <string name="version_">Bersyon: %1$s</string>
     <string name="language_">Pinulongan: %1$s</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">Dili opisyal</string>
     <string name="next_chapter">Sunod nga kapitulo</string>
     <string name="long_strip_side_padding_0">Wala</string>
     <string name="actions">Mga aksyon</string>
@@ -98,7 +96,6 @@
     <string name="edit">Edit</string>
     <string name="oldest">Kinatigulangan</string>
     <string name="remove">Kuhaa</string>
-    <string name="start">Pagsugod</string>
     <string name="stop">Hunong</string>
     <string name="tap_to_see_details">I-tap aron makita ang mga detalye</string>
     <string name="top">Ibabaw</string>
@@ -119,7 +116,6 @@
     <string name="animate_page_transitions">I-animate ang mga transisyon sa panid</string>
     <string name="double_tap_anim_speed">Doble nga pag-tap sa katulin sa animation</string>
     <string name="show_page_number">Ipakita ang numero sa panid</string>
-    <string name="true_32bit_color">32-bit nga kolor</string>
     <string name="crop_borders">Mga utlanan sa pananom</string>
     <string name="grayscale">Grayscale</string>
     <string name="color_filter_blend_mode">Color filter blend mode</string>
@@ -152,7 +148,6 @@
     <string name="nsfw_sources">NSFW (18+) Mga Tinubdan</string>
     <string name="show_in_sources_and_extensions">Ipakita sa mga tinubdan ug mga lista sa mga extension</string>
     <string name="does_not_prevent_unofficial_nsfw">Dili kini makapugong sa dili opisyal o posibleng sayop nga gi-flag nga mga extension gikan sa pag-surf sa NSFW (18+) nga sulod sulod sa app.</string>
-    <string name="faq_and_guides">FAQ ug mga Giya</string>
     <string name="downloads">Mga pag-download</string>
     <string name="cancel_all">Cancel tanan</string>
     <string name="move_series_to_top">Ibalhin ang serye sa ibabaw</string>
@@ -174,7 +169,6 @@
     <string name="descending">Nagpaubos</string>
     <string name="delete">Pagtangtang</string>
     <string name="display">Pagpakita</string>
-    <string name="forward">Sa unahan</string>
     <string name="include_">Apil ang: %s</string>
     <string name="install">Pag-instalar</string>
     <string name="left">Sa wala</string>
@@ -238,7 +232,6 @@
     <string name="can_be_used_to_restore">Mahimong gamiton aron mapasig-uli ang kasamtangan nga librarya</string>
     <string name="restore_backup">Ibalik ang backup</string>
     <string name="restore_from_backup_file">Ibalik ang librarya gikan sa backup file</string>
-    <string name="backup_location">Backup nga lokasyon</string>
     <string name="restore_content_full">Ang datos gikan sa backup file mapasig-uli. \n \nKinahanglan nimo nga i-install ang bisan unsang nawala nga mga extension ug mag-log in sa mga serbisyo sa pagsubay pagkahuman aron magamit kini.</string>
     <string name="what_should_backup">Unsa ang gusto nimo i-backup?</string>
     <string name="clear_cookies">Tin-aw nga cookies</string>
@@ -247,9 +240,7 @@
     <string name="fast">Paspas</string>
     <string name="automatic_backups">Awtomatikong pag-backup</string>
     <string name="backup_frequency">Kadaghanon sa pag-backup</string>
-    <string name="backup_has_no_manga">Ang backup walay bisan unsang manga.</string>
     <string name="restore_missing_sources">Nawala nga mga tinubdan:</string>
-    <string name="custom_location">Pasadya nga lokasyon</string>
     <string name="fit_screen">Haom nga screen</string>
     <string name="stretch">Pag-inat</string>
     <string name="fit_width">Haom ang gilapdon</string>
@@ -268,7 +259,6 @@
     <string name="save_chapters_as_cbz">I-save ingon CBZ archive</string>
     <string name="no_animation">Walay animation</string>
     <string name="tap_zones">Pag-tap sa mga zone</string>
-    <string name="reduces_banding_impacts_performance">Pagpakunhod sa banding, apan mahimong makaapekto sa performance</string>
     <string name="invert_tapping">Balika ang mga tap zone</string>
     <string name="cache_delete_error">Nahitabo ang sayup samtang nanglimpyo</string>
     <string name="pref_clear_webview_data">Tin-aw ang datos sa WebView</string>
@@ -280,8 +270,6 @@
     <string name="clear_database_completed">Gitangtang ang mga entry</string>
     <string name="webview_data_deleted">Ang datos sa WebView gitangtang</string>
     <string name="database_clean">Limpyo ang database</string>
-    <string name="whats_new">Unsay bag-o</string>
-    <string name="help_translate">Tabang sa paghubad</string>
     <string name="check_for_updates">Susiha ang mga update</string>
     <string name="used_">Gigamit: %1$s</string>
     <string name="navigate_pan">Pag-navigate sa pan</string>
@@ -290,7 +278,6 @@
     <string name="normal">Normal</string>
     <string name="lavender">Lavender</string>
     <string name="updated_to_">Mga update sa v%1$s</string>
-    <string name="download_location">Lokasyon sa pag-download</string>
     <string name="incognito_mode">Incognito mode</string>
     <string name="pauses_reading_history">Paghunong sa pagbasa sa kasaysayan</string>
     <string name="clear_database">Klaro nga database</string>
@@ -309,7 +296,6 @@
     <string name="successfully_logged_out">Naka-log out ka na karon</string>
     <string name="log_in_to_">Login sa %1$s</string>
     <string name="user_agent_string">Default nga user agent string</string>
-    <string name="downloaded_chapters">Gi-download nga mga kapitulo</string>
     <string name="paged">Paged</string>
     <string name="scale_type">Uri sa sukdanan sa hulagway</string>
     <string name="log_out">Log out</string>

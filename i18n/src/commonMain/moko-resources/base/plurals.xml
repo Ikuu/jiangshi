@@ -117,21 +117,9 @@
         <item quantity="other">Cleanup done. Removed %d folders</item>
     </plurals>
 
-    <plurals name="_series_types">
-        <item quantity="other">%d series types</item>
-    </plurals>
 
-    <plurals name="_sources">
-        <item quantity="other">%d sources</item>
-    </plurals>
 
-    <plurals name="_statuses">
-        <item quantity="other">%d statuses</item>
-    </plurals>
 
-    <plurals name="_languages">
-        <item quantity="other">%d languages</item>
-    </plurals>
 
     <plurals name="pending_updates_waiting">
         <item quantity="one">%d update waiting to be sent</item>

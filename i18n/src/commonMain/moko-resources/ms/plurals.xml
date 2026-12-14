@@ -57,16 +57,4 @@
     <plurals name="next_unread_chapters">
         <item quantity="other">%d bab tidak dibaca seterusnya</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="other">%d jenis siri</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="other">%d sumber</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="other">%d status</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="other">%d bahasa</item>
-    </plurals>
 </resources>

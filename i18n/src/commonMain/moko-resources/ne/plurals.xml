@@ -28,18 +28,6 @@
         <item quantity="one">%d अध्याय छोड्दै, या त स्रोत सँग छैन वा यसलाई फिल्टर गरिएको छ</item>
         <item quantity="other">%d अध्यायहरू छोड्दै, या त स्रोत सँग छैन वा यसलाई फिल्टर गरिएको छ</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">श्रृङ्खला प्रकार</item>
-        <item quantity="other">%d श्रृङ्खला प्रकारहरू</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">स्रोत</item>
-        <item quantity="other">%d स्रोतहरू</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">भाषा</item>
-        <item quantity="other">%d भाषाहरू</item>
-    </plurals>
     <plurals name="remove_n_chapters">
         <item quantity="one">%1$d डाउनलोड गरिएको अध्याय हटाउनुहुन्छ?</item>
         <item quantity="other">%1$d डाउनलोड गरिएका अध्यायहरू हटाउनुहुन्छ?</item>
@@ -83,10 +71,6 @@
     <plurals name="cleanup_done">
         <item quantity="one">सफाई सक्यो। %d फोल्डर हटाइयो</item>
         <item quantity="other">सफाई सक्यो। %d फोल्डरहरू हटाइयो</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">स्थिति</item>
-        <item quantity="other">%d स्थितिहरू</item>
     </plurals>
     <plurals name="cache_cleared">
         <item quantity="one">क्यास खाली गरियो। %d फाइल मेटाइएको छ</item>

@@ -40,8 +40,6 @@
     <string name="download_badge">Descargar insignias</string>
     <string name="library_update_frequency">Frecuencia de actualización da biblioteca</string>
     <string name="library_update_restriction">Restriccións de actualización da biblioteca</string>
-    <string name="library_update_restriction_summary">Actualizar soamente cando as condicións se cumpren</string>
-    <string name="categories_to_include_in_global_update">Categorías a incluír na actualización global</string>
     <string name="updates">Actualizacións</string>
     <string name="sources">Fontes</string>
     <string name="extensions">Extensións</string>
@@ -58,7 +56,6 @@
     <string name="fullscreen">Pantalla completa</string>
     <string name="double_tap_anim_speed">Velocidade da animación ao dar dous toques</string>
     <string name="show_page_number">Amosar número de páxina</string>
-    <string name="true_32bit_color">Cor de 32 bits</string>
     <string name="crop_borders">Recortar bordes</string>
     <string name="color_filter_blend_mode">Modo de mestura do filtro de cor</string>
     <string name="overlay">Superposición</string>
@@ -86,7 +83,6 @@
     <string name="smart_fit">Axuste intelixente</string>
     <string name="zoom_start_position">Posición inicial do zoom</string>
     <string name="sort">Ordenar</string>
-    <string name="start">Comezar</string>
     <string name="stop">Parar</string>
     <string name="undo">Desfacer</string>
     <string name="unpin">Quitar de fixados</string>
@@ -97,7 +93,6 @@
     <string name="alpha_initial">A</string>
     <string name="always_show_chapter_transition">Mostrar sempre transición de capítulo</string>
     <string name="tracking">Seguimento</string>
-    <string name="backup">Copia de seguridade</string>
     <string name="pref_global_search">Procura global</string>
     <string name="downloads">Descargas</string>
     <string name="download_queue">Cola de descargas</string>
@@ -105,9 +100,7 @@
     <string name="downloaded">Descargados</string>
     <string name="downloading">Descargando</string>
     <string name="download">Descargar</string>
-    <string name="download_location">Ubicación de descargas</string>
     <string name="only_download_over_wifi">Só descargar con Wi-Fi</string>
-    <string name="custom_location">Ubicación personalizada</string>
     <string name="manual">Manual</string>
     <string name="every_6_hours">Cada 6 horas</string>
     <string name="every_12_hours">Cada 12 horas</string>
@@ -130,11 +123,9 @@
     <string name="edit">Editar</string>
     <string name="fast">Rápido</string>
     <string name="filter">Filtro</string>
-    <string name="forward">Adiante</string>
     <string name="free">Libre</string>
     <string name="install">Instalar</string>
     <string name="left">Esquerda</string>
-    <string name="lock">Bloqueada</string>
     <string name="mark_as_read">Marcar como lido</string>
     <string name="mark_as_unread">Marcar como non lido</string>
     <string name="mark_previous_as_read">Marcar anteriores como lidos</string>
@@ -173,13 +164,10 @@
     <string name="right_to_left_viewer">De dereita a esquerda</string>
     <string name="left_to_right_viewer">De esquerda a dereita</string>
     <string name="manhua">Manhua</string>
-    <string name="unofficial_extension_message">Esta extensión non é da lista de extensións oficiais de Tachiyomi.</string>
     <string name="nsfw_short">+18</string>
-    <string name="unofficial">Non oficial</string>
     <string name="animate_page_transitions">Animar transición de páxinas</string>
     <string name="default_reading_mode">Modo de lectura por defecto</string>
     <string name="none">Ningún</string>
-    <string name="myanimelist_relogin">Por favor, inicia sesión en MAL de novo</string>
     <string name="search_settings">Procurar axustes</string>
     <string name="locale">Localización</string>
     <string name="nsfw_sources">Fontes NSFW (+18)</string>
@@ -215,7 +203,6 @@
     <string name="unlock_library">Desbloquea para acceder á biblioteca</string>
     <string name="unlock">Desbloquear</string>
     <string name="new_chapters">Novos capítulos</string>
-    <string name="no_chapters_error">Non se atoparon capítulos</string>
     <string name="no_pages_found">Non se atoparon páxinas</string>
     <string name="marked_as_read">Lido</string>
     <string name="marked_as_unread">Non lido</string>
@@ -234,9 +221,7 @@
     <string name="select_inverse">Selección inversa</string>
     <string name="pref_manage_notifications">Xestionar notificacións</string>
     <string name="secure_screen_summary">O modo discreto esconde os contidos da app ao cambiar de app e bloquea as capturas de pantalla</string>
-    <string name="downloaded_chapters">Descargar insignias</string>
     <string name="does_not_prevent_unofficial_nsfw">Isto non evita que as extensións non oficiais ou potencialmente marcadas incorrectamente mostren contido para maiores de 18 anos dentro da aplicación.</string>
-    <string name="reduces_banding_impacts_performance">Reduce o anelado pero afecta ao rendemento</string>
     <string name="locked_portrait">Forzar vertical</string>
     <string name="pref_update_only_non_completed">Actualiza só manga en curso</string>
     <string name="show_in_sources_and_extensions">Amosar na lista de fontes</string>
@@ -291,13 +276,11 @@
     <string name="latest">Máis recente</string>
     <string name="removed_from_library">Eliminado da biblioteca</string>
     <string name="incognito_mode">Modo incógnito</string>
-    <string name="help_translate">Axudar coa tradución</string>
     <string name="clear_database">Borrar a base de datos</string>
     <string name="version">Versión</string>
     <string name="pinned">Fixados</string>
     <string name="lavender">Lavanda</string>
     <string name="invalid_backup_file">O arquivo da copia de seguridade non é válido</string>
-    <string name="faq_and_guides">Preguntas frecuentes e guías</string>
     <string name="crash_logs">Rexistros de erros</string>
     <string name="no_more_results">Non hai máis resultados</string>
     <string name="no_results_found">Non se atoparon resultados</string>
@@ -308,7 +291,6 @@
     <string name="split_tall_images">Dividir as imaxes altas</string>
     <string name="exclude_">Excluír: %s</string>
     <string name="tap_to_see_details">Preme para ver os detalles do erro</string>
-    <string name="tap_to_learn_more">Preme para saber máis</string>
     <string name="warning">Advertencia</string>
     <string name="new_chapters_found">Encontráronse capítulos novos</string>
     <string name="skipped_reason_completed">Omitiuse porque a serie está rematada</string>
@@ -378,7 +360,6 @@
     <string name="can_be_used_to_restore">Pode usarse para restaurar a biblioteca actual</string>
     <string name="restore_backup">Restaurar a copia de seguridade</string>
     <string name="restore_from_backup_file">Restaurar a biblioteca dende unha copia de seguridade</string>
-    <string name="backup_location">Localización da copia de seguridade</string>
     <string name="automatic_backups">Copias de seguridade automáticas</string>
     <string name="backup_failed">Non se puido facer a copia de seguridade</string>
     <string name="backup_created">Creouse a copia de seguridade</string>
@@ -401,7 +382,6 @@
     <string name="downloading_progress">Baixando (%1$d/%2$d)</string>
     <string name="download_error">Erro na descarga</string>
     <string name="download_notifier_split_page_not_found">Non se atopou a páxina %d ao separar</string>
-    <string name="download_notifier_split_failed">Non se puido separar a imaxe baixada</string>
     <string name="could_not_download_unexpected_error">Non se puido descargar o capítulo por un erro inesperado</string>
     <string name="no_network_connection">Non hai ningunha conexión de rede dispoñible</string>
     <string name="allow_deleting_bookmarked_chapters">Permitir eliminar os capítulos marcados como favoritos</string>
@@ -411,7 +391,6 @@
     <string name="split_tall_images_summary">Mellora o rendemento do lector</string>
     <string name="statistics">Estatísticas</string>
     <string name="trackers">Seguimentos</string>
-    <string name="read_duration">Tempo de lectura</string>
     <string name="failed_to_bypass_cloudflare">Non se puido evitar Cloudflare</string>
     <string name="please_update_webview">Actualiza a aplicación de WebView para mellorar a compatibilidade</string>
     <string name="webview_is_required">Tachiyomi necesita WebView</string>
@@ -453,7 +432,6 @@
     <string name="pref_hide_threshold">Sensibilidade para ocultar o menú ao desprazarse</string>
     <string name="battery_optimization_disabled">A optimización de batería xa está desactivada</string>
     <string name="source_migration_guide">Guía de migración de fontes</string>
-    <string name="whats_new">Novidades</string>
     <string name="open_source_licenses">Licenzas de código aberto</string>
     <string name="log_in_to_">Iniciar sesión en %1$s</string>
     <string name="username">Nome de usuario</string>

@@ -76,20 +76,4 @@
         <item quantity="one">Nästa olästa kapitel</item>
         <item quantity="other">Nästa %d olästa kapitel</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="one">%d typ av serie</item>
-        <item quantity="other">%d typer av serier</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="one">%d källa</item>
-        <item quantity="other">%d källor</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="one">%d status</item>
-        <item quantity="other">%d statusar</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="one">%d språk</item>
-        <item quantity="other">%d språk</item>
-    </plurals>
 </resources>

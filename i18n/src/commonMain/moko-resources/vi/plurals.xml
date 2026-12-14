@@ -57,16 +57,4 @@
     <plurals name="next_unread_chapters">
         <item quantity="other">%d chương chưa đọc tiếp</item>
     </plurals>
-    <plurals name="_series_types">
-        <item quantity="other">%d loại loạt truyện</item>
-    </plurals>
-    <plurals name="_languages">
-        <item quantity="other">%d ngôn ngữ</item>
-    </plurals>
-    <plurals name="_statuses">
-        <item quantity="other">%d trạng thái</item>
-    </plurals>
-    <plurals name="_sources">
-        <item quantity="other">%d nguồn</item>
-    </plurals>
 </resources>

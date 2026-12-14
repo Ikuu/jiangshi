@@ -95,6 +95,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.moveCategories
+import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.disableItems
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -1534,18 +1535,20 @@ open class LibraryController(
             return
         }
         val manga = (adapter.getItem(position) as? LibraryMangaItem)?.manga?.manga ?: return
-        val activity = activity ?: return
-        val chapter = presenter.getFirstUnread(manga) ?: return
-        activity.apply {
-            if (view != null) {
-                val (intent, bundle) = ReaderActivity
-                    .newIntentWithTransitionOptions(activity, manga, chapter, view)
-                startActivity(intent, bundle)
-            } else {
-                startActivity(ReaderActivity.newIntent(activity, manga, chapter))
+        viewScope.launch {
+            val chapter = withIOContext { presenter.getFirstUnread(manga) } ?: return@launch
+            val activity = activity ?: return@launch
+            activity.apply {
+                if (view != null) {
+                    val (intent, bundle) = ReaderActivity
+                        .newIntentWithTransitionOptions(activity, manga, chapter, view)
+                    startActivity(intent, bundle)
+                } else {
+                    startActivity(ReaderActivity.newIntent(activity, manga, chapter))
+                }
             }
+            destroyActionModeIfNeeded()
         }
-        destroyActionModeIfNeeded()
     }
 
     private fun toggleSelection(position: Int) {

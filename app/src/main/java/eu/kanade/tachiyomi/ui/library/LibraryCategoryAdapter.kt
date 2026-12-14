@@ -16,9 +16,6 @@ import eu.kanade.tachiyomi.util.system.withDefContext
 import java.util.*
 import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.history.interactor.GetHistory
 import yokai.domain.ui.UiPreferences
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -193,9 +190,6 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
 
     override fun onCreateBubbleText(position: Int): String {
         val preferences: PreferencesHelper by injectLazy()
-        val getCategories: GetCategories by injectLazy()
-        val getChapter: GetChapter by injectLazy()
-        val getHistory: GetHistory by injectLazy()
         val context = recyclerView.context
         if (position == itemCount - 1) return context.getString(MR.strings.bottom)
         return when (val item: IFlexible<*>? = getItem(position)) {
@@ -211,9 +205,8 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
                     when (getSort(position)) {
                         LibrarySort.DragAndDrop -> {
                             if (item.header.category.isDynamic && item.manga.manga.id != null) {
-                                // FIXME: Don't do blocking
-                                val category = runBlocking { getCategories.awaitByMangaId(item.manga.manga.id!!) }.firstOrNull()?.name
-                                category ?: context.getString(MR.strings.default_value)
+                                controller?.presenter?.categoryName(item.manga.category)
+                                    ?: context.getString(MR.strings.default_value)
                             } else {
                                 val title = item.manga.manga.title
                                 if (preferences.removeArticles().get()) {
@@ -223,20 +216,9 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
                                 }
                             }
                         }
-                        LibrarySort.DateFetched -> {
-                            val id = item.manga.manga.id ?: return ""
-                            // FIXME: Don't do blocking
-                            val history = runBlocking { getChapter.awaitAll(id, false) }
-                            val last = history.maxOfOrNull { it.date_fetch }
-                            context.timeSpanFromNow(MR.strings.fetched_, last ?: 0)
-                        }
-                        LibrarySort.LastRead -> {
-                            val id = item.manga.manga.id ?: return ""
-                            // FIXME: Don't do blocking
-                            val history = runBlocking { getHistory.awaitAllByMangaId(id) }
-                            val last = history.maxOfOrNull { it.last_read }
-                            context.timeSpanFromNow(MR.strings.read_, last ?: 0)
-                        }
+                        // The library already has these, so the bubble doesn't read the database while scrolling
+                        LibrarySort.DateFetched -> context.timeSpanFromNow(MR.strings.fetched_, item.manga.lastFetch)
+                        LibrarySort.LastRead -> context.timeSpanFromNow(MR.strings.read_, item.manga.lastRead)
                         LibrarySort.Unread -> {
                             val unread = item.manga.unread
                             if (unread > 0) {

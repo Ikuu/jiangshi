@@ -63,7 +63,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -652,6 +651,13 @@ class LibraryPresenter(
         presenterScope.launchNonCancellableIO { updateCategories.awaitOne(update) }
     }
 
+    /** The categories each library series is in, by series ID, from the library as last loaded. */
+    @Volatile
+    private var mangaCategoryIds: Map<Long, Set<Int>> = emptyMap()
+
+    /** The name of the category with [id], or null for the default category, without reading the database. */
+    fun categoryName(id: Int): String? = allCategories.find { it.id == id && it.id != 0 }?.name
+
     /**
      * Applies library sorting to the given list of manga.
      *
@@ -867,6 +873,10 @@ class LibraryPresenter(
             forceUpdateEvent.receiveAsFlow(),
         ) { dbCategories, libraryMangaList, prefs, _ ->
             groupType = prefs.groupType
+            mangaCategoryIds = libraryMangaList
+                .filter { it.manga.id != null }
+                .groupBy({ it.manga.id!! }, { it.category })
+                .mapValues { (_, ids) -> ids.toSet() }
 
             val defaultCategory = createDefaultCategory()
 
@@ -1339,9 +1349,8 @@ class LibraryPresenter(
     }
 
     /** Returns first unread chapter of a manga */
-    fun getFirstUnread(manga: Manga): Chapter? {
-        // FIXME: Don't do blocking
-        val chapters = runBlocking { getChapter.awaitAll(manga, true) }
+    suspend fun getFirstUnread(manga: Manga): Chapter? {
+        val chapters = getChapter.awaitAll(manga, true)
         return ChapterSort(manga, chapterFilter, preferences).getNextUnreadChapter(chapters, false)
     }
 
@@ -1441,12 +1450,12 @@ class LibraryPresenter(
         }
     }
 
-    /** Returns if manga is in a category by id */
-    fun mangaIsInCategory(manga: LibraryManga, catId: Int?): Boolean {
-        // FIXME: Don't do blocking
-        val categories = runBlocking { getCategories.awaitByMangaId(manga.manga.id!!) }.map { it.id }
-        return catId in categories
-    }
+    /**
+     * Returns if manga is in a category by id, from the library as last loaded, so dragging a series around doesn't
+     * read the database. The default category isn't one a series is put in, so it never counts.
+     */
+    fun mangaIsInCategory(manga: LibraryManga, catId: Int?): Boolean =
+        catId != null && catId != 0 && catId in mangaCategoryIds[manga.manga.id].orEmpty()
 
     fun toggleCategoryVisibility(categoryId: Int) {
         // if (categories.find { it.id == categoryId }?.isDynamic == true) return

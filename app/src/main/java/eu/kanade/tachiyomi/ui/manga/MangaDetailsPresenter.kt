@@ -399,10 +399,13 @@ class MangaDetailsPresenter(
             .launchIn(presenterScope)
 
         val fetchMangaNeeded = !manga.initialized
-        val fetchChaptersNeeded = runBlocking { getChaptersNow() }.isEmpty()
 
         presenterScope.launch {
             isLoading = true
+            // Read off the main thread, so opening a long series doesn't hold up the screen
+            val fetchChaptersNeeded = getChaptersNow().isEmpty()
+            // Tracking syncs with the chapters, so it waits for them
+            refreshTracking(false)
             withUIContext {
                 controller.updateHeader()
             }
@@ -424,8 +427,6 @@ class MangaDetailsPresenter(
             fetchSuwayomiServerTrackers()
             fetchServerDownloads()
         }
-
-        refreshTracking(false)
     }
 
     /**

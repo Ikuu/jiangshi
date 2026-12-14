@@ -158,8 +158,7 @@ import java.io.IOException
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
 import yokai.domain.manga.models.cover
 import yokai.i18n.MR
 import yokai.presentation.core.Constants
@@ -738,16 +737,19 @@ class MangaDetailsController :
             presenter.isLockedFromSearch =
                 shouldLockIfNeeded && SecureActivityDelegate.shouldBeLocked()
             presenter.headerItem.isLocked = presenter.isLockedFromSearch
-            runBlocking { presenter.refreshMangaFromDb() }
-            presenter.syncData()
-            presenter.fetchChapters(refreshTracker == null)
-            if (refreshTracker != null) {
-                trackingBottomSheet?.refreshItem(refreshTracker ?: 0)
-                presenter.refreshTracking(trackIndex = refreshTracker)
-                refreshTracker = null
+            // Read off the main thread, then carry on as before with the series from the database
+            viewScope.launch {
+                withIOContext { presenter.refreshMangaFromDb() }
+                presenter.syncData()
+                presenter.fetchChapters(refreshTracker == null)
+                if (refreshTracker != null) {
+                    trackingBottomSheet?.refreshItem(refreshTracker ?: 0)
+                    presenter.refreshTracking(trackIndex = refreshTracker)
+                    refreshTracker = null
+                }
+                // fetch cover again in case the user set a new cover while reading
+                setPaletteColor()
             }
-            // fetch cover again in case the user set a new cover while reading
-            setPaletteColor()
         }
         if (isControllerVisible) {
             setStatusBarAndToolbar()
@@ -763,9 +765,10 @@ class MangaDetailsController :
         super.onAttach(view)
         if (!returningFromReader) return
         returningFromReader = false
-        runBlocking {
+        // Read off the main thread, so coming back from the reader doesn't freeze the screen while it loads
+        viewScope.launch {
+            val chapters = withIOContext { presenter.getChaptersNow() }
             val itemAnimator = binding.recycler.itemAnimator
-            val chapters = withTimeoutOrNull(1000) { presenter.getChaptersNow() } ?: return@runBlocking
             binding.recycler.itemAnimator = null
             tabletAdapter?.notifyItemChanged(0)
             adapter?.setChapters(chapters)

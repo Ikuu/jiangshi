@@ -8,6 +8,9 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 - Kavita series pages show volumes and what's been read on the server sooner, without waiting for Want to Read and Related series to load
 - Statistics loads faster with a large library, and asks the Kavita server far less often while working out entry types and time left
 - Finishing a chapter does less work in the background to check milestones, finished series and the streak reminder
+- Fast scrolling the library no longer reads the database for each series the bubble passes, so it stays smooth when sorted by last read or date fetched
+- Opening a series, coming back to it from the reader, starting a series from the library and dragging series between categories no longer wait on the database before the screen can respond. Coming back from the reader could freeze for up to a second
+- The app no longer includes a Google Play Services library, along with other libraries, code, images and translations nothing used
 
 ## [1.12.2] - 2026-12-06
 

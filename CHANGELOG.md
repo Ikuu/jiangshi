@@ -4,6 +4,8 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.12.4] - 2026-12-15
+
 ### Fixes
 - Switching chapters or quickly returning to the reader keeps the elapsed reading time with the right chapter. Late saves no longer move the last-read timestamp backwards.
 - Dynamic category updates keep the full selection if Android restarts Jiangshi. Empty selections are ignored.

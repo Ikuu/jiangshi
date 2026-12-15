@@ -25,8 +25,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check reading session migration and backup restore
-        run: python3 tools/test_reading_sessions.py
+      - name: Check SQLite migrations, restore and category updates
+        run: python3 -m unittest discover -s tools
 
       - name: Setup Android SDK
         run: |

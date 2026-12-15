@@ -35,7 +35,8 @@ class CustomMangaManager(val context: Context) {
 
     private val externalDir = UniFile.fromFile(context.getExternalFilesDir(null))
 
-    private var customMangaMap = mutableMapOf<Long, Manga>()
+    @Volatile
+    private var customMangaMap = emptyMap<Long, Manga>()
 
     private val createCustomManga: CreateCustomManga by injectLazy()
     private val deleteCustomManga: DeleteCustomManga by injectLazy()
@@ -44,13 +45,13 @@ class CustomMangaManager(val context: Context) {
 
     init {
         scope.launch {
+            fetchCustomData()
             getCustomManga.subscribeAll().collectLatest {
                 customMangaMap = it.associate { info ->
                     val id = info.mangaId
                     id to info.toManga()
-                }.toMutableMap()
+                }
             }
-            fetchCustomData()
         }
     }
 
@@ -61,57 +62,36 @@ class CustomMangaManager(val context: Context) {
     fun getManga(manga: Manga): Manga? = customMangaMap[manga.id]
 
     private suspend fun fetchCustomData() {
-        val comicInfoEdits = externalDir?.findFile(COMIC_INFO_EDITS_FILE)
-        val editJson = externalDir?.findFile(EDIT_JSON_FILE)
-
-        // TODO: Remove after awhile
-        if (comicInfoEdits != null && comicInfoEdits.exists() && comicInfoEdits.isFile) {
-            fetchFromComicInfo(comicInfoEdits)
-            return
-        }
-
-        // TODO: Remove after awhile
-        if (editJson != null && editJson.exists() && editJson.isFile) {
-            fetchFromLegacyJson(editJson)
-            return
-        }
-    }
-
-    private suspend fun fetchFromComicInfo(comicInfoFile: UniFile) {
-        val comicInfoEdits =
-            try {
-                AndroidXmlReader(comicInfoFile.openInputStream(), StandardCharsets.UTF_8.name()).use {
+        importLegacy(COMIC_INFO_EDITS_FILE) { file ->
+            val list = file.openInputStream().use { stream ->
+                AndroidXmlReader(stream, StandardCharsets.UTF_8.name()).use {
                     xml.decodeFromReader<ComicList>(it)
                 }
-            } catch (e: NullPointerException) {
-                // Couldn't load it somehow
-                null
-            } ?: return
-
-        if (comicInfoEdits.comics == null) return
-
-        comicInfoEdits.comics.mapNotNull { obj ->
-            val id = obj.id ?: return@mapNotNull null
-            customMangaMap[id] = mangaFromComicInfoObject(id, obj.value)
+            }
+            list.comics.orEmpty().map { entry ->
+                mangaFromComicInfoObject(requireNotNull(entry.id), entry.value).getMangaInfo()
+            }
         }
-
-        saveCustomInfo { comicInfoFile.delete() }
+        importLegacy(EDIT_JSON_FILE) { file ->
+            val list = file.openInputStream().use { Json.decodeFromStream<MangaList>(it) }
+            list.mangas.orEmpty().map { it.toManga().getMangaInfo() }
+        }
     }
 
-    private suspend fun fetchFromLegacyJson(jsonFile: UniFile) {
-        val json = try {
-            Json.decodeFromStream<MangaList>(jsonFile.openInputStream())
+    private suspend fun importLegacy(name: String, decode: (UniFile) -> List<CustomMangaInfo>) {
+        try {
+            val file = externalDir?.findFile(name)?.takeIf { it.isFile } ?: return
+            val edits = decode(file)
+            if (edits.isEmpty()) return
+            if (createCustomManga.importLegacy(edits) != CreateCustomManga.Result.Success) return
+            // Keep the source for recovery if newer local edits took precedence.
+            val saved = getCustomManga.getAll().associateBy { it.mangaId }
+            if (edits.all { saved[it.mangaId] == it }) file.delete()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            null
-        } ?: return
-
-        val mangasJson = json.mangas ?: return
-        mangasJson.mapNotNull { mangaObject ->
-            val id = mangaObject.id ?: return@mapNotNull null
-            customMangaMap[id] = mangaObject.toManga()
+            co.touchlab.kermit.Logger.e(e) { "Could not import $name" }
         }
-
-        saveCustomInfo { jsonFile.delete() }
     }
 
     private val CustomMangaInfo.shouldDelete
@@ -150,14 +130,6 @@ class CustomMangaManager(val context: Context) {
     private suspend fun addCustomInfo(manga: CustomMangaInfo, onComplete: () -> Unit = {}) {
         createCustomManga.await(manga)
         onComplete()
-    }
-
-    private suspend fun saveCustomInfo(onComplete: () -> Unit = {}) {
-        val edits = customMangaMap.values.map { it.getMangaInfo() }
-        if (edits.isNotEmpty()) {
-            createCustomManga.bulk(edits)
-            onComplete()
-        }
     }
 
     @Serializable
@@ -272,5 +244,9 @@ class CustomMangaManager(val context: Context) {
     }
 
     private fun mangaFromComicInfoObject(id: Long, comicInfo: ComicInfo) =
-        MangaImpl(id = id).apply { this.copyFromComicInfo(comicInfo) }
+        MangaImpl(id = id).apply {
+            title = ""
+            status = -1
+            copyFromComicInfo(comicInfo)
+        }
 }

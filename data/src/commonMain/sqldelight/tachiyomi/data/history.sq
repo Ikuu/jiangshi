@@ -35,12 +35,23 @@ JOIN chapters
 ON history.history_chapter_id = chapters._id
 WHERE chapters.manga_id = :mangaId AND history.history_chapter_id = chapters._id;
 
-getByChapterUrl:
-SELECT history.*
-FROM history
-JOIN chapters
-ON history.history_chapter_id = chapters._id
-WHERE chapters.url = :chapterUrl AND history.history_chapter_id = chapters._id;
+backupByManga:
+SELECT chapters.url, history.history_last_read, history.history_time_read
+FROM history JOIN chapters ON history.history_chapter_id = chapters._id
+WHERE chapters.manga_id = :mangaId;
+
+mergeSnapshot:
+INSERT INTO history(history_chapter_id, history_last_read, history_time_read)
+VALUES(:chapterId, :lastRead, :duration)
+ON CONFLICT(history_chapter_id) DO UPDATE SET
+    history_last_read = max(ifnull(history_last_read, 0), excluded.history_last_read),
+    history_time_read = max(ifnull(history_time_read, 0), excluded.history_time_read);
+
+clearChapter:
+DELETE FROM history WHERE history_chapter_id = :chapterId;
+
+clearSeries:
+DELETE FROM history WHERE history_chapter_id IN (SELECT _id FROM chapters WHERE manga_id = :mangaId);
 
 getRecentsUngrouped:
 SELECT
@@ -74,25 +85,19 @@ ON M._id = C.manga_id
 JOIN history AS H
 ON C._id = H.history_chapter_id
 JOIN (
-    SELECT
-        C2.manga_id AS manga_id,
-        C2._id AS history_chapter_id,
-        MAX(H2.history_last_read) AS history_last_read
-    FROM chapters AS C2 JOIN history AS H2
-    ON C2._id = H2.history_chapter_id
-    GROUP BY C2.manga_id
+    SELECT C2.manga_id, C2._id AS history_chapter_id,
+        row_number() OVER (
+            PARTITION BY C2.manga_id ORDER BY H2.history_last_read DESC, C2._id DESC
+        ) AS position_in_series
+    FROM chapters AS C2 JOIN history AS H2 ON C2._id = H2.history_chapter_id
+    LEFT JOIN excluded_scanlators AS S2 ON C2.manga_id = S2.manga_id AND C2.scanlator = S2.name
+    WHERE H2.history_last_read > 0 AND (:apply_filter = 0 OR S2.name IS NULL)
 ) AS max_last_read
 ON C.manga_id = max_last_read.manga_id
 AND max_last_read.history_chapter_id = H.history_chapter_id
-AND max_last_read.history_last_read > 0
-LEFT JOIN excluded_scanlators AS S
-ON C.manga_id = S.manga_id
-AND C.scanlator = S.name
+AND max_last_read.position_in_series = 1
 WHERE lower(M.title) LIKE '%' || :search || '%'
-AND (
-    :apply_filter = 0 OR S.name IS NULL
-)
-ORDER BY max_last_read.history_last_read DESC
+ORDER BY H.history_last_read DESC, H.history_id DESC
 LIMIT :limit OFFSET :offset;
 
 getRecentsAll:
@@ -124,24 +129,18 @@ ON M._id = C.manga_id
 JOIN history
 ON C._id = history.history_chapter_id
 JOIN (
-    SELECT
-        C2.manga_id AS manga_id,
-        C2._id AS history_chapter_id,
-        MAX(H2.history_last_read) AS history_last_read
-    FROM chapters AS C2 JOIN history AS H2
-    ON C2._id = H2.history_chapter_id
-    GROUP BY C2.manga_id
+    SELECT C2.manga_id, C2._id AS history_chapter_id,
+        row_number() OVER (
+            PARTITION BY C2.manga_id ORDER BY H2.history_last_read DESC, C2._id DESC
+        ) AS position_in_series
+    FROM chapters AS C2 JOIN history AS H2 ON C2._id = H2.history_chapter_id
+    LEFT JOIN excluded_scanlators AS S2 ON C2.manga_id = S2.manga_id AND C2.scanlator = S2.name
+    WHERE H2.history_last_read > 0 AND (:apply_filter = 0 OR S2.name IS NULL)
 ) AS max_last_read  -- Most recent chapters
 ON C.manga_id = max_last_read.manga_id
 AND max_last_read.history_chapter_id = history.history_chapter_id
-AND max_last_read.history_last_read > 0
-LEFT JOIN excluded_scanlators AS S
-ON C.manga_id = S.manga_id
-AND C.scanlator = S.name
+AND max_last_read.position_in_series = 1
 WHERE lower(title) LIKE '%' || :search || '%'
-AND (
-    :apply_filter = 0 OR S.name IS NULL
-)
 
 UNION  -- Newly fetched chapter
 
@@ -159,23 +158,19 @@ JOIN (
     SELECT
         C2.manga_id,
         C2._id,
-        max(date_upload)
-    FROM chapters AS C2 JOIN mangas AS M2
-    ON M2._id = C2.manga_id
-    WHERE C2.read = 0
-    GROUP BY C2.manga_id
+        row_number() OVER (
+            PARTITION BY C2.manga_id ORDER BY C2.date_upload DESC, C2._id DESC
+        ) AS position_in_series
+    FROM chapters AS C2
+    LEFT JOIN excluded_scanlators AS S2 ON C2.manga_id = S2.manga_id AND C2.scanlator = S2.name
+    WHERE C2.read = 0 AND (:apply_filter = 0 OR S2.name IS NULL)
 ) AS newest_chapter
 ON C.manga_id = newest_chapter.manga_id
-LEFT JOIN excluded_scanlators AS S
-ON C.manga_id = S.manga_id
-AND C.scanlator = S.name
+AND newest_chapter.position_in_series = 1
 WHERE favorite = 1
 AND C._id = newest_chapter._id
 AND C.date_fetch > M.date_added
 AND lower(title) LIKE '%' || :search || '%'
-AND (
-    :apply_filter = 0 OR S.name IS NULL
-)
 
 UNION  -- Newly added manga
 

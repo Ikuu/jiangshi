@@ -43,7 +43,6 @@ import uy.kohesive.injekt.injectLazy
 import yokai.data.DatabaseHandler
 import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.history.interactor.GetHistory
 import yokai.domain.history.interactor.UpsertHistory
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.recents.RecentsPreferences
@@ -66,7 +65,6 @@ class RecentsPresenter(
     private val updateChapter: UpdateChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
     private val trackManager: TrackManager by injectLazy()
-    private val getHistory: GetHistory by injectLazy()
     private val upsertHistory: UpsertHistory by injectLazy()
 
     private var recentsJob: Job? = null
@@ -643,14 +641,12 @@ class RecentsPresenter(
 
     // History
     /**
-     * Reset last read of chapter to 0L
+     * Remove the history record, including its accumulated duration.
      * @param history history belonging to chapter
      */
     fun removeFromHistory(history: History) {
         presenterScope.launchNonCancellableIO {
-            history.last_read = 0L
-            history.time_read = 0L
-            upsertHistory.await(history)
+            upsertHistory.clearChapter(history.chapter_id)
             getRecents()
         }
     }
@@ -661,13 +657,7 @@ class RecentsPresenter(
      */
     fun removeAllFromHistory(mangaId: Long) {
         presenterScope.launchNonCancellableIO {
-            val histories = getHistory.awaitAllByMangaId(mangaId).map {
-                it.apply {
-                    last_read = 0L
-                    time_read = 0L
-                }
-            }
-            upsertHistory.awaitBulk(histories)
+            upsertHistory.clearSeries(mangaId)
             getRecents()
         }
     }

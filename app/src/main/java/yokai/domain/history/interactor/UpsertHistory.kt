@@ -12,6 +12,9 @@ class UpsertHistory(
     suspend fun await(history: History) =
         historyRepository.upsert(history.chapter_id, history.last_read, history.time_read)
 
-    suspend fun awaitBulk(histories: List<History>) =
-        historyRepository.bulkUpsert(histories)
+    suspend fun mergeSnapshots(histories: List<History>) = historyRepository.mergeSnapshots(histories)
+
+    suspend fun clearChapter(chapterId: Long) = historyRepository.clearChapter(chapterId)
+
+    suspend fun clearSeries(mangaId: Long) = historyRepository.clearSeries(mangaId)
 }

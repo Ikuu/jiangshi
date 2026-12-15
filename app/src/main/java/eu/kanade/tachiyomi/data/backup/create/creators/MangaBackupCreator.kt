@@ -11,8 +11,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.data.DatabaseHandler
 import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.history.interactor.GetHistory
 import yokai.domain.manga.interactor.GetExcludedScanlators
 import yokai.domain.track.interactor.GetTrack
 
@@ -20,8 +18,6 @@ class MangaBackupCreator(
     private val customMangaManager: CustomMangaManager = Injekt.get(),
     private val handler: DatabaseHandler = Injekt.get(),
     private val getCategories: GetCategories = Injekt.get(),
-    private val getChapter: GetChapter = Injekt.get(),
-    private val getHistory: GetHistory = Injekt.get(),
     private val getTrack: GetTrack = Injekt.get(),
     private val getExcludedScanlators: GetExcludedScanlators = Injekt.get(),
 ) {
@@ -80,18 +76,12 @@ class MangaBackupCreator(
             }
         }
 
-        // Check if user wants history information in backup
         if (options.history) {
-            val historyForManga = manga.id?.let {
-                getHistory.awaitAllByMangaId(it)
-            }.orEmpty()
-            if (historyForManga.isNotEmpty()) {
-                val history = historyForManga.mapNotNull { history ->
-                    val url = getChapter.awaitById(history.chapter_id)?.url
-                    url?.let { BackupHistory(url, history.last_read, history.time_read) }
-                }
-                if (history.isNotEmpty()) {
-                    mangaObject.history = history
+            manga.id?.let { id ->
+                mangaObject.history = handler.awaitList {
+                    historyQueries.backupByManga(id) { url, lastRead, duration ->
+                        BackupHistory(url, lastRead ?: 0L, duration ?: 0L)
+                    }
                 }
             }
         }

@@ -2,9 +2,12 @@ package eu.kanade.tachiyomi.ui.manga
 
 import android.app.Dialog
 import android.content.Context
+import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
+import android.os.Parcelable
+import android.util.SparseArray
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
@@ -34,13 +37,12 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isInNightMode
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText
-import kotlinx.coroutines.runBlocking
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.models.cover
 import yokai.i18n.MR
 import yokai.util.coil.asTarget
@@ -50,7 +52,7 @@ import android.R as AR
 
 class EditMangaDialog : DialogController {
 
-    private val manga: Manga
+    private lateinit var manga: Manga
 
     private var customCoverUri: Uri? = null
 
@@ -73,8 +75,11 @@ class EditMangaDialog : DialogController {
     }
 
     @Suppress("unused")
-    constructor(bundle: Bundle) : super(bundle) {
-        manga = runBlocking { Injekt.get<GetManga>().awaitById(bundle.getLong(KEY_MANGA))!! }
+    constructor(bundle: Bundle) : super(bundle)
+
+    override fun onDestroyView(view: View) {
+        onCreateViewScope?.cancel()
+        super.onDestroyView(view)
     }
 
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
@@ -83,8 +88,33 @@ class EditMangaDialog : DialogController {
             setView(binding.root)
             setNegativeButton(AR.string.cancel, null)
             setPositiveButton(MR.strings.save) { _, _ -> onPositiveButtonClick() }
+        }.create()
+        if (::manga.isInitialized) {
+            onViewCreated()
+        } else {
+            binding.root.isVisible = false
+            dialog.setOnShowListener {
+                dialog.setOnShowListener(null)
+                val save = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                save.isEnabled = false
+                onCreateViewScope?.launch {
+                    val target = targetController as? MangaDetailsController
+                    val current = target?.presenter?.awaitInitialDetails()
+                    if (current == null || current.id != args.getLong(KEY_MANGA)) {
+                        activity?.toast(MR.strings.series_no_longer_available)
+                        dismissDialog()
+                        return@launch
+                    }
+                    manga = current
+                    val state = SparseArray<Parcelable>()
+                    if (savedViewState != null) binding.root.saveHierarchyState(state)
+                    onViewCreated()
+                    if (savedViewState != null) binding.root.restoreHierarchyState(state)
+                    binding.root.isVisible = true
+                    save.isEnabled = true
+                }
+            }
         }
-        onViewCreated()
         val updateScrollIndicators = {
             binding.scrollIndicatorDown.isVisible = binding.scrollView.canScrollVertically(1)
         }
@@ -94,10 +124,11 @@ class EditMangaDialog : DialogController {
         binding.scrollView.post {
             updateScrollIndicators()
         }
-        return dialog.create()
+        return dialog
     }
 
-    fun onViewCreated() {
+    private fun onViewCreated() {
+        languages.clear()
         val context = binding.root.context
 
         binding.mangaCover.loadManga(manga)

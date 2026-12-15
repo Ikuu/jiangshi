@@ -1125,6 +1125,7 @@
     <string name="queued_on_server">Queued on server</string>
     <string name="downloading_on_server_progress">Downloading on server, %1$d%%</string>
     <string name="server_download_failed">Server download failed</string>
+    <string name="category_save_failed">Could not save categories. Try again.</string>
     <string name="series_no_longer_available">This series is no longer available</string>
     <string name="server_ambiguous_chapters">Nothing removed. Multiple server chapters share a selected number.</string>
     <string name="server_already_has_chapters">The server already has these chapters</string>

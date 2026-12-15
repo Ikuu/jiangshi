@@ -346,6 +346,15 @@ class MangaDetailsPresenter(
     override val progressJobs: MutableMap<Download, Job> = mutableMapOf()
     override val queueListenerScope get() = presenterScope
 
+    private val initialDetails = kotlinx.coroutines.CompletableDeferred<Boolean>()
+
+    suspend fun awaitInitialDetails(): Manga? = if (initialDetails.await()) manga else null
+
+    override fun onDestroy() {
+        initialDetails.complete(false)
+        super.onDestroy()
+    }
+
     /** Complete the initial snapshot before any subscriber can request sorted chapters. */
     suspend fun prepareDetails(): Boolean {
         val controller = view ?: return false
@@ -357,11 +366,15 @@ class MangaDetailsPresenter(
                 exclusions = { getExcludedScanlators.await(mangaId) },
                 tracks = { getTrack.awaitAllByMangaId(mangaId) },
             )
-        } ?: return false
+        } ?: run {
+            initialDetails.complete(false)
+            return false
+        }
         manga = initial.series
         excludedScanlators = initial.exclusions
         tracks = initial.tracks
         syncData()
+        initialDetails.complete(true)
         return true
     }
 

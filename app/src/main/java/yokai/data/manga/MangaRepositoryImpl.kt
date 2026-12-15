@@ -127,6 +127,17 @@ class MangaRepositoryImpl(private val handler: DatabaseHandler) : MangaRepositor
             }
         }
 
+    override suspend fun editCategories(mangaIds: List<Long>, add: Set<Long>, remove: Set<Long>, addedAt: Long?) {
+        handler.await(inTransaction = true) {
+            if (addedAt != null) mangasQueries.addFavorite(addedAt, mangaIds.single())
+            // Leave mixed selections untouched. No per-series membership reads are needed.
+            mangaIds.chunked(500).forEach { ids ->
+                remove.forEach { mangas_categoriesQueries.removeMembership(ids, it) }
+                add.forEach { mangas_categoriesQueries.addMembership(it, ids) }
+            }
+        }
+    }
+
     override suspend fun setMultipleMangaCategories(mangaIds: List<Long>, mangaCategories: List<MangaCategory>) =
         handler.await(inTransaction = true) {
             mangas_categoriesQueries.deleteBulk(mangaIds)

@@ -20,7 +20,7 @@ Screenshots or a screen recording help a lot for reader issues.
 3. Build and test before opening the pull request:
 
    ```sh
-   python3 tools/test_reading_sessions.py
+   python3 -m unittest discover -s tools
    ./gradlew assembleStandardRelease
    ./gradlew testReleaseUnitTest testStandardReleaseUnitTest
    ```

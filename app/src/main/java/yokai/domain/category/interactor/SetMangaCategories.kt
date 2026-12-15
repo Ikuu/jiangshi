@@ -9,6 +9,9 @@ class SetMangaCategories(
     suspend fun await(mangaId: Long?, categories: List<Long>) {
         mangaRepository.setCategories(mangaId ?: return, categories)
     }
+    suspend fun editCategories(mangaIds: List<Long>, add: Set<Long>, remove: Set<Long>, addedAt: Long?) =
+        mangaRepository.editCategories(mangaIds, add, remove, addedAt)
+
     suspend fun awaitAll(mangaIds: List<Long>, mangaCategories: List<MangaCategory>) =
         mangaRepository.setMultipleMangaCategories(mangaIds, mangaCategories)
 }

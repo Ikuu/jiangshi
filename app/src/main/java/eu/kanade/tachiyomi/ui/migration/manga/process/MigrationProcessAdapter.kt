@@ -213,7 +213,7 @@ class MigrationProcessAdapter(
                     }
                 }
                 updateChapter.awaitAll(chapterUpdates)
-                upsertHistory.awaitBulk(historyList)
+                upsertHistory.mergeSnapshots(historyList)
             }
             // Update categories
             if (MigrationFlags.hasCategories(flags)) {

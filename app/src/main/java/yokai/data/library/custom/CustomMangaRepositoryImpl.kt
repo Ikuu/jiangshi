@@ -33,11 +33,11 @@ class CustomMangaRepositoryImpl(private val handler: DatabaseHandler) : CustomMa
         }
     }
 
-    override suspend fun insertBulkCustomManga(mangaList: List<CustomMangaInfo>) {
+    override suspend fun importLegacyEdits(mangaList: List<CustomMangaInfo>) {
         try {
             handler.await(true) {
                 for (customMangaInfo in mangaList) {
-                    custom_manga_infoQueries.insert(
+                    custom_manga_infoQueries.importLegacy(
                         customMangaInfo.mangaId,
                         customMangaInfo.title,
                         customMangaInfo.author,

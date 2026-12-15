@@ -21,5 +21,6 @@ interface MangaRepository {
     suspend fun updateAll(updates: List<MangaUpdate>): Boolean
     suspend fun insert(manga: Manga): Long?
     suspend fun setCategories(mangaId: Long, categoryIds: List<Long>)
+    suspend fun editCategories(mangaIds: List<Long>, add: Set<Long>, remove: Set<Long>, addedAt: Long?)
     suspend fun setMultipleMangaCategories(mangaIds: List<Long>, mangaCategories: List<MangaCategory>)
 }

@@ -16,9 +16,9 @@ class CreateCustomManga(
         }
     }
 
-    suspend fun bulk(mangaList: List<CustomMangaInfo>): Result {
+    suspend fun importLegacy(mangaList: List<CustomMangaInfo>): Result {
         try {
-            customMangaRepository.insertBulkCustomManga(mangaList)
+            customMangaRepository.importLegacyEdits(mangaList)
             return Result.Success
         } catch (exc: SaveCustomMangaException) {
             return Result.Error

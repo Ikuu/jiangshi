@@ -5,17 +5,17 @@ import android.net.Uri
 import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
+import eu.kanade.tachiyomi.data.backup.create.creators.CategoriesBackupCreator
+import eu.kanade.tachiyomi.data.backup.create.creators.MangaBackupCreator
+import eu.kanade.tachiyomi.data.backup.create.creators.PreferenceBackupCreator
+import eu.kanade.tachiyomi.data.backup.create.creators.SourcesBackupCreator
+import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupReadingSession
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
-import eu.kanade.tachiyomi.data.backup.create.creators.CategoriesBackupCreator
-import eu.kanade.tachiyomi.data.backup.create.creators.MangaBackupCreator
-import eu.kanade.tachiyomi.data.backup.create.creators.PreferenceBackupCreator
-import eu.kanade.tachiyomi.data.backup.create.creators.SourcesBackupCreator
-import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import java.io.FileOutputStream
 import java.time.Instant
@@ -51,26 +51,19 @@ class BackupCreator(
      * @param isAutoBackup backup called from scheduled backup job
      */
     suspend fun createBackup(uri: Uri, options: BackupOptions, isAutoBackup: Boolean): String {
-        var file: UniFile? = null
+        val directory = if (isAutoBackup) {
+            checkNotNull(UniFile.fromUri(context, uri)) { "Unable to retrieve backup directory" }
+        } else null
+        val filename = Backup.getBackupFilename()
+        val file = if (directory != null) {
+            check(directory.findFile(filename) == null) { "Backup already exists" }
+            directory.createFile("$filename.${java.util.UUID.randomUUID()}.tmp")
+        } else {
+            UniFile.fromUri(context, uri)
+        } ?: error("Unable to retrieve backup destination")
+
+        var published = false
         try {
-            file = if (isAutoBackup) {
-                // Get dir of file and create
-                val dir = UniFile.fromUri(context, uri)
-
-                // Delete older backups
-                val numberOfBackups = backupPreferences.numberOfBackups().get()
-                dir?.listFiles { _, filename -> Backup.filenameRegex.matches(filename) }
-                    .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(numberOfBackups - 1)
-                    .forEach { it.delete() }
-
-                // Create new file to place backup
-                dir?.createFile(Backup.getBackupFilename())
-            } else {
-                UniFile.fromUri(context, uri)
-            } ?: throw IllegalStateException("Unable to retrieve backup destination")
-
             if (!file.isFile) {
                 throw IllegalStateException("Invalid backup destination")
             }
@@ -95,19 +88,32 @@ class BackupCreator(
                 // Force overwrite old file
                 (it as? FileOutputStream)?.channel?.truncate(0)
             }.sink().gzip().buffer().use { it.write(byteArray) }
-            val fileUri = file.uri
+            val validator = BackupFileValidator()
+            validator.validate(context, file.uri)
+            if (directory == null) return file.uri.toString()
 
-            // Make sure it's a valid backup file
-            BackupFileValidator().validate(context, fileUri)
-
-            if (isAutoBackup) {
-                backupPreferences.lastAutoBackupTimestamp().set(Instant.now().toEpochMilli())
-            }
-
-            return fileUri.toString()
+            val completed = publishBackup(
+                rename = { file.renameTo(filename) },
+                validate = {
+                    val result = checkNotNull(directory.findFile(filename)) { "Published backup missing" }
+                    validator.validate(context, result.uri)
+                    result.uri
+                },
+                prune = {
+                    published = true
+                    backupPreferences.lastAutoBackupTimestamp().set(Instant.now().toEpochMilli())
+                    val previous = directory.listFiles { _, name ->
+                        name != filename && Backup.filenameRegex.matches(name)
+                    }.orEmpty().filter { it.isFile }
+                    previous.sortedByDescending { it.name }
+                        .drop((backupPreferences.numberOfBackups().get() - 1).coerceAtLeast(0))
+                        .forEach { it.delete() }
+                },
+            )
+            return completed.toString()
         } catch (e: Exception) {
             Logger.e(e) { "Backup failed: ${e.message}" }
-            file?.delete()
+            if (!published && directory != null) file.delete()
             throw e
         }
     }
@@ -145,4 +151,11 @@ class BackupCreator(
 
         return preferenceBackupCreator.createSource(includePrivatePreferences = options.includePrivate)
     }
+}
+
+internal inline fun <T> publishBackup(rename: () -> Boolean, validate: () -> T, prune: () -> Unit): T {
+    check(rename()) { "Unable to publish backup" }
+    val result = validate()
+    prune()
+    return result
 }

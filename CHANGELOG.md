@@ -5,11 +5,19 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 ## [Unreleased]
 
 ### Fixes
+- Automatic backups keep the previous copy until the new file has been saved and checked.
+- Restoring backups keeps reading history with the correct series, avoids duplicating hidden chapters and preserves completed chapters, bookmarks and the furthest unfinished page.
+- Importing the same history again no longer adds its reading time twice. Clearing history also clears its stored duration. Reading statistics remain separate.
+- Grouped history and Recents show the latest visible chapter when a newer chapter belongs to an excluded group.
+- Downloads report an error if the final rename fails. The app keeps the chapter pages if it cannot publish the CBZ.
+- Legacy comic metadata imports preserve existing edits. Restoring the series editor handles a missing series.
 - Opening a series from a shortcut or restoring its screen waits for the series and filters to load before sorting chapters. A deleted series now shows a message.
 - Removing Suwayomi downloads stops if multiple editions share a selected chapter number. Missing chapters keep their pending read and bookmark changes for the next sync.
 - Restoring overlapping backups keeps the most progress recorded for each reading session without counting the same time twice.
 
 ### Changes
+- Bulk category edits save in batches without blocking the screen. Mixed selections stay unchanged.
+- Backing up history uses a single query per series.
 - Series pages look up queued downloads once per refresh and load tracking details off the main thread.
 
 ## [1.12.3] - 2026-12-14

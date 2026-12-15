@@ -19,3 +19,13 @@ WHERE manga_id IN :mangaIds;
 insert:
 INSERT INTO mangas_categories(manga_id, category_id)
 VALUES (:mangaId, :categoryId);
+
+removeMembership:
+DELETE FROM mangas_categories WHERE manga_id IN :mangaIds AND category_id = :categoryId;
+
+addMembership:
+INSERT INTO mangas_categories(manga_id, category_id)
+SELECT _id, :categoryId FROM mangas
+WHERE _id IN :mangaIds AND _id NOT IN (
+    SELECT manga_id FROM mangas_categories WHERE category_id = :categoryId
+);

@@ -387,12 +387,7 @@ class Downloader(
                     notifier.onProgressChange(download)
                 }
 
-            // Do after download completes
-
-            if (!isDownloadSuccessful(download, tmpDir)) {
-                download.status = Download.State.ERROR
-                return
-            }
+            check(download.downloadedImages == pageList.size) { "Incomplete download" }
 
             createComicInfoFile(
                 tmpDir,
@@ -401,11 +396,13 @@ class Downloader(
                 download.source,
             )
 
-            // Only rename the directory if it's downloaded
+            // Validate the same listing that will be written to the archive.
+            val files = checkNotNull(tmpDir.listFiles()) { "Could not list downloaded pages" }
+            check(hasAllPages(files.map { it.name.orEmpty() }, pageList.size)) { "Incomplete chapter folder" }
             if (preferences.saveChaptersAsCBZ().get()) {
-                archiveChapter(mangaDir, chapterDirname, tmpDir)
+                archiveChapter(mangaDir, chapterDirname, tmpDir, files.toList())
             } else {
-                tmpDir.renameTo(chapterDirname)
+                check(tmpDir.renameTo(chapterDirname)) { "Could not rename downloaded chapter" }
             }
             cache.addChapter(chapterDirname, mangaDir, download.manga)
 
@@ -419,31 +416,6 @@ class Downloader(
             download.status = Download.State.ERROR
             notifier.onError(error.message, chapName, download.manga.title)
         }
-    }
-
-    private fun isDownloadSuccessful(
-        download: Download,
-        tmpDir: UniFile,
-    ): Boolean {
-        // Page list hasn't been initialized
-        val downloadPageCount = download.pages?.size ?: return false
-
-        // Ensure that all pages has been downloaded
-        if (download.downloadedImages != downloadPageCount) return false
-
-        // Ensure that the chapter folder has all the pages
-        val downloadedImagesCount = tmpDir.listFiles().orEmpty().count {
-            val fileName = it.name.orEmpty()
-            when {
-                fileName in listOf(COMIC_INFO_FILE, NOMEDIA_FILE) -> false
-                fileName.endsWith(".tmp") -> false
-                // Only count the first split page and not the others
-                fileName.contains("__") && !fileName.endsWith("__001.jpg") -> false
-                else -> true
-            }
-        }
-
-        return downloadedImagesCount == downloadPageCount
     }
 
     /**
@@ -526,7 +498,7 @@ class Downloader(
             try {
                 response.body.source().saveTo(file!!.openOutputStream())
                 val extension = getImageExtension(response, file)
-                file.renameTo("$filename.$extension")
+                check(file.renameTo("$filename.$extension")) { "Could not rename downloaded page" }
             } catch (e: Exception) {
                 response.close()
                 file?.delete()
@@ -561,7 +533,7 @@ class Downloader(
             }
         }
         val extension = ImageUtil.findImageType(cacheFile.inputStream()) ?: return tmpFile
-        tmpFile.renameTo("$filename.${extension.extension}")
+        check(tmpFile.renameTo("$filename.${extension.extension}")) { "Could not rename cached page" }
         cacheFile.delete()
         return tmpFile
     }
@@ -603,16 +575,18 @@ class Downloader(
         mangaDir: UniFile,
         dirname: String,
         tmpDir: UniFile,
+        files: List<UniFile>,
     ) {
         val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
-        if (zip?.isFile != true) throw Exception("Failed to create CBZ file for downloaded chapter")
-        ZipWriter(context, zip!!).use { writer ->
-            tmpDir.listFiles()?.forEach { file ->
-                writer.write(file)
-            }
+        check(zip != null && zip.isFile) { "Failed to create CBZ file for downloaded chapter" }
+        ZipWriter(context, zip).use { writer ->
+            files.forEach { file -> writer.write(file) }
         }
-        zip.renameTo("$dirname.cbz")
-        tmpDir.delete()
+        publishArchive(
+            rename = { zip.renameTo("$dirname.cbz") },
+            exists = { mangaDir.findFile("$dirname.cbz")?.isFile == true },
+            deletePages = { tmpDir.delete() },
+        )
     }
 
     /**
@@ -745,4 +719,16 @@ class Downloader(
         // Arbitrary minimum required space to start a download: 200 MB
         const val MIN_DISK_SPACE = 200 * 1024 * 1024
     }
+}
+
+internal fun hasAllPages(names: List<String>, expected: Int): Boolean =
+    expected > 0 && names.count { name ->
+        name.isNotEmpty() && name != COMIC_INFO_FILE && name != NOMEDIA_FILE &&
+            !name.endsWith(".tmp") && ("__" !in name || name.endsWith("__001.jpg"))
+    } == expected
+
+internal inline fun publishArchive(rename: () -> Boolean, exists: () -> Boolean, deletePages: () -> Unit) {
+    check(rename()) { "Could not rename downloaded archive" }
+    check(exists()) { "Downloaded archive missing" }
+    deletePages()
 }

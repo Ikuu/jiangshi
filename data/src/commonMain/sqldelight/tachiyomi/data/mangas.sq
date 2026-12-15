@@ -102,3 +102,6 @@ getSourceIdsOfNotInLibrary:
 SELECT source, count(*) AS count
 FROM mangas WHERE favorite = 0
 GROUP BY source;
+
+addFavorite:
+UPDATE mangas SET favorite = 1, date_added = :addedAt WHERE _id = :mangaId AND favorite = 0;

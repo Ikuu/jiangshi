@@ -13,10 +13,18 @@ class HistoryRepositoryImpl(private val handler: DatabaseHandler) : HistoryRepos
             historyQueries.selectLastInsertedRowId()
         }
 
-    override suspend fun bulkUpsert(histories: List<History>) =
+    override suspend fun clearChapter(chapterId: Long) {
+        handler.await { historyQueries.clearChapter(chapterId) }
+    }
+
+    override suspend fun clearSeries(mangaId: Long) {
+        handler.await { historyQueries.clearSeries(mangaId) }
+    }
+
+    override suspend fun mergeSnapshots(histories: List<History>) =
         handler.await(true) {
             histories.forEach { history ->
-                historyQueries.upsert(
+                historyQueries.mergeSnapshot(
                     history.chapter_id,
                     history.last_read,
                     history.time_read,
@@ -44,7 +52,7 @@ class HistoryRepositoryImpl(private val handler: DatabaseHandler) : HistoryRepos
         limit: Long,
         offset: Long,
     ): List<MangaChapterHistory> =
-        handler.awaitList { historyQueries.getRecentsBySeries(search, filterScanlators.toInt().toLong(), limit, offset, MangaChapterHistory::mapper) }
+        handler.awaitList { historyQueries.getRecentsBySeries(filterScanlators.toInt().toLong(), search, limit, offset, MangaChapterHistory::mapper) }
 
     override suspend fun getRecentsAll(
         includeRead: Boolean,
@@ -53,5 +61,5 @@ class HistoryRepositoryImpl(private val handler: DatabaseHandler) : HistoryRepos
         limit: Long,
         offset: Long
     ): List<MangaChapterHistory> =
-        handler.awaitList { historyQueries.getRecentsAll(includeRead.toInt().toLong(), search, filterScanlators.toInt().toLong(), limit, offset, MangaChapterHistory::mapper) }
+        handler.awaitList { historyQueries.getRecentsAll(includeRead.toInt().toLong(), filterScanlators.toInt().toLong(), search, limit, offset, MangaChapterHistory::mapper) }
 }

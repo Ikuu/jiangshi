@@ -20,6 +20,7 @@ Screenshots or a screen recording help a lot for reader issues.
 3. Build and test before opening the pull request:
 
    ```sh
+   python3 tools/test_reading_sessions.py
    ./gradlew assembleStandardRelease
    ./gradlew testReleaseUnitTest testStandardReleaseUnitTest
    ```
@@ -28,6 +29,14 @@ Screenshots or a screen recording help a lot for reader issues.
 4. Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) style used in the history, for example `fix: Stop reader going back a page when rotating`. Release notes are written from these, so describe the change from a user's point of view where you can.
 
 Don't commit signing keys, keystore passwords or `google-services.json`.
+
+## Reviewing Yōkai changes
+
+The upstream repository is [null2264/yokai](https://github.com/null2264/yokai). Review its changes separately from Jiangshi's release history. With the upstream remote configured, run `git fetch upstream master` and `git log --oneline HEAD..upstream/master`. Check for equivalent local fixes before porting a change. Keep build-tool upgrades separate from behaviour changes.
+
+Jiangshi migration 31 creates reading sessions. Keep shipped migrations intact and give future upstream schema changes the next free local number. Check the fresh schema and upgrade path separately. A backup import exercises different code from a database upgrade.
+
+For changes to series navigation, open a populated series, restore it after process recreation and try a shortcut to a removed series. Include an empty chapter list and excluded scanlators. For Suwayomi, test duplicate chapter numbers on a disposable server and verify that a partial response leaves unmatched updates pending.
 
 ## AI-assisted contributions
 

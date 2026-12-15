@@ -91,8 +91,6 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.seconds
 import eu.kanade.tachiyomi.util.view.snack
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -155,9 +153,6 @@ class MangaDetailsPresenter(
     private val getExcludedScanlators: GetExcludedScanlators by injectLazy()
 
     private val networkPreferences: NetworkPreferences by injectLazy()
-
-//    private val currentMangaInternal: MutableStateFlow<Manga?> = MutableStateFlow(null)
-//    val currentManga get() = currentMangaInternal.asStateFlow()
 
     lateinit var manga: Manga
     var excludedScanlators: Set<String> = setOf()
@@ -351,39 +346,45 @@ class MangaDetailsPresenter(
     override val progressJobs: MutableMap<Download, Job> = mutableMapOf()
     override val queueListenerScope get() = presenterScope
 
-    override fun onCreate() {
-        val controller = view ?: return
-
+    /** Complete the initial snapshot before any subscriber can request sorted chapters. */
+    suspend fun prepareDetails(): Boolean {
+        val controller = view ?: return false
         isLockedFromSearch = controller.shouldLockIfNeeded && SecureActivityDelegate.shouldBeLocked()
-        if (!::manga.isInitialized) runBlocking {
-            setCurrentExcludedScanlators(getExcludedScanlators.await(mangaId))
-            refreshMangaFromDb()
-        }
+        val initial = withIOContext {
+            MangaDetailsSnapshot.load(
+                existing = if (::manga.isInitialized) manga else null,
+                findSeries = { getManga.awaitById(mangaId) },
+                exclusions = { getExcludedScanlators.await(mangaId) },
+                tracks = { getTrack.awaitAllByMangaId(mangaId) },
+            )
+        } ?: return false
+        manga = initial.series
+        excludedScanlators = initial.exclusions
+        tracks = initial.tracks
         syncData()
+        return true
+    }
 
-        presenterScope.launchUI {
+    private fun observeChanges(controller: MangaDetailsController) {
+        controller.viewScope.launchUI {
             downloadManager.statusFlow()
                 .filter { it.manga.id == mangaId }
                 .catch { error -> Logger.e(error) }
                 .collect(::onStatusChange)
         }
-        presenterScope.launchUI {
+        controller.viewScope.launchUI {
             downloadManager.progressFlow()
                 .filter { it.manga.id == mangaId }
                 .catch { error -> Logger.e(error) }
                 .collect(::onQueueUpdate)
         }
-        presenterScope.launchIO {
+        controller.viewScope.launchIO {
             downloadManager.queueState.collectLatest(::onQueueUpdate)
         }
-        presenterScope.launchIO {
+        controller.viewScope.launchIO {
             getExcludedScanlators.subscribe(mangaId)
                 .distinctUntilChanged()
                 .collect(::setCurrentExcludedScanlators)
-        }
-
-        runBlocking {
-            tracks = getTrack.awaitAllByMangaId(mangaId)
         }
     }
 
@@ -393,14 +394,15 @@ class MangaDetailsPresenter(
     fun onCreateLate() {
         val controller = view ?: return
 
+        observeChanges(controller)
         LibraryUpdateJob.updateFlow
             .filter { it == mangaId }
             .onEach { onUpdateManga() }
-            .launchIn(presenterScope)
+            .launchIn(controller.viewScope)
 
         val fetchMangaNeeded = !manga.initialized
 
-        presenterScope.launch {
+        controller.viewScope.launch(Dispatchers.Default) {
             isLoading = true
             // Read off the main thread, so opening a long series doesn't hold up the screen
             val fetchChaptersNeeded = getChaptersNow().isEmpty()
@@ -535,27 +537,18 @@ class MangaDetailsPresenter(
         if (!isSuwayomiSource) return
         val suwayomi = Injekt.get<TrackManager>().suwayomi
         serverDownloadsJob?.cancel()
-        serverDownloadsJob = presenterScope.launchIO {
-            // The server takes a finished chapter off its queue a moment before it counts as downloaded,
-            // so chapters that were queued are followed for a few more checks until they show up
-            var lastQueued = emptySet<Float>()
-            var settleChecks = 0
-            repeat(SERVER_DOWNLOAD_CHECKS) {
-                val downloads = try {
-                    suwayomi.serverDownloads(manga, tracks)
-                } catch (e: Exception) {
-                    Logger.w(e) { "Could not get the downloads on Suwayomi for ${manga.url}" }
-                    return@launchIO
+        serverDownloadsJob = view?.viewScope?.launchIO {
+            try {
+                followServerDownloads(fetch = { suwayomi.serverDownloads(manga, tracks) }) { downloads ->
+                    if (downloads != serverDownloads) {
+                        serverDownloads = downloads
+                        withUIContext { view?.updateChapters() }
+                    }
                 }
-                if (downloads != serverDownloads) {
-                    serverDownloads = downloads
-                    withUIContext { view?.updateChapters() }
-                }
-                val queued = downloads.filterValues { it.isQueued }.keys
-                val settling = lastQueued.any { number -> downloads[number]?.let { !it.isQueued && !it.isDownloaded && !it.hasError } == true }
-                if (queued.isEmpty() && (!settling || settleChecks++ >= SERVER_DOWNLOAD_SETTLE_CHECKS)) return@launchIO
-                if (queued.isNotEmpty()) lastQueued = queued
-                delay(if (queued.isEmpty()) SERVER_DOWNLOAD_SETTLE_INTERVAL else SERVER_DOWNLOAD_CHECK_INTERVAL)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w(e) { "Could not get the downloads on Suwayomi for ${manga.url}" }
             }
         }
     }
@@ -573,6 +566,7 @@ class MangaDetailsPresenter(
     /** Removes these chapters' downloads from the Suwayomi server, and says how it went. */
     fun removeFromServer(chapters: List<ChapterItem>) = serverDownloadAction { suwayomi ->
         val count = suwayomi.removeFromServer(manga, chapters.map { it.chapter }, tracks)
+            ?: return@serverDownloadAction view?.view?.context?.getString(MR.strings.server_ambiguous_chapters)
         view?.view?.context?.getString(MR.plurals.removed_from_server, count, count)
     }
 
@@ -582,6 +576,7 @@ class MangaDetailsPresenter(
             val message = try {
                 action(suwayomi)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.w(e) { "Could not change the downloads on Suwayomi for ${manga.url}" }
                 view?.view?.context?.getString(MR.strings.could_not_reach_suwayomi)
             }
@@ -667,17 +662,16 @@ class MangaDetailsPresenter(
         }
     }
 
-    fun setCurrentManga(manga: Manga?) {
-//        currentMangaInternal.update { manga }
-        this.manga = manga!!
+    fun setCurrentManga(manga: Manga) {
+        this.manga = manga
     }
 
-    suspend fun setCurrentExcludedScanlators(scanlators: Set<String>) {
+    private suspend fun setCurrentExcludedScanlators(scanlators: Set<String>) {
+        if (excludedScanlators == scanlators) return
         this.excludedScanlators = scanlators
         asyncUpdateMangaAndChapters(true)
     }
 
-    // TODO: Use flow to "sync" data instead
     fun syncData() {
         chapterSort = ChapterSort(manga, chapterFilter, preferences)
         headerItem.apply {
@@ -692,11 +686,11 @@ class MangaDetailsPresenter(
     }
 
     private suspend fun getChapters(queue: List<Download> = downloadManager.queueState.value) {
-        val chapters = getChapter.awaitAll(mangaId, isScanlatorFiltered()).map { it.toModel() }
-        allChapters = if (!isScanlatorFiltered()) chapters else getChapter.awaitAll(mangaId, false).map { it.toModel() }
-
-        // Find downloaded chapters
-        setDownloadedChapters(chapters, queue)
+        val rows = MangaChapterRows(manga, isLockedFromSearch, queue)
+        val filtered = isScanlatorFiltered()
+        val chapters = rows.build(getChapter.awaitAll(mangaId, filtered))
+        allChapters = if (filtered) rows.build(getChapter.awaitAll(mangaId, false)) else chapters
+        rows.markDownloaded(chapters, downloadManager)
         allChapterScanlators = allChapters.mapNotNull { it.chapter.scanlator }.toSet()
 
         this.chapters = applyChapterFilters(chapters)
@@ -705,11 +699,12 @@ class MangaDetailsPresenter(
 
     private suspend fun getReadingSummary() {
         try {
-            readingSessions = getReadingSessions.awaitByManga(manga.source, manga.url).sortedBy { it.startedAt }
+            readingSessions = getReadingSessions.awaitByManga(manga.source, manga.url)
             readingSummary = SeriesReadingSummary.from(readingSessions)
             if (allReadingSessions == null) allReadingSessions = getReadingSessions.awaitAll()
             updateReadingTimeLeft()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.e(e) { "Unable to load reading stats for ${manga.url}" }
             readingSummary = null
             readingTimeLeft = null
@@ -738,40 +733,6 @@ class MangaDetailsPresenter(
 
     private suspend fun getHistory() {
         allHistory = getHistory.awaitAllByMangaId(mangaId)
-    }
-
-    /**
-     * Finds and assigns the list of downloaded chapters.
-     *
-     * @param chapters the list of chapter from the database.
-     */
-    private fun setDownloadedChapters(chapters: List<ChapterItem>, queue: List<Download>) {
-        for (chapter in chapters) {
-            if (downloadManager.isChapterDownloaded(chapter, manga)) {
-                chapter.status = Download.State.DOWNLOADED
-            } else if (queue.isNotEmpty()) {
-                chapter.status = queue.find { it.chapter.id == chapter.id }
-                    ?.status ?: Download.State.default
-            }
-        }
-    }
-
-    /**
-     * Converts a chapter from the database to an extended model, allowing to store new fields.
-     */
-    private fun Chapter.toModel(): ChapterItem {
-        // Create the model object.
-        val model = ChapterItem(this, manga)
-        model.isLocked = isLockedFromSearch
-
-        // Find an active download for this chapter.
-        val download = downloadManager.queueState.value.find { it.chapter.id == id }
-
-        if (download != null) {
-            // If there's an active download, assign it.
-            model.download = download
-        }
-        return model
     }
 
     /**
@@ -875,11 +836,7 @@ class MangaDetailsPresenter(
         }
     }
 
-    suspend fun refreshMangaFromDb(): Manga {
-        val dbManga = getManga.awaitById(mangaId)!!
-        setCurrentManga(dbManga)
-        return dbManga
-    }
+    suspend fun refreshMangaFromDb(): Manga? = getManga.awaitById(mangaId)
 
     private suspend fun fetchMangaUpdateFromSource(
         fetchDetails: Boolean = true,
@@ -978,10 +935,8 @@ class MangaDetailsPresenter(
         val (added, removed) = syncChaptersWithSource(networkChapters, manga, source)
         if (added.isNotEmpty()) {
             if (manga.shouldDownloadNewChapters(preferences) && manualFetch) {
-                downloadChapters(
-                    added.sortedBy { it.chapter_number }
-                        .map { it.toModel() },
-                )
+                val rows = MangaChapterRows(manga, isLockedFromSearch, downloadManager.queueState.value)
+                downloadChapters(rows.build(added.sortedBy { it.chapter_number }))
             }
             view?.view?.context?.let { mangaShortcutManager.updateShortcuts(it) }
         }
@@ -1653,12 +1608,6 @@ class MangaDetailsPresenter(
         const val MULTIPLE_VOLUMES = 1
         const val TENS_OF_CHAPTERS = 2
         const val MULTIPLE_SEASONS = 3
-
-        /** Following the server's queue for up to 20 minutes is plenty for a few chapters. */
-        private const val SERVER_DOWNLOAD_CHECKS = 240
-        private val SERVER_DOWNLOAD_CHECK_INTERVAL = 5.seconds
-        private const val SERVER_DOWNLOAD_SETTLE_CHECKS = 3
-        private val SERVER_DOWNLOAD_SETTLE_INTERVAL = 2.seconds
 
         private val numberRegex = Regex("""[0-9]+(\.[0-9]+)?""")
         private val numberFormat = DecimalFormat("#.###", DecimalFormatSymbols().apply { decimalSeparator = '.' })

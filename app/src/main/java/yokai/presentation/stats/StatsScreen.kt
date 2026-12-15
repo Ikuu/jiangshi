@@ -4,68 +4,49 @@ import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.items
-import java.time.Instant
-import yokai.domain.stats.ReadingSession
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
-import cafe.adriel.voyager.navigator.LocalNavigator
-import yokai.domain.stats.GoalMeasure
-import yokai.domain.stats.GoalPeriod
-import yokai.domain.stats.GoalProgress
-import yokai.domain.stats.ReadingGoal
-import yokai.domain.stats.StreakTier
-import yokai.domain.stats.Milestones
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.model.rememberScreenModel
+import cafe.adriel.voyager.navigator.LocalNavigator
 import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -77,17 +58,22 @@ import eu.kanade.tachiyomi.util.compose.LocalRouter
 import eu.kanade.tachiyomi.util.compose.currentOrThrow
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
+import yokai.domain.stats.Milestones
 import yokai.domain.stats.ReadingCategory
+import yokai.domain.stats.ReadingGoal
+import yokai.domain.stats.ReadingSession
 import yokai.domain.stats.ReadingStats
+import yokai.domain.stats.ReviewPeriod
 import yokai.domain.stats.SeriesStats
 import yokai.domain.stats.StatsPeriod
-import yokai.domain.stats.ReviewPeriod
+import yokai.domain.stats.StreakTier
 import yokai.domain.stats.TimelineUnit
 import yokai.i18n.MR
 import yokai.presentation.AppBarType
@@ -247,290 +233,6 @@ private fun StatsContent(
             }
 
             state.library?.let { librarySection(it, time, openManga) }
-        }
-    }
-}
-
-@Composable
-private fun GoalCard(progress: GoalProgress?, time: (Long) -> String, onEdit: () -> Unit) {
-    if (progress == null) {
-        Surface(
-            onClick = onEdit,
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(MR.strings.stats_goal_set), style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(MR.strings.stats_goal_set_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        return
-    }
-    val goal = progress.goal
-    val numbers = NumberFormat.getIntegerInstance()
-    Card {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(goalTitle(goal.period)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onEdit) { Text(stringResource(MR.strings.edit)) }
-        }
-        val counts = when (goal.measure) {
-            GoalMeasure.MINUTES -> MR.plurals.stats_goal_minutes_of
-            GoalMeasure.CHAPTERS -> MR.plurals.stats_goal_chapters_of
-        }
-        Text(
-            pluralStringResource(counts, goal.target, numbers.format(progress.done), numbers.format(goal.target)),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Spacer(Modifier.height(8.dp))
-        Meter(progress.fraction)
-        Spacer(Modifier.height(8.dp))
-        val status = if (progress.isMet) {
-            stringResource(MR.strings.stats_goal_met)
-        } else {
-            val left = when (goal.measure) {
-                GoalMeasure.MINUTES -> time(progress.remaining * 60_000L)
-                GoalMeasure.CHAPTERS -> numbers.format(progress.remaining)
-            }
-            listOfNotNull(
-                stringResource(MR.strings.stats_goal_to_go, left),
-                when {
-                    goal.period == GoalPeriod.DAY -> null
-                    progress.isOnTrack -> stringResource(MR.strings.stats_goal_on_track)
-                    else -> stringResource(MR.strings.stats_goal_behind)
-                },
-            ).joinToString(" · ")
-        }
-        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-internal fun goalTitle(period: GoalPeriod) = when (period) {
-    GoalPeriod.DAY -> MR.strings.stats_goal_day
-    GoalPeriod.WEEK -> MR.strings.stats_goal_week
-    GoalPeriod.MONTH -> MR.strings.stats_goal_month
-    GoalPeriod.YEAR -> MR.strings.stats_goal_year
-}
-
-@Composable
-private fun GoalDialog(current: ReadingGoal?, onDismiss: () -> Unit, onSave: (ReadingGoal?) -> Unit) {
-    var period by remember { mutableStateOf(current?.period ?: GoalPeriod.WEEK) }
-    var measure by remember { mutableStateOf(current?.measure ?: GoalMeasure.CHAPTERS) }
-    var target by remember { mutableStateOf(current?.target?.toString() ?: "") }
-    val targetNumber = target.toIntOrNull()?.takeIf { it > 0 }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(MR.strings.stats_goal_dialog_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(MR.strings.stats_goal_each), style = MaterialTheme.typography.labelLarge)
-                ChoiceRow(
-                    options = listOf(
-                        GoalPeriod.DAY to MR.strings.stats_goal_period_day,
-                        GoalPeriod.WEEK to MR.strings.stats_goal_period_week,
-                        GoalPeriod.MONTH to MR.strings.stats_goal_period_month,
-                        GoalPeriod.YEAR to MR.strings.stats_goal_period_year,
-                    ),
-                    selected = period,
-                    onSelect = { period = it },
-                )
-                Text(stringResource(MR.strings.stats_goal_measure), style = MaterialTheme.typography.labelLarge)
-                ChoiceRow(
-                    options = listOf(
-                        GoalMeasure.MINUTES to MR.strings.stats_goal_minutes,
-                        GoalMeasure.CHAPTERS to MR.strings.stats_goal_chapters,
-                    ),
-                    selected = measure,
-                    onSelect = { measure = it },
-                )
-                OutlinedTextField(
-                    value = target,
-                    onValueChange = { value -> target = value.filter { it.isDigit() }.take(6) },
-                    label = { Text(stringResource(MR.strings.stats_goal_target)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(ReadingGoal(period, measure, targetNumber ?: return@TextButton)) }, enabled = targetNumber != null) {
-                Text(stringResource(MR.strings.save))
-            }
-        },
-        dismissButton = {
-            Row {
-                if (current != null) {
-                    TextButton(onClick = { onSave(null) }) { Text(stringResource(MR.strings.remove)) }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.cancel)) }
-            }
-        },
-    )
-}
-
-/**
- * A day's reading sessions, each with the series' cover, and the chapter, when, how long and how many pages.
- * Tapping one opens its series, if it's still in the app, and each can be deleted, such as one from a reader
- * left open.
- */
-@Composable
-private fun DaySessionsDialog(
-    date: LocalDate,
-    sessions: List<ReadingSession>,
-    chapterName: (ReadingSession) -> String?,
-    mangaFor: (ReadingSession) -> Manga?,
-    onOpen: (Manga) -> Unit,
-    onDelete: (ReadingSession) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()) }
-    var deleting by remember { mutableStateOf<ReadingSession?>(null) }
-
-    deleting?.let { session ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(MR.strings.stats_delete_session_title)) },
-            text = {
-                Text(stringResource(MR.strings.stats_delete_session_body, context.formatReadTime(session.duration), session.mangaTitle))
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDelete(session)
-                        deleting = null
-                    },
-                ) { Text(stringResource(MR.strings.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(MR.strings.cancel)) } },
-        )
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(dateFormat.format(date)) },
-        text = {
-            if (sessions.isEmpty()) {
-                Text(stringResource(MR.strings.stats_day_no_sessions))
-            } else {
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 480.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(sessions, key = { it.id ?: it.startedAt }) { session ->
-                        SessionRow(
-                            session = session,
-                            manga = mangaFor(session),
-                            chapterName = chapterName(session),
-                            onOpen = onOpen,
-                            onDelete = { deleting = session },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.close)) } },
-    )
-}
-
-@Composable
-private fun SessionRow(
-    session: ReadingSession,
-    manga: Manga?,
-    chapterName: String?,
-    onOpen: (Manga) -> Unit,
-    onDelete: () -> Unit,
-) {
-    val context = LocalContext.current
-    val zone = remember { ZoneId.systemDefault() }
-    val timeFormat = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()) }
-    val chapterNumberFormat = remember { java.text.DecimalFormat("#.###") }
-    val started = Instant.ofEpochMilli(session.startedAt).atZone(zone)
-    // The number is only a fallback for series no longer in the app, as volumes don't always have a real one
-    val chapter = chapterName ?: session.chapterNumber.takeIf { it > 0 }?.let { number ->
-        stringResource(MR.strings.chapter_, chapterNumberFormat.format(number))
-    }
-    val details = listOfNotNull(
-        stringResource(MR.strings.stats_session_when, timeFormat.format(started), context.formatReadTime(session.duration)),
-        session.pagesRead.takeIf { it > 0 }?.let { pluralStringResource(MR.plurals.pages_plural, it, it) },
-    ).joinToString(" · ")
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .then(if (manga != null) Modifier.clickable { onOpen(manga) } else Modifier)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
-    ) {
-        MangaCover(
-            data = manga,
-            ratio = MangaCoverRatio.BOOK,
-            shape = RoundedCornerShape(6.dp),
-            modifier = Modifier.width(48.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                session.mangaTitle,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            chapter?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (session.completed) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        Icons.Outlined.CheckCircle,
-                        contentDescription = stringResource(MR.strings.stats_session_finished),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-            }
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Outlined.Delete, contentDescription = stringResource(MR.strings.stats_delete_session))
-        }
-    }
-}
-
-@Composable
-private fun <T> ChoiceRow(options: List<Pair<T, dev.icerock.moko.resources.StringResource>>, selected: T, onSelect: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (option, label) ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                icon = {},
-            ) {
-                Text(stringResource(label), maxLines = 1)
-            }
         }
     }
 }

@@ -2,7 +2,9 @@
 
 A manga and comic reader for Android, forked from [Yōkai](https://github.com/null2264/yokai) and reshaped around how I like to read.
 
-Jiangshi tracks Yōkai closely and keeps its database migrations, adding one of its own for reading stats, so a Yōkai backup restores cleanly. The changes on top of Yōkai are the ones I wanted: features for my own setup, like reading comics from a Kavita server, and defaults that suit my taste. They aren't meant to suit everyone, so if a change below isn't for you, Yōkai is the better fit.
+Jiangshi is maintained independently. Its shared history with Yōkai runs through [843a59b20](https://github.com/null2264/yokai/commit/843a59b20). Jiangshi keeps the database migrations from that point and adds its own for reading statistics. You can import a Yōkai backup without replacing the Yōkai app.
+
+The changes on top of Yōkai are the ones I wanted: features for my own setup, like reading comics from a Kavita server, and defaults that suit my taste. They aren't meant to suit everyone, so if a change below isn't for you, Yōkai is the better fit.
 
 ## Changes from Yōkai
 

@@ -258,6 +258,26 @@ class MangaDetailsController :
     //region UI Methods
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
+        binding.fab.hide()
+        binding.swipeRefresh.isRefreshing = true
+        viewScope.launch {
+            if (!presenter.prepareDetails()) {
+                closeMissingSeries()
+                return@launch
+            }
+            bindDetails(view)
+            setTitle()
+            activity?.invalidateOptionsMenu()
+        }
+    }
+
+    private fun closeMissingSeries() {
+        activity?.toast(MR.strings.series_no_longer_available)
+        if (router.backstackSize == 1) activity?.finish() else router.popController(this)
+    }
+
+    private fun bindDetails(view: View) {
+        binding.fab.show()
         coverColor = null
         fullCoverActive = false
         setAccentColorValue()
@@ -739,7 +759,12 @@ class MangaDetailsController :
             presenter.headerItem.isLocked = presenter.isLockedFromSearch
             // Read off the main thread, then carry on as before with the series from the database
             viewScope.launch {
-                withIOContext { presenter.refreshMangaFromDb() }
+                val current = withIOContext { presenter.refreshMangaFromDb() }
+                if (current == null) {
+                    closeMissingSeries()
+                    return@launch
+                }
+                presenter.setCurrentManga(current)
                 presenter.syncData()
                 presenter.fetchChapters(refreshTracker == null)
                 if (refreshTracker != null) {
@@ -765,6 +790,7 @@ class MangaDetailsController :
         super.onAttach(view)
         if (!returningFromReader) return
         returningFromReader = false
+        if (adapter == null) return // Initial binding will load the latest chapters.
         // Read off the main thread, so coming back from the reader doesn't freeze the screen while it loads
         viewScope.launch {
             val chapters = withIOContext { presenter.getChaptersNow() }
@@ -1396,6 +1422,7 @@ class MangaDetailsController :
 
     //region action bar menu methods
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        if (adapter == null) return
         inflater.inflate(R.menu.manga_details, menu)
         colorToolbar(binding.recycler.canScrollVertically(-1))
         updateMenuVisibility(menu)

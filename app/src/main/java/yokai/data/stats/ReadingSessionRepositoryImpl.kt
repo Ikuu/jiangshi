@@ -11,7 +11,21 @@ class ReadingSessionRepositoryImpl(private val handler: DatabaseHandler) : Readi
     }
 
     override suspend fun insertAll(sessions: List<ReadingSession>) {
-        handler.await(inTransaction = true) { sessions.forEach { insertSession(it) } }
+        handler.await(inTransaction = true) {
+            sessions.forEach { session ->
+                insertSession(session)
+                reading_sessionsQueries.extendFromBackup(
+                    mangaSource = session.mangaSource,
+                    mangaUrl = session.mangaUrl,
+                    chapterUrl = session.chapterUrl,
+                    startedAt = session.startedAt,
+                    endedAt = session.endedAt,
+                    duration = session.duration,
+                    pagesRead = session.pagesRead.toLong(),
+                    completed = if (session.completed) 1L else 0L,
+                )
+            }
+        }
     }
 
     override suspend fun getAll(): List<ReadingSession> =

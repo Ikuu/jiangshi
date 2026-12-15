@@ -79,3 +79,15 @@ WHERE _id = :id;
 
 deleteAll:
 DELETE FROM reading_sessions;
+
+-- A resumed session keeps its original key. Merge cumulative counters without
+-- adding the overlapping part of two backups or replacing the local row ID.
+extendFromBackup:
+UPDATE reading_sessions
+SET ended_at = max(ended_at, :endedAt),
+    duration = max(duration, :duration),
+    pages_read = max(pages_read, :pagesRead),
+    completed = max(completed, :completed)
+WHERE manga_source = :mangaSource AND manga_url = :mangaUrl
+  AND chapter_url = :chapterUrl AND started_at = :startedAt
+  AND (ended_at < :endedAt OR duration < :duration OR pages_read < :pagesRead OR completed < :completed);

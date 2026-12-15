@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.source.SourceManager
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uy.kohesive.injekt.injectLazy
@@ -115,6 +116,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         try {
             serverTrackers[seriesId(track)] = api.getServerTrackers(track.tracking_url)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not get the trackers linked on Suwayomi for ${track.tracking_url}" }
         }
     }
@@ -141,9 +143,10 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         if (numbers.isEmpty()) return
         setPendingMarks(mangaId, numbers, read)
         try {
-            api.setChaptersRead(seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId)), numbers, read, updateServerTrackers)
-            clearPendingMarks(mangaId, numbers, read)
+            val matched = api.setChaptersRead(seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId)), numbers, read, updateServerTrackers)
+            clearPendingMarks(mangaId, matched, read)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not update read chapters on Suwayomi for ${manga.url}, will try again" }
         }
     }
@@ -159,9 +162,14 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         if (numbers.isEmpty()) return
         pendingBookmarks.add(mangaId, numbers, bookmarked)
         try {
-            api.setChaptersBookmarked(seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId)), numbers.mapTo(mutableSetOf()) { it.toFloat() }, bookmarked)
-            pendingBookmarks.remove(mangaId, numbers, bookmarked)
+            val matched = api.setChaptersBookmarked(
+                seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId)),
+                numbers.mapTo(mutableSetOf()) { it.toFloat() },
+                bookmarked,
+            )
+            pendingBookmarks.remove(mangaId, matched.map { it.toString() }, bookmarked)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not update bookmarks on Suwayomi for ${manga.url}, will try again" }
         }
     }
@@ -180,9 +188,10 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         val mangaId = manga.id ?: return
         pendingBookmarks.forManga(mangaId).entries.groupBy({ it.value }, { it.key }).forEach { (bookmarked, numbers) ->
             try {
-                api.setChaptersBookmarked(url, numbers.mapNotNullTo(mutableSetOf()) { it.toFloatOrNull() }, bookmarked)
-                pendingBookmarks.remove(mangaId, numbers, bookmarked)
+                val matched = api.setChaptersBookmarked(url, numbers.mapNotNullTo(mutableSetOf()) { it.toFloatOrNull() }, bookmarked)
+                pendingBookmarks.remove(mangaId, matched.map { it.toString() }, bookmarked)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.w(e) { "Could not send waiting bookmarks to Suwayomi for ${manga.url}" }
             }
         }
@@ -210,12 +219,13 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         try {
             api.downloadOnServer(seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId)), next)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not download the next chapters on Suwayomi for ${manga.url}" }
         }
     }
 
-    /** Removes these chapters' downloads from the server. Returns how many it removed. */
-    suspend fun removeFromServer(manga: Manga, chapters: List<Chapter>, tracks: List<Track>): Int =
+    /** Removes these chapters' downloads from the server. Returns null if a number identifies multiple editions. */
+    suspend fun removeFromServer(manga: Manga, chapters: List<Chapter>, tracks: List<Track>): Int? =
         api.removeFromServer(seriesUrl(manga, tracks), chapters.map { it.chapter_number }.filter { it >= 0f }.toSet())
 
     private val pending by lazy { PendingReadMarks(preferences.suwayomiPendingMarks()) }
@@ -242,9 +252,10 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         val mangaId = manga.id ?: return
         pendingMarks(mangaId).entries.groupBy({ it.value }, { it.key }).forEach { (read, numbers) ->
             try {
-                api.setChaptersRead(url, numbers.toSet(), read, updateServerTrackers = false)
-                clearPendingMarks(mangaId, numbers, read)
+                val matched = api.setChaptersRead(url, numbers.toSet(), read, updateServerTrackers = false)
+                clearPendingMarks(mangaId, matched, read)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.w(e) { "Could not send waiting read marks to Suwayomi for ${manga.url}" }
             }
         }
@@ -290,6 +301,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         val remote = try {
             api.getChapterProgress(url)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not get Suwayomi progress for ${manga.url}" }
             return false
         }.groupBy { it.chapterNumber }
@@ -302,11 +314,15 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
                 .filter { number -> remote[number]?.none { it.isRead } == true }
                 .toSet()
             try {
-                if (readOnlyHere.isNotEmpty()) api.setChaptersRead(url, readOnlyHere, true, updateServerTrackers = false)
+                if (readOnlyHere.isNotEmpty()) {
+                    val matched = api.setChaptersRead(url, readOnlyHere, true, updateServerTrackers = false)
+                    check(matched == readOnlyHere) { "Suwayomi chapter list changed during initial sync" }
+                }
                 pendingLock.withLock {
                     preferences.suwayomiSyncedSeries().set(preferences.suwayomiSyncedSeries().get() + mangaId.toString())
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.w(e) { "Could not send chapters read in the app to Suwayomi for ${manga.url}" }
             }
         }
@@ -323,12 +339,16 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
                 .filter { number -> remote[number]?.none { it.isBookmarked } == true }
                 .toSet()
             try {
-                if (bookmarkedOnlyHere.isNotEmpty()) api.setChaptersBookmarked(url, bookmarkedOnlyHere, true)
+                if (bookmarkedOnlyHere.isNotEmpty()) {
+                    val matched = api.setChaptersBookmarked(url, bookmarkedOnlyHere, true)
+                    check(matched == bookmarkedOnlyHere) { "Suwayomi chapter list changed during initial sync" }
+                }
                 pendingLock.withLock {
                     preferences.suwayomiBookmarkSyncedSeries()
                         .set(preferences.suwayomiBookmarkSyncedSeries().get() + mangaId.toString())
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.w(e) { "Could not send chapters bookmarked in the app to Suwayomi for ${manga.url}" }
             }
         }
@@ -407,6 +427,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         try {
             api.getTrackSearch(manga.url)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.e(e) { "Could not match ${manga.title} (url: ${manga.url}) with Suwayomi" }
             null
         }

@@ -22,6 +22,6 @@ class InsertReadingSession(private val repository: ReadingSessionRepository) {
         }
     }
 
-    /** Saves sessions as they are, such as from a backup. */
-    suspend fun awaitAll(sessions: List<ReadingSession>) = repository.insertAll(sessions)
+    /** Restore cumulative snapshots without racing a reader merge. */
+    suspend fun awaitAll(sessions: List<ReadingSession>) = lock.withLock { repository.insertAll(sessions) }
 }

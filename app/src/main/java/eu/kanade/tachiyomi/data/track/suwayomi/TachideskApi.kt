@@ -124,22 +124,19 @@ class TachideskApi {
         updateServerTrackers: Boolean,
     ) = withIOContext {
         val url = resolveMangaUrl(trackUrl)
-        val chapters = mangaChapters(url)
-        val ids = chapters.filter { it.chapterNumber in chapterNumbers && it.isRead != read }.map { it.id }
-        if (ids.isEmpty()) return@withIOContext
-
-        val mutation = if (read) MARK_CHAPTERS_READ_MUTATION else MARK_CHAPTERS_UNREAD_MUTATION
-        graphql<JsonObject>(url, mutation, idsVariables(ids))
-        if (read && updateServerTrackers) graphql<JsonObject>(url, TRACK_PROGRESS_MUTATION, mangaIdVariables(url))
+        applyChapterMarks(mangaChapters(url), chapterNumbers, { it.isRead != read }) { ids ->
+            val mutation = if (read) MARK_CHAPTERS_READ_MUTATION else MARK_CHAPTERS_UNREAD_MUTATION
+            graphql<JsonObject>(url, mutation, idsVariables(ids))
+            if (read && updateServerTrackers) graphql<JsonObject>(url, TRACK_PROGRESS_MUTATION, mangaIdVariables(url))
+        }
     }
 
     /** Bookmarks or unbookmarks the server's chapters with these numbers. */
     suspend fun setChaptersBookmarked(trackUrl: String, chapterNumbers: Set<Float>, bookmarked: Boolean) = withIOContext {
         val url = resolveMangaUrl(trackUrl)
-        val chapters = mangaChapters(url)
-        val ids = chapters.filter { it.chapterNumber in chapterNumbers && it.isBookmarked != bookmarked }.map { it.id }
-        if (ids.isEmpty()) return@withIOContext
-        graphql<JsonObject>(url, SET_BOOKMARKED_MUTATION, idsVariables(ids) { put("bookmarked", bookmarked) })
+        applyChapterMarks(mangaChapters(url), chapterNumbers, { it.isBookmarked != bookmarked }) { ids ->
+            graphql<JsonObject>(url, SET_BOOKMARKED_MUTATION, idsVariables(ids) { put("bookmarked", bookmarked) })
+        }
     }
 
     /**
@@ -186,11 +183,11 @@ class TachideskApi {
 
     /**
      * Removes the server's downloads of these chapters, and takes any still waiting off its queue.
-     * Returns how many chapters it removed or took off.
+     * Returns the count, or null before any changes if a selected number is ambiguous.
      */
-    suspend fun removeFromServer(trackUrl: String, chapterNumbers: Set<Float>): Int = withIOContext {
+    suspend fun removeFromServer(trackUrl: String, chapterNumbers: Set<Float>): Int? = withIOContext {
         val url = resolveMangaUrl(trackUrl)
-        val chapters = mangaChapters(url).filter { it.chapterNumber in chapterNumbers }
+        val chapters = uniqueRemovalTargets(mangaChapters(url), chapterNumbers) ?: return@withIOContext null
         val downloaded = chapters.filter { it.isDownloaded }.map { it.id }
         val queued = graphql<DownloadStatusData>(url, DOWNLOAD_QUEUE_QUERY, buildJsonObject { }).downloadStatus.queue
             .map { it.chapter.id }.toSet()

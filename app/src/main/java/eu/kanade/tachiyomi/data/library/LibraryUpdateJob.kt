@@ -56,9 +56,9 @@ import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.tryToSetForeground
 import eu.kanade.tachiyomi.util.system.withIOContext
 import java.io.File
-import java.lang.ref.WeakReference
 import java.util.Date
 import java.util.concurrent.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -118,7 +118,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     private val mangaToUpdateMap = mutableMapOf<Long, List<LibraryManga>>()
 
-    private val categoryIds = mutableSetOf<Int>()
+    private val categoryIds = ConcurrentHashMap.newKeySet<Int>()
 
     // List containing new updates
     private val newUpdates = mutableMapOf<LibraryManga, Array<Chapter>>()
@@ -151,60 +151,37 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             if ((DEVICE_ONLY_ON_WIFI in restrictions) && !context.isConnectedToWifi()) {
                 return Result.failure()
             }
-
-            // Find a running manual worker. If exists, try again later
-            if (instance != null) {
-                return Result.retry()
-            }
         }
 
-        tryToSetForeground()
-
-        instance = WeakReference(this)
-
-        val target = inputData.getString(KEY_TARGET)?.let { Target.valueOf(it) } ?: Target.CHAPTERS
-
-        // If this is a chapter update, set the last update time to now
-        if (target == Target.CHAPTERS) {
-            preferences.libraryUpdateLastTimestamp().set(Date().time)
-        }
-
-        val savedMangasList = inputData.getLongArray(KEY_MANGAS)?.asList()?.plus(extraManga)
-        extraManga = emptyList()
-
-        val mangaList = (
-            if (savedMangasList != null) {
-                val mangas =
-                    getLibraryManga.await()
-                        .filter { it.manga.id in savedMangasList }
-                        .distinctBy { it.manga.id }
-                val categoryId = inputData.getInt(KEY_CATEGORY, -1)
-                if (categoryId > -1) categoryIds.add(categoryId)
-                mangas
-            } else {
-                getMangaToUpdate()
-            }
-            ).sortedBy { it.manga.title }
-
-        return withIOContext {
+        return activeUpdate.runIfIdle(this) {
             try {
-                launchTarget(target, mangaList)
-                Result.success()
-            } catch (e: Exception) {
-                if (e is CancellationException) {
-                    // Assume success although cancelled
-                    finishUpdates(true)
-                    Result.success()
-                } else {
-                    Logger.e(e) { "Failed to update library" }
-                    Result.failure()
+                tryToSetForeground()
+                withIOContext {
+                    val target = inputData.getString(KEY_TARGET)?.let { Target.valueOf(it) } ?: Target.CHAPTERS
+                    val selected = inputData.getLongArray(KEY_MANGAS)?.toSet()
+                    val manga = if (selected == null) {
+                        getMangaToUpdate()
+                    } else {
+                        categoryIds.add(inputData.getInt(KEY_CATEGORY, -1))
+                        getLibraryManga.await().filter { it.manga.id in selected }.distinctBy { it.manga.id }
+                    }
+                    if (target == Target.CHAPTERS) {
+                        preferences.libraryUpdateLastTimestamp().set(Date().time)
+                    }
+                    launchTarget(target, manga.sortedBy { it.manga.title })
                 }
+                Result.success()
+            } catch (e: CancellationException) {
+                finishUpdates(true)
+                throw e
+            } catch (e: Exception) {
+                Logger.e(e) { "Failed to update library" }
+                Result.failure()
             } finally {
-                instance = null
                 sendUpdate(null)
                 notifier.cancelProgressNotification()
             }
-        }
+        } ?: Result.retry()
     }
 
     private suspend fun launchTarget(target: Target, mangaToAdd: List<LibraryManga>) {
@@ -546,30 +523,15 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private suspend fun getMangaToUpdate(categoryId: Int): List<LibraryManga> {
         val libraryManga = getLibraryManga.await()
 
-        val listToUpdate = if (categoryId != -1) {
+        if (categoryId != -1) {
             categoryIds.add(categoryId)
-            libraryManga.filter { it.category == categoryId }
-        } else {
-            val categoriesToUpdate =
-                preferences.libraryUpdateCategories().get().map(String::toInt)
-            if (categoriesToUpdate.isNotEmpty()) {
-                categoryIds.addAll(categoriesToUpdate)
-                libraryManga.filter { it.category in categoriesToUpdate }.distinctBy { it.manga.id }
-            } else {
-                categoryIds.addAll(getCategories.await().mapNotNull { it.id } + 0)
-                libraryManga.distinctBy { it.manga.id }
-            }
+            return libraryManga.filter { it.category == categoryId }
         }
 
-        val categoriesToExclude =
-            preferences.libraryUpdateCategoriesExclude().get().map(String::toInt)
-        val listToExclude = if (categoriesToExclude.isNotEmpty() && categoryId == -1) {
-            libraryManga.filter { it.category in categoriesToExclude }.toSet()
-        } else {
-            emptySet()
-        }
-
-        return listToUpdate.minus(listToExclude)
+        val included = preferences.libraryUpdateCategories().get().mapNotNull { it.toIntOrNull() }.toSet()
+        val excluded = preferences.libraryUpdateCategoriesExclude().get().mapNotNull { it.toIntOrNull() }.toSet()
+        categoryIds.addAll(included.ifEmpty { getCategories.await().mapNotNull { it.id }.toSet() + 0 } - excluded)
+        return selectLibraryUpdates(libraryManga, included, excluded)
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
@@ -612,12 +574,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             // Empty
         }
         return File("")
-    }
-
-    private fun addMangaToQueue(categoryId: Int, manga: List<LibraryManga>) {
-        val mangas = filterMangaToUpdate(manga).sortedBy { it.manga.title }
-        categoryIds.add(categoryId)
-        addManga(mangas)
     }
 
     private fun addCategory(categoryId: Int) {
@@ -685,9 +641,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         private const val KEY_MANGAS = "mangas"
 
-        private var instance: WeakReference<LibraryUpdateJob>? = null
-
-        private var extraManga = emptyList<Long>()
+        private val activeUpdate = ActiveUpdate<LibraryUpdateJob>()
 
         val updateMutableFlow = MutableSharedFlow<Long?>(
             extraBufferCapacity = 10,
@@ -743,7 +697,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             return list.any { it.state == WorkInfo.State.RUNNING }
         }
 
-        fun categoryInQueue(id: Int?) = instance?.get()?.categoryIds?.contains(id) ?: false
+        fun categoryInQueue(id: Int?) = activeUpdate.current?.categoryIds?.contains(id) ?: false
 
         fun startNow(
             context: Context,
@@ -751,47 +705,45 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             target: Target = Target.CHAPTERS,
             mangaToUse: List<LibraryManga>? = null,
         ): Boolean {
-            if (isRunning(context)) {
-                if (target == Target.CHAPTERS) {
-                    category?.id?.let {
-                        if (mangaToUse != null) {
-                            instance?.get()?.addMangaToQueue(it, mangaToUse)
-                        } else {
-                            instance?.get()?.addCategory(it)
-                        }
-                    }
-                }
-                // Already running either as a scheduled or manual job
-                return false
-            }
-
-            val builder = Data.Builder()
-            builder.putString(KEY_TARGET, target.name)
-            category?.id?.let { id ->
-                builder.putInt(KEY_CATEGORY, id)
-                if (mangaToUse != null) {
-                    builder.putLongArray(
-                        KEY_MANGAS,
-                        mangaToUse.firstOrNull()?.manga?.id?.let { longArrayOf(it) } ?: longArrayOf(),
-                    )
-                    extraManga = mangaToUse.subList(1, mangaToUse.size).mapNotNull { it.manga.id }
-                }
-            }
-            val inputData = builder.build()
-            val request = OneTimeWorkRequestBuilder<LibraryUpdateJob>()
+            val workManager = WorkManager.getInstance(context)
+            val categoryId = category?.id
+            fun request(selection: LongArray? = null) = OneTimeWorkRequestBuilder<LibraryUpdateJob>()
                 .addTag(TAG)
                 .addTag(WORK_NAME_MANUAL)
-                .setInputData(inputData)
-                .build()
-            WorkManager.getInstance(context)
-                .enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
+                .setInputData(
+                    Data.Builder().apply {
+                        putString(KEY_TARGET, target.name)
+                        categoryId?.let { putInt(KEY_CATEGORY, it) }
+                        selection?.let { putLongArray(KEY_MANGAS, it) }
+                    }.build(),
+                ).build()
 
+            if (mangaToUse != null) {
+                // Dynamic categories cannot be rebuilt from a database category ID. Persist every
+                // batch with WorkManager, including selections added while another update is running.
+                val batches = selectionBatches(mangaToUse)
+                if (batches.isEmpty()) return false
+                var chain = workManager.beginUniqueWork(
+                    WORK_NAME_MANUAL, ExistingWorkPolicy.APPEND_OR_REPLACE, request(batches.first()),
+                )
+                for (batch in batches.drop(1)) chain = chain.then(request(batch))
+                chain.enqueue()
+                return true
+            }
+
+            if (isRunning(context)) {
+                if (target == Target.CHAPTERS && categoryId != null) activeUpdate.current?.addCategory(categoryId)
+                return false
+            }
+            workManager.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request())
             return true
         }
 
         fun stop(context: Context) {
             val wm = WorkManager.getInstance(context)
-            val workQuery = WorkQuery.Builder.fromTags(listOf(TAG))
+            // Cancel the entire manual chain even between batches or while waiting for an auto update.
+            wm.cancelUniqueWork(WORK_NAME_MANUAL)
+            val workQuery = WorkQuery.Builder.fromTags(listOf(WORK_NAME_AUTO))
                 .addStates(listOf(WorkInfo.State.RUNNING))
                 .build()
             wm.getWorkInfos(workQuery).get()

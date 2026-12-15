@@ -5,6 +5,11 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 ## [Unreleased]
 
 ### Fixes
+- Switching chapters or quickly returning to the reader keeps the elapsed reading time with the right chapter. Late saves no longer move the last-read timestamp backwards.
+- Dynamic category updates keep the full selection if Android restarts Jiangshi. Empty selections are ignored.
+- Full library updates skip a series in any excluded category, even if it also belongs to an included one. Explicit category updates still use your selection.
+- A failed library lookup no longer blocks future updates.
+- Extension checks keep the last known status when a repository is unavailable and clear outdated badges when it returns.
 - Automatic backups keep the previous copy until the new file has been saved and checked.
 - Restoring backups keeps reading history with the correct series, avoids duplicating hidden chapters and preserves completed chapters, bookmarks and the furthest unfinished page.
 - Importing the same history again no longer adds its reading time twice. Clearing history also clears its stored duration. Reading statistics remain separate.

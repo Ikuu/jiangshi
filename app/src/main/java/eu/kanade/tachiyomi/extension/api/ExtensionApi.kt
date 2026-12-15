@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.Serializable
@@ -33,27 +34,28 @@ internal class ExtensionApi {
     private val updateExtensionRepo: UpdateExtensionRepo by injectLazy()
     private val protoBuf: ProtoBuf by injectLazy()
 
-    suspend fun findExtensions(): List<Extension.Available> {
-        return withIOContext {
-            getExtensionRepo.getAll()
-                .map { async { getExtensions(it) } }
-                .awaitAll()
-                .flatten()
-        }
+    suspend fun findExtensions(): ExtensionCatalogue = withIOContext {
+        val results = getExtensionRepo.getAll().map { repo ->
+            async { repo.baseUrl to getExtensions(repo) }
+        }.awaitAll()
+        ExtensionCatalogue(
+            available = results.flatMap { it.second.orEmpty() },
+            failed = results.filter { it.second == null }.map { it.first }.toSet(),
+            configured = results.map { it.first }.toSet(),
+        )
     }
 
-    private suspend fun getExtensions(
-        repo: ExtensionRepo,
-    ): List<Extension.Available> {
+    private suspend fun getExtensions(repo: ExtensionRepo): List<Extension.Available>? {
         val repoBaseUrl = repo.baseUrl
         return try {
             // Prefer protobuf index (Keiyoushi stubbed index.min.json for outdated apps)
             fetchProtobufExtensions(repoBaseUrl)
                 ?.takeIf { it.isNotEmpty() }
                 ?: fetchJsonExtensions(repoBaseUrl)
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.e(e) { "Failed to get extensions from $repoBaseUrl" }
-            emptyList()
+            null
         }
     }
 
@@ -70,7 +72,8 @@ internal class ExtensionApi {
                     .orEmpty()
                     .toAvailableExtensions(repoBaseUrl)
             }
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.d(e) { "No protobuf index at $repoBaseUrl, falling back to JSON" }
             null
         }
@@ -86,10 +89,12 @@ internal class ExtensionApi {
             .toExtensions(repoBaseUrl)
     }
 
-    suspend fun checkForUpdates(context: Context, prefetchedExtensions: List<Extension.Available>? = null): List<Extension.Available> {
-        return withIOContext {
-            val extensions = prefetchedExtensions ?: findExtensions()
+    suspend fun refreshRepositoryDetails() {
+        updateExtensionRepo.awaitAll()
+    }
 
+    suspend fun checkForUpdates(context: Context, catalogue: ExtensionCatalogue): List<Extension.Available> {
+        return withIOContext {
             // Update extension repo details
             updateExtensionRepo.awaitAll()
 
@@ -100,19 +105,7 @@ internal class ExtensionApi {
                     .map { it.extension }
             }
 
-            val extensionsWithUpdate = mutableListOf<Extension.Available>()
-            for (installedExt in installedExtensions) {
-                val pkgName = installedExt.pkgName
-                val availableExt = extensions.find { it.pkgName == pkgName } ?: continue
-                val hasUpdatedVer = availableExt.versionCode > installedExt.versionCode
-                val hasUpdatedLib = availableExt.libVersion > installedExt.libVersion
-                val hasUpdate = hasUpdatedVer || hasUpdatedLib
-                if (hasUpdate) {
-                    extensionsWithUpdate.add(availableExt)
-                }
-            }
-
-            extensionsWithUpdate
+            installedExtensions.mapNotNull(catalogue::availableUpdate)
         }
     }
 

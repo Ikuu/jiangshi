@@ -48,16 +48,18 @@ class ExtensionUpdateJob(private val context: Context, workerParams: WorkerParam
 
     override suspend fun doWork(): Result = coroutineScope {
         val pendingUpdates = try {
-            ExtensionApi().checkForUpdates(context)
+            val catalogue = Injekt.get<ExtensionManager>().refreshCatalogue()
+                ?: return@coroutineScope Result.retry()
+            // Never schedule installations from cached entries during a repository outage.
+            if (catalogue.failed.isNotEmpty() && catalogue.available.isEmpty()) return@coroutineScope Result.retry()
+            ExtensionApi().checkForUpdates(context, catalogue)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             return@coroutineScope Result.failure()
         }
 
         if (pendingUpdates.isNotEmpty()) {
             createUpdateNotification(pendingUpdates)
-        } else {
-            val preferences: PreferencesHelper by injectLazy()
-            preferences.extensionUpdatesCount().set(0)
         }
 
         Result.success()
@@ -67,7 +69,6 @@ class ExtensionUpdateJob(private val context: Context, workerParams: WorkerParam
         val extensions = extensionsList.toMutableList()
         val basePreferences: BasePreferences by injectLazy()
         val preferences: PreferencesHelper by injectLazy()
-        preferences.extensionUpdatesCount().set(extensions.size)
         val extensionsInstalledByApp by lazy {
             if (basePreferences.extensionInstaller().get() == ExtensionInstaller.SHIZUKU) {
                 if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {

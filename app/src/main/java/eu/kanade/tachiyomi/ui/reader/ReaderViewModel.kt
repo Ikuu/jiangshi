@@ -9,7 +9,6 @@ import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.models.Chapter
-import eu.kanade.tachiyomi.data.database.models.History
 import eu.kanade.tachiyomi.data.database.models.defaultReaderType
 import eu.kanade.tachiyomi.data.database.models.orientationType
 import eu.kanade.tachiyomi.data.database.models.readingModeType
@@ -52,7 +51,6 @@ import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
-import java.util.Date
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +84,6 @@ import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.chapter.models.ChapterUpdate
 import yokai.domain.download.DownloadPreferences
-import yokai.domain.history.interactor.GetHistory
 import yokai.domain.history.interactor.UpsertHistory
 import yokai.domain.library.LibraryPreferences
 import yokai.domain.manga.interactor.GetManga
@@ -130,7 +127,6 @@ class ReaderViewModel(
     private val updateChapter: UpdateChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
-    private val getHistory: GetHistory by injectLazy()
     private val upsertHistory: UpsertHistory by injectLazy()
     private val insertReadingSession: InsertReadingSession by injectLazy()
     private val getReadingSessions: GetReadingSessions by injectLazy()
@@ -170,9 +166,9 @@ class ReaderViewModel(
     /**
      * The time the chapter was started reading
      */
-    private var chapterReadStartTime: Long? = null
+    private val historyTimer = ChapterHistoryTimer()
 
-    /** Times reading for the stats screen. Separate from [chapterReadStartTime], which feeds history. */
+    /** Times reading for the stats screen. Separate from [historyTimer], which feeds history. */
     private val readingSessionTimer = ReadingSessionTimer()
     private var readingSessionTarget: ReadingSessionTimer.Target? = null
 
@@ -846,31 +842,17 @@ class ReaderViewModel(
     }
 
     fun restartReadTimer() {
-        chapterReadStartTime = Date().time
+        historyTimer.start(android.os.SystemClock.elapsedRealtime())
     }
 
     fun flushReadTimer() {
-        getCurrentChapter()?.let {
-            viewModelScope.launchNonCancellableIO {
-                saveChapterHistory(it)
-            }
-        }
-    }
-
-    /**
-     * Saves this [readerChapter] last read history.
-     */
-    private suspend fun saveChapterHistory(readerChapter: ReaderChapter) {
+        val duration = historyTimer.stop(android.os.SystemClock.elapsedRealtime()) ?: return
+        val chapterId = getCurrentChapter()?.chapter?.id ?: return
         if (preferences.incognitoMode().get()) return
-
-        val endTime = Date().time
-        val sessionReadDuration = chapterReadStartTime?.let { endTime - it } ?: 0
-        val history = History.create(readerChapter.chapter).apply {
-            last_read = endTime
-            time_read = sessionReadDuration
+        val lastRead = System.currentTimeMillis()
+        viewModelScope.launchNonCancellableIO {
+            upsertHistory.await(chapterId, lastRead, duration)
         }
-        upsertHistory.await(history)
-        chapterReadStartTime = null
     }
 
     /**

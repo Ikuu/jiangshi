@@ -7,6 +7,7 @@ import android.os.Parcelable
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.extension.api.ExtensionApi
+import eu.kanade.tachiyomi.extension.api.ExtensionCatalogue
 import eu.kanade.tachiyomi.extension.installer.ShizukuInstaller
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
@@ -21,11 +22,15 @@ import eu.kanade.tachiyomi.util.system.withIOContext
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.parcelize.Parcelize
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -140,36 +145,42 @@ class ExtensionManager(
         ) {
             withIOContext {
                 try {
-                    findAvailableExtensions()
-                    val pendingUpdates = ExtensionApi().checkForUpdates(
-                        context,
-                        availableExtensionsFlow.value.takeIf { it.isNotEmpty() },
-                    )
-                    preferences.extensionUpdatesCount().set(pendingUpdates.size)
-                    preferences.lastExtCheck().set(Date().time)
-                } catch (_: Exception) {
+                    val catalogue = refreshCatalogue() ?: return@withIOContext
+                    if (catalogue.failed.isEmpty()) {
+                        api.refreshRepositoryDetails()
+                        preferences.lastExtCheck().set(Date().time)
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Logger.e(e) { "Failed to check extension updates" }
                 }
             }
         }
     }
 
-    /**
-     * Finds the available extensions in the [api] and updates [availableExtensionsFlow].
-     */
+    private val catalogueLock = Mutex()
+
     suspend fun findAvailableExtensions() {
-        val extensions: List<Extension.Available> = try {
+        refreshCatalogue()
+    }
+
+    internal suspend fun refreshCatalogue(): ExtensionCatalogue? = catalogueLock.withLock {
+        val catalogue = try {
             api.findExtensions()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.e(e) { "Failed to find available extensions" }
-            return
+            return@withLock null
         }
 
-        enableAdditionalSubLanguages(extensions)
-
+        enableAdditionalSubLanguages(catalogue.available)
+        val extensions = catalogue.displayList(_availableExtensionsFlow.value)
         _availableExtensionsFlow.value = extensions
-        updatedInstalledExtensionsStatuses(extensions)
+        _installedExtensionsFlow.update { installed -> installed.map(catalogue::refresh) }
+        preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
         setupAvailableSourcesMap()
         emitToInstaller("Finished/Available/${extensions.size}", (InstallStep.Done to null))
+        catalogue
     }
 
     /**
@@ -210,51 +221,6 @@ class ExtensionManager(
     }
 
     fun getStubSource(id: Long) = availableSources[id]
-
-    /**
-     * Sets the update field of the installed extensions with the given [availableExtensions].
-     *
-     * @param availableExtensions The list of extensions given by the [api].
-     */
-    private fun updatedInstalledExtensionsStatuses(availableExtensions: List<Extension.Available>) {
-        if (availableExtensions.isEmpty()) {
-            preferences.extensionUpdatesCount().set(0)
-            return
-        }
-        val mutInstalledExtensions = installedExtensionsFlow.value.toMutableList()
-        var changed = false
-        var hasUpdateCount = 0
-        for ((index, installedExt) in mutInstalledExtensions.withIndex()) {
-            val pkgName = installedExt.pkgName
-            val availableExt = availableExtensions.find { it.pkgName == pkgName }
-
-            if (availableExt == null != installedExt.isObsolete) {
-                mutInstalledExtensions[index] = installedExt.copy(isObsolete = true)
-                changed = true
-            }
-            if (availableExt != null) {
-                val hasUpdate = installedExt.updateExists(availableExt)
-                if (installedExt.hasUpdate != hasUpdate) {
-                    mutInstalledExtensions[index] = installedExt.copy(
-                        hasUpdate = hasUpdate,
-                        repoUrl = availableExt.repoUrl,
-                        apkUrl = availableExt.apkUrl,
-                    )
-                    hasUpdateCount++
-                } else {
-                    mutInstalledExtensions[index] = installedExt.copy(
-                        repoUrl = availableExt.repoUrl,
-                        apkUrl = availableExt.apkUrl,
-                    )
-                }
-                changed = true
-            }
-        }
-        if (changed) {
-            _installedExtensionsFlow.value = mutInstalledExtensions
-        }
-        preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
-    }
 
     /**
      * Returns a flow of the installation process for the given extension. It will complete

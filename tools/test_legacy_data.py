@@ -47,6 +47,12 @@ class LegacyDataTest(unittest.TestCase):
                         dict(historyChapterId=1, historyLastRead=110, historyTimeRead=2000))
         self.assertEqual(self.db.execute("SELECT * FROM history").fetchall(), [(1, 1, 110, 62000)])
 
+    def test_late_reader_write_cannot_rewind_last_read(self):
+        for end, elapsed in ((3000, 1000), (2000, 500)):
+            self.db.execute(sql("history", "upsert"), dict(
+                historyChapterId=1, historyLastRead=end, historyTimeRead=elapsed))
+        self.assertEqual(self.db.execute("SELECT * FROM history").fetchall(), [(1, 1, 3000, 1500)])
+
     def test_matching_urls_are_scoped_to_the_series(self):
         self.snapshot(1, 100, 60000)
         self.snapshot(2, 150, 2000)

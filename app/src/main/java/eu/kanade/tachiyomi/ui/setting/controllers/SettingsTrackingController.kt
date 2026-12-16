@@ -335,11 +335,7 @@ class SettingsTrackingController :
         val activity = activity ?: return
         view?.snack(MR.strings.sending_pending_updates)
         viewScope.launchIO {
-            val trackersLeft = DelayedTrackingUpdateJob.sendQueued()
-            trackManager.suwayomi.sendAllPendingMarks()
-            trackManager.kavita.sendAllPendingMarks()
-            val left = trackersLeft + trackManager.suwayomi.allPendingMarks().size +
-                trackManager.suwayomi.allPendingBookmarks().size + trackManager.kavita.allPendingMarks().size
+            val left = DelayedTrackingUpdateJob.sendQueued()
             withUIContext {
                 view?.snack(
                     if (left == 0) {
@@ -356,7 +352,7 @@ class SettingsTrackingController :
         if (updates.isEmpty()) return
         val trackerEntries = updates.filterIsInstance<PendingUpdate.Tracker>().map { it.entry }.toSet()
         if (trackerEntries.isNotEmpty()) {
-            preferences.trackingsToAddOnline().set(preferences.trackingsToAddOnline().get() - trackerEntries)
+            preferences.updatePendingTracks { it - trackerEntries }
         }
         val marks = updates.filterIsInstance<PendingUpdate.SuwayomiMark>().map { it.mark }
         if (marks.isNotEmpty()) viewScope.launchIO { trackManager.suwayomi.discardPendingMarks(marks) }

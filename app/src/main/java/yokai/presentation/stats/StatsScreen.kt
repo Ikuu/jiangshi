@@ -39,6 +39,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import yokai.domain.stats.ReadingSuggestion
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -212,6 +214,10 @@ private fun StatsContent(
                         }
                     }
                 }
+            }
+
+            state.library?.takeIf { it.unreadChapters > 0 }?.let { library ->
+                item(key = "reading_suggestions") { ReadingChoices(library.suggestions, time, openManga) }
             }
 
             item(key = "period") { PeriodSelector(state.period, onPeriodChange) }
@@ -691,6 +697,57 @@ private fun LazyListScope.milestonesSection(milestones: Milestones, time: (Long)
     }
 }
 
+@Composable
+private fun ReadingChoices(choices: List<ReadingSuggestion>, time: (Long) -> String, openManga: (Manga) -> Unit) {
+    var minutes by rememberSaveable { mutableStateOf(15) }
+    val options = listOf(5, 15, 30, 60)
+    val matches = remember(choices, minutes) { ReadingSuggestion.forMinutes(choices, minutes) }
+    Card {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(MR.strings.stats_read_next), style = MaterialTheme.typography.titleSmall)
+            if (choices.isEmpty()) {
+                Text(stringResource(MR.strings.stats_need_pace), style = MaterialTheme.typography.bodyMedium)
+                return@Column
+            }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = minutes == option,
+                        onClick = { minutes = option },
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                        icon = {},
+                    ) {
+                        Text(stringResource(MR.strings.stats_duration_minutes, option), maxLines = 1)
+                    }
+                }
+            }
+            if (matches.isEmpty()) {
+                Text(stringResource(MR.strings.stats_no_fit), style = MaterialTheme.typography.bodyMedium)
+            }
+            matches.forEach { pick ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { openManga(pick.manga) }.padding(vertical = 4.dp),
+                ) {
+                    MangaCover(data = pick.manga, ratio = MangaCoverRatio.BOOK, shape = RoundedCornerShape(6.dp), modifier = Modifier.width(40.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(pick.manga.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(MR.strings.stats_estimate, pick.chapter.name, time(pick.duration)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                }
+            }
+        }
+    }
+}
+
 private fun LazyListScope.librarySection(
     library: StatsScreenModel.LibrarySummary,
     time: (Long) -> String,
@@ -708,6 +765,9 @@ private fun LazyListScope.librarySection(
                 StatTile(stringResource(MR.strings.stats_backlog), time(it), Modifier.fillMaxWidth())
             }
         }
+    }
+    if (library.history.isNotEmpty()) {
+        item(key = "library_trend") { BacklogChart(library.history) }
     }
     item(key = "library_status") {
         Card {

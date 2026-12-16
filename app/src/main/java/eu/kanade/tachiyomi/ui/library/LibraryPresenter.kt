@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.library
 
+import yokai.domain.stats.Backlog
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.core.preference.minusAssign
 import eu.kanade.tachiyomi.core.preference.plusAssign
@@ -872,6 +873,7 @@ class LibraryPresenter(
             getPreferencesFlow(),
             forceUpdateEvent.receiveAsFlow(),
         ) { dbCategories, libraryMangaList, prefs, _ ->
+            Backlog.record(preferences.dailyBacklog(), libraryMangaList)
             groupType = prefs.groupType
             mangaCategoryIds = libraryMangaList
                 .filter { it.manga.id != null }

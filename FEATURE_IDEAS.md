@@ -1,6 +1,6 @@
 # Feature ideas
 
-Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to on 2026-12-02 and checked against 1.12.1 on 2026-12-02. Open ideas are grouped by area, with done ones and the release they shipped in at the end.
+Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, checked against 1.13.0 on 2026-12-16. Open ideas are grouped by area, with done ones and the release they shipped in at the end.
 
 ## To do
 
@@ -39,7 +39,6 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **Export statistics** | Save reading sessions as a CSV file | Small |
 | **Older reading in Statistics** | Chapters read before 1.5.0 count towards Statistics, estimated from the time read and date already in history, and marked as estimated | Small to medium |
 | **Reading done elsewhere** | Chapters that sync finds read in Kavita's web reader or Suwayomi's WebUI add estimated sessions to Statistics, marked as read elsewhere, so reading at the PC counts towards the streak and goal | Small to medium |
-| **Backlog trend** | Save the unread count once a day and chart it, so Month in review can say how much the backlog grew or shrank, and Statistics whether you're keeping up with new releases | Small to medium |
 | **Statistics widget** | A home screen widget with the current streak and today's progress towards the goal. The app already has a widget module to build on | Medium |
 
 ### Series pages and reader
@@ -47,13 +46,13 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | Idea | What you'd get | Effort |
 | --- | --- | --- |
 | **Finish by a date** | Set a date to finish a series, and its page says how much a day that needs, next to the time left | Small |
-| **Time left in the chapter** | The reader's menu says roughly how long the rest of the chapter would take at your pace | Small |
 | **Caught up, and next chapter expected** | Work out how often a series gets new chapters from their upload dates and show "Caught up · new chapters about every 7 days, next around 9 Dec", with a Waiting for list. A series well past its usual gap is flagged, as its source may have broken or moved | Small |
 | **Summary when leaving the reader** | A short message on closing the reader, such as "24 min · 3 chapters · today's goal met" | Small |
 
 ## Known follow-ups
 
-- [ ] **Linked series during library updates.** Library updates bring in chapters read on a Suwayomi server, but don't pass them on to a linked Kavita series. That happens when the series is opened.
+- [ ] **1.13.0 live sync.** A synthetic tablet library covered backup round trips, the time estimate, suggestions and the backlog chart. Check background forwarding and retries against disposable Kavita and Suwayomi servers.
+
 - [ ] **1.8.0 features partly tested on a device.** On the tablet (2026-11-22), server status reached both servers, the settings appear, the sessions list opens with chapter names, and Linked series lists the Suwayomi series. Still to try: actually linking two series (including one outside the library, from 1.9.0), a recap notification, downloading ahead after finishing a Suwayomi chapter, and deleting a session.
 - [ ] **Goal progress between chapters untested in the reader.** The Statistics milestones were checked on the tablet (2026-11-23), but the card on the page between chapters, the nudge and the milestone notification haven't been seen on a device yet.
 - [ ] **1.11.0 untested on a device.** Month in review, a finished series reaching a milestone between chapters, and Carry on in a linked series after the last chapter haven't been tried on the tablet. The Read button sits on the page between chapters, so check a tap there opens the other series without the reader's tap zones getting in the way.
@@ -97,6 +96,8 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **Carry on in the linked series** | After the last chapter of a linked series, the page between chapters offers the next unread chapter in the series on the other server, with a Read button | 1.11.0 |
 | **Sequels from Kavita** | Related series in the series menu lists the series Kavita relates to this one, and after the last chapter the page between chapters offers the sequel, picking up where you are on Kavita | 1.12.0 |
 | **Related series covers** | Related series shows covers labelled with the relation, with a tick once read and a bar once started, in place of a text list | 1.12.1 |
+| **Linked series during library updates** | Newly read Suwayomi chapters pass on to the linked Kavita series in the background | 1.13.0 |
+| **Portable links** | Backups match links and pending updates by source and series URL after a move | 1.13.0 |
 
 ### Statistics and goals
 
@@ -114,8 +115,10 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **Milestones** | Round numbers reached for chapters, hours, pages, series and days in a row on the Statistics page, with the next ones to aim for, personal bests and an optional notification. Series finished aren't counted, as reading sessions don't say when a series is complete | 1.10.0 |
 | **Month in review** | The year in review for a single month, with a chart of each day and arrows to step through the months | 1.11.0 |
 | **Finished series** | Series that have finished publishing with every chapter read count as finished, dated by the session that finished the last chapter they needed. A milestone, on the Finished list for the period, and in the year and month reviews | 1.11.0 |
+| **Backlog trend** | Unread counts over the last 30 days and in Month in review | 1.13.0 |
+| **What can I read?** | Suggestions from the library for the time available | 1.13.0 |
 
-### Series pages
+### Series pages and reader
 
 | Idea | What you got | Released |
 | --- | --- | --- |
@@ -123,3 +126,4 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, last added to 
 | **Time left at your pace** | Series pages estimate how long the unread chapters would take | 1.7.0 |
 | **Goal progress between chapters** | The page between chapters shows the reading goal with the chapter just finished counted, the streak, and any milestone it reached | 1.10.0 |
 | **"One more chapter" nudge** | When the goal is nearly met, the page between chapters says how much is left, estimating chapters from the series' pace for goals in minutes | 1.10.0 |
+| **Time left in the chapter** | The reader menu estimates the time after the visible page or spread | 1.13.0 |

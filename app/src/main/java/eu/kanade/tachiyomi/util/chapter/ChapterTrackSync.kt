@@ -131,12 +131,12 @@ private fun delayTrackingUpdate(
     newChapterRead: Float,
     track: Track,
 ) {
-    val trackings = preferences.trackingsToAddOnline().get().toMutableSet()
-    val currentTracking = trackings.find { it.startsWith("$mangaId:${track.sync_id}:") }
-    // Rereading an earlier chapter shouldn't lower a pending update
-    val queuedChapterRead = currentTracking?.substringAfterLast(":")?.toFloatOrNull() ?: 0f
-    trackings.remove(currentTracking)
-    trackings.add("$mangaId:${track.sync_id}:${maxOf(newChapterRead, queuedChapterRead)}")
-    preferences.trackingsToAddOnline().set(trackings)
+    mangaId ?: return
+    val prefix = "$mangaId:${track.sync_id}:"
+    preferences.updatePendingTracks { pending ->
+        val earlier = pending.filter { it.startsWith(prefix) }
+        val furthest = earlier.mapNotNull { it.substringAfterLast(':').toFloatOrNull() }.maxOrNull() ?: 0f
+        pending - earlier.toSet() + "$prefix${maxOf(newChapterRead, furthest)}"
+    }
     DelayedTrackingUpdateJob.setupTask(preferences.context)
 }

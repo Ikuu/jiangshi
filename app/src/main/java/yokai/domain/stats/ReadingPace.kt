@@ -16,7 +16,7 @@ data class UnreadEntry(
          * of pages left is used first, as it's what the reader saw.
          */
         fun of(lastPageRead: Int, pagesLeft: Int, pageCount: Int?): UnreadEntry {
-            val started = lastPageRead > 0
+            val started = lastPageRead > 0 || pagesLeft > 0
             val total = pageCount?.takeIf { it > 0 } ?: (lastPageRead + pagesLeft).takeIf { started && pagesLeft > 0 }
             val left = when {
                 total == null -> null
@@ -32,6 +32,13 @@ data class UnreadEntry(
 
 /** How long reading takes: per page, and per chapter for entries whose length isn't known. */
 data class Pace(val perPage: Double?, val perChapter: Double?) {
+
+    /** Time after the visible page or spread. The reader reports one-based page numbers. */
+    fun afterPage(page: Int, total: Int, doublePage: Boolean): Long? {
+        val left = total - page - if (doublePage) 1 else 0
+        if (page < 1 || left <= 0) return null
+        return timeLeft(listOf(UnreadEntry(left.toDouble() / total, left)))?.takeIf { it > 0 }
+    }
 
     /**
      * Time to read [entries]: pages left times the time per page where the length is known, and the time

@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
 import eu.kanade.tachiyomi.data.track.PendingReadMarks
 import eu.kanade.tachiyomi.data.track.TrackService
@@ -105,12 +106,20 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
         val keys = ids.map { it.toString() }
         pending.add(mangaId, keys, read)
         try {
-            api.setChaptersRead(manga.url, ids, read)
-            pending.remove(mangaId, keys, read)
+            sendMarks(mangaId, manga.url, keys, read)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not update read chapters on Kavita for ${manga.url}, will try again" }
+        } finally {
+            if (pending.forManga(mangaId).isNotEmpty()) DelayedTrackingUpdateJob.setupTask(context)
         }
     }
+
+    private suspend fun sendMarks(mangaId: Long, url: String, keys: List<String>, read: Boolean) =
+        pending.send(mangaId, keys, read) { waiting ->
+            api.setChaptersRead(url, waiting.map { it.toInt() }, read)
+            waiting
+        }
 
     /** Read marks still to send, keyed by Kavita chapter ID. */
     fun allPendingMarks(): List<PendingReadMarks.Mark> = pending.all()
@@ -124,11 +133,10 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
     suspend fun sendPendingMarks(manga: Manga) {
         val mangaId = manga.id ?: return
         pending.forManga(mangaId).entries.groupBy({ it.value }, { it.key }).forEach { (read, keys) ->
-            val ids = keys.mapNotNull { it.toIntOrNull() }
             try {
-                if (ids.isNotEmpty()) api.setChaptersRead(manga.url, ids, read)
-                pending.remove(mangaId, keys, read)
+                sendMarks(mangaId, manga.url, keys, read)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.w(e) { "Could not send waiting read marks to Kavita for ${manga.url}" }
             }
         }
@@ -137,7 +145,7 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
     /** Tries to send every waiting mark now, rather than on each series' next sync. */
     suspend fun sendAllPendingMarks() {
         pending.all().map { it.mangaId }.distinct().forEach { mangaId ->
-            getManga.awaitById(mangaId)?.let { sendPendingMarks(it) }
+            getManga.awaitById(mangaId)?.takeIf { accept(sourceManager.getOrStub(it.source)) }?.let { sendPendingMarks(it) }
         }
     }
 

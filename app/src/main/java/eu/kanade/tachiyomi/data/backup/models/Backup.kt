@@ -17,6 +17,7 @@ data class Backup(
     @ProtoNumber(105) var backupSourcePreferences: List<BackupSourcePreferences> = emptyList(),
     // Jiangshi only, numbered well clear of fields other forks add
     @ProtoNumber(900) var backupReadingSessions: List<BackupReadingSession> = emptyList(),
+    @ProtoNumber(901) val backupSync: List<BackupSync> = emptyList(),
 ) {
 
     companion object {

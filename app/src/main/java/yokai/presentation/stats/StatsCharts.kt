@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.compose.stringResource
 import java.time.LocalDate
+import java.text.NumberFormat
 import java.time.temporal.TemporalAdjusters
 import java.time.DayOfWeek
 import kotlin.math.floor
@@ -386,6 +387,38 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hero: 
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             fontSize = if (hero) 48.sp else MaterialTheme.typography.titleLarge.fontSize,
+        )
+    }
+}
+
+@Composable
+internal fun BacklogChart(history: Map<LocalDate, Int>) {
+    val dates = history.keys.sorted()
+    if (dates.isEmpty()) return
+    Card {
+        CardTitle(stringResource(MR.strings.stats_backlog_trend))
+        if (dates.size == 1) {
+            Text(stringResource(MR.strings.stats_backlog_start), style = MaterialTheme.typography.bodyMedium)
+            return@Card
+        }
+        val formatter = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+        val labels = dates.map(formatter::format)
+        val counts = dates.map { history.getValue(it).toLong() }
+        val numbers = NumberFormat.getIntegerInstance()
+        val change = counts.last() - counts.first()
+        val difference = (if (change > 0) "+" else "") + numbers.format(change)
+        ColumnChart(
+            values = counts,
+            labels = labels,
+            axisLabel = { if (it == 0 || it == dates.lastIndex) labels[it] else null },
+            formatValue = { numbers.format(it) },
+            summary = stringResource(
+                MR.strings.stats_backlog_change,
+                numbers.format(counts.first()),
+                numbers.format(counts.last()),
+                difference,
+            ),
+            chartHeight = 96.dp,
         )
     }
 }

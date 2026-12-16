@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
 import eu.kanade.tachiyomi.data.track.PendingReadMarks
 import eu.kanade.tachiyomi.data.track.TrackService
@@ -143,11 +144,13 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         if (numbers.isEmpty()) return
         setPendingMarks(mangaId, numbers, read)
         try {
-            val matched = api.setChaptersRead(seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId)), numbers, read, updateServerTrackers)
-            clearPendingMarks(mangaId, matched, read)
+            val url = seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId))
+            sendReadMarks(mangaId, url, numbers, read, updateServerTrackers)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logger.w(e) { "Could not update read chapters on Suwayomi for ${manga.url}, will try again" }
+        } finally {
+            if (pending.forManga(mangaId).isNotEmpty()) DelayedTrackingUpdateJob.setupTask(context)
         }
     }
 
@@ -162,15 +165,13 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         if (numbers.isEmpty()) return
         pendingBookmarks.add(mangaId, numbers, bookmarked)
         try {
-            val matched = api.setChaptersBookmarked(
-                seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId)),
-                numbers.mapTo(mutableSetOf()) { it.toFloat() },
-                bookmarked,
-            )
-            pendingBookmarks.remove(mangaId, matched.map { it.toString() }, bookmarked)
+            val url = seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId))
+            sendBookmarks(mangaId, url, numbers, bookmarked)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logger.w(e) { "Could not update bookmarks on Suwayomi for ${manga.url}, will try again" }
+        } finally {
+            if (pendingBookmarks.forManga(mangaId).isNotEmpty()) DelayedTrackingUpdateJob.setupTask(context)
         }
     }
 
@@ -188,8 +189,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         val mangaId = manga.id ?: return
         pendingBookmarks.forManga(mangaId).entries.groupBy({ it.value }, { it.key }).forEach { (bookmarked, numbers) ->
             try {
-                val matched = api.setChaptersBookmarked(url, numbers.mapNotNullTo(mutableSetOf()) { it.toFloatOrNull() }, bookmarked)
-                pendingBookmarks.remove(mangaId, matched.map { it.toString() }, bookmarked)
+                sendBookmarks(mangaId, url, numbers, bookmarked)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Logger.w(e) { "Could not send waiting bookmarks to Suwayomi for ${manga.url}" }
@@ -252,8 +252,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         val mangaId = manga.id ?: return
         pendingMarks(mangaId).entries.groupBy({ it.value }, { it.key }).forEach { (read, numbers) ->
             try {
-                val matched = api.setChaptersRead(url, numbers.toSet(), read, updateServerTrackers = false)
-                clearPendingMarks(mangaId, matched, read)
+                sendReadMarks(mangaId, url, numbers, read, updateServerTrackers = false)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Logger.w(e) { "Could not send waiting read marks to Suwayomi for ${manga.url}" }
@@ -265,6 +264,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
     suspend fun sendAllPendingMarks() {
         (allPendingMarks() + allPendingBookmarks()).map { it.mangaId }.distinct().forEach { mangaId ->
             val manga = getManga.awaitById(mangaId) ?: return@forEach
+            if (!accept(sourceManager.getOrStub(manga.source))) return@forEach
             val url = seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId))
             sendPendingMarks(manga, url)
             sendPendingBookmarks(manga, url)
@@ -274,8 +274,22 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
     private suspend fun setPendingMarks(mangaId: Long, numbers: Set<Float>, read: Boolean) =
         pending.add(mangaId, numbers.map { it.toString() }, read)
 
-    private suspend fun clearPendingMarks(mangaId: Long, numbers: Collection<Float>, read: Boolean) =
-        pending.remove(mangaId, numbers.map { it.toString() }, read)
+    private suspend fun sendReadMarks(
+        mangaId: Long,
+        url: String,
+        numbers: Collection<Float>,
+        read: Boolean,
+        updateServerTrackers: Boolean,
+    ) = pending.send(mangaId, numbers.map { it.toString() }, read) { waiting ->
+        api.setChaptersRead(url, waiting.mapTo(mutableSetOf()) { it.toFloat() }, read, updateServerTrackers)
+            .map { it.toString() }
+    }
+
+    private suspend fun sendBookmarks(mangaId: Long, url: String, numbers: List<String>, bookmarked: Boolean) =
+        pendingBookmarks.send(mangaId, numbers, bookmarked) { waiting ->
+            api.setChaptersBookmarked(url, waiting.mapTo(mutableSetOf()) { it.toFloat() }, bookmarked)
+                .map { it.toString() }
+        }
 
     /**
      * Brings in chapters read and pages reached on the server, matching chapters by number, and saves them.
@@ -290,7 +304,12 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
      * both, and after that the server decides, apart from bookmarks still waiting to be sent.
      * Returns whether any chapter changed.
      */
-    suspend fun syncChapterProgress(manga: Manga, chapters: List<Chapter>, tracks: List<Track>): Boolean {
+    internal suspend fun syncChapterProgress(
+        manga: Manga,
+        chapters: List<Chapter>,
+        tracks: List<Track>,
+        onRead: suspend (List<Chapter>) -> Unit,
+    ): Boolean {
         val mangaId = manga.id ?: return false
         val url = seriesUrl(manga, tracks)
         sendPendingMarks(manga, url)
@@ -353,46 +372,12 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
             }
         }
 
-        val updates = chapters.mapNotNull { chapter ->
-            if (chapter.chapter_number < 0f) return@mapNotNull null
-            val matches = remote[chapter.chapter_number] ?: return@mapNotNull null
-            val readChanged = chapter.chapter_number !in stillPending && syncReadFrom(chapter, matches, serverDecidesUnread)
-            val bookmarkChanged = chapter.chapter_number !in bookmarksPending &&
-                syncBookmarkFrom(chapter, matches, serverDecidesUnbookmark = bookmarksSyncedBefore)
-            if (readChanged || bookmarkChanged) chapter.toProgressUpdate() else null
-        }
+        val (updates, newlyRead) = applyServerProgress(
+            chapters, remote, stillPending, bookmarksPending, serverDecidesUnread, bookmarksSyncedBefore,
+        )
         if (updates.isEmpty()) return false
-        updateChapter.awaitAll(updates)
-        return true
-    }
-
-    /** Applies the server's read status and page to [chapter]. Returns whether it changed. */
-    private fun syncReadFrom(chapter: Chapter, matches: List<ChapterNode>, serverDecidesUnread: Boolean): Boolean {
-        val furthestPage = matches.maxOf { it.lastPageRead }
-        val pagesLeft = (matches.maxOf { it.pageCount } - furthestPage).coerceAtLeast(0)
-        val isReadOnServer = matches.any { it.isRead }
-        if (chapter.read) {
-            if (isReadOnServer || !serverDecidesUnread) return false
-            chapter.read = false
-            chapter.last_page_read = furthestPage
-            chapter.pages_left = pagesLeft
-        } else if (isReadOnServer) {
-            chapter.read = true
-        } else if (furthestPage > chapter.last_page_read) {
-            chapter.last_page_read = furthestPage
-            chapter.pages_left = pagesLeft
-        } else {
-            return false
-        }
-        return true
-    }
-
-    /** Applies the server's bookmark to [chapter]. Returns whether it changed. */
-    private fun syncBookmarkFrom(chapter: Chapter, matches: List<ChapterNode>, serverDecidesUnbookmark: Boolean): Boolean {
-        val isBookmarkedOnServer = matches.any { it.isBookmarked }
-        if (chapter.bookmark == isBookmarkedOnServer) return false
-        if (chapter.bookmark && !serverDecidesUnbookmark) return false
-        chapter.bookmark = isBookmarkedOnServer
+        if (!updateChapter.awaitAll(updates.map { it.toProgressUpdate() })) return false
+        if (newlyRead.isNotEmpty()) onRead(newlyRead)
         return true
     }
 

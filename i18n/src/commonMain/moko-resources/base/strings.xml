@@ -999,6 +999,14 @@
     <string name="stats_section_library">Library</string>
     <string name="stats_library_series">Series in library</string>
     <string name="stats_unread_chapters">Unread chapters</string>
+    <string name="reader_time_left">About %1$s left</string>
+    <string name="stats_read_next">What can I read?</string>
+    <string name="stats_no_fit">None of your next chapters fit this time.</string>
+    <string name="stats_need_pace">Read 50 pages to estimate known lengths or finish 3 chapters to estimate other entries.</string>
+    <string name="stats_estimate">%1$s · about %2$s</string>
+    <string name="stats_backlog_trend">Unread chapters over time</string>
+    <string name="stats_backlog_start">Today is your first count. Come back another day to see the trend.</string>
+    <string name="stats_backlog_change">%1$s → %2$s (%3$s)</string>
     <string name="stats_backlog">Time to clear unread</string>
     <string name="stats_by_status">By status</string>
     <string name="stats_by_source">By source</string>

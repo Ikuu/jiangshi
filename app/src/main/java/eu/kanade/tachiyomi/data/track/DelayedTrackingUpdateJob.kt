@@ -12,7 +12,10 @@ import androidx.work.WorkerParameters
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -39,8 +42,21 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
         private const val TAG = "DelayedTrackingUpdate"
         private const val MAX_ATTEMPTS = 8
 
-        /** Sends the queued tracker updates, and returns how many are still waiting. */
+        private val sending = Mutex()
+
+        /** Serialize manual and background retries. A successful retry only clears its own snapshot. */
         suspend fun sendQueued(): Int = withContext(Dispatchers.IO) {
+            sending.withLock {
+                val manager = Injekt.get<TrackManager>()
+                val remaining = sendTrackers()
+                manager.suwayomi.sendAllPendingMarks()
+                manager.kavita.sendAllPendingMarks()
+                remaining + manager.suwayomi.allPendingMarks().size +
+                    manager.suwayomi.allPendingBookmarks().size + manager.kavita.allPendingMarks().size
+            }
+        }
+
+        private suspend fun sendTrackers(): Int {
             val preferences = Injekt.get<PreferencesHelper>()
             val trackManager = Injekt.get<TrackManager>()
             val getManga = Injekt.get<GetManga>()
@@ -68,12 +84,13 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
                     val trackChapter = tC.second
                     val service = trackManager.getService(trackChapter.first)
                     val track = trackList.find { track -> track.sync_id == trackChapter.first }
-                    if (service != null && track != null) {
+                    if (service != null && track != null && trackChapter.second >= track.last_chapter_read) {
                         try {
                             track.last_chapter_read = trackChapter.second
                             service.update(track, true)
                             insertTrack.await(track)
                         } catch (e: Exception) {
+                            if (e is CancellationException) throw e
                             Logger.e(e) { "Unable to update tracker [tracker id ${track.sync_id}]" }
                             // Network being up doesn't mean the tracker is reachable (e.g. a VPN still
                             // connecting), so keep it for the next attempt
@@ -83,9 +100,7 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
                 }
             }
             // Re-read so entries queued while this ran aren't lost
-            val remaining = preferences.trackingsToAddOnline().get() - handled
-            preferences.trackingsToAddOnline().set(remaining)
-            remaining.size
+            return preferences.updatePendingTracks { it - handled }.size
         }
 
         fun setupTask(context: Context) {
@@ -93,6 +108,7 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
                 Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             val request = OneTimeWorkRequestBuilder<DelayedTrackingUpdateJob>()
                 .setConstraints(constraints)
+                .setInitialDelay(20, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 20, TimeUnit.SECONDS)
                 .addTag(TAG)
                 .build()

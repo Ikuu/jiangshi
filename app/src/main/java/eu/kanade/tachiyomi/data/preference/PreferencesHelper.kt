@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.preference
 
 import android.content.Context
+import yokai.domain.stats.Backlog
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.color.DynamicColors
 import eu.kanade.tachiyomi.BuildConfig
@@ -169,6 +170,11 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun trackingsToAddOnline() = preferenceStore.getStringSet(Keys.trackingsToAddOnline, emptySet())
 
+    fun updatePendingTracks(transform: (Set<String>) -> Set<String>): Set<String> = synchronized(preferenceStore) {
+        val pref = trackingsToAddOnline()
+        transform(pref.get()).also { pref.set(it) }
+    }
+
     /** Read marks for Suwayomi that haven't reached the server yet, as "mangaId:chapterNumber:read" */
     fun suwayomiPendingMarks() = preferenceStore.getStringSet("suwayomi_pending_marks", emptySet())
 
@@ -189,6 +195,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     /** The reading goal on the Statistics page, as ReadingGoal.encode() gives it, or empty for none */
     fun readingGoal() = preferenceStore.getString("reading_goal", "")
+
+    fun dailyBacklog() = preferenceStore.getStringSet(Backlog.KEY, emptySet())
 
     /** Whether to send a notification when a reading milestone is reached, such as the 1,000th chapter */
     fun milestoneNotifications() = preferenceStore.getBoolean("milestone_notifications", false)

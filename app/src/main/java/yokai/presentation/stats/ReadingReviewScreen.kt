@@ -1,5 +1,6 @@
 package yokai.presentation.stats
 
+import yokai.domain.stats.Backlog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,8 @@ import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import java.text.NumberFormat
 import java.time.LocalTime
+import java.time.LocalDate
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -201,6 +204,10 @@ private fun ReadingReviewContent(
                 }
             }
 
+            if (state.history.size > 1) {
+                item(key = "backlog") { BacklogChart(state.history) }
+            }
+
             item(key = "highlights") {
                 val monthFormat = remember { DateTimeFormatter.ofPattern("MMMM", locale) }
                 val dayFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
@@ -293,6 +300,8 @@ private fun ReadingReviewContent(
 
 class ReadingReviewScreenModel(initialPeriod: ReviewPeriod) : StateScreenModel<ReadingReviewScreenModel.State>(State.Loading) {
 
+    private val preferences: PreferencesHelper by injectLazy()
+    private var history: Map<LocalDate, Int> = emptyMap()
     private val getReadingSessions: GetReadingSessions by injectLazy()
     private val getFinishedSeries: GetFinishedSeries by injectLazy()
     private val getManga: GetManga by injectLazy()
@@ -308,6 +317,7 @@ class ReadingReviewScreenModel(initialPeriod: ReviewPeriod) : StateScreenModel<R
 
     init {
         screenModelScope.launchIO {
+            history = Backlog.decode(preferences.dailyBacklog().get())
             sessions = getReadingSessions.awaitAll()
             finished = getFinishedSeries.await(sessions)
             val keys = sessions.map { StatsScreenModel.SeriesKey(it.mangaSource, it.mangaUrl) }.toSet()
@@ -345,6 +355,7 @@ class ReadingReviewScreenModel(initialPeriod: ReviewPeriod) : StateScreenModel<R
         }
         return State.Success(
             review = review,
+            history = if (period is ReviewPeriod.Month) history.filterKeys { it in period } else emptyMap(),
             periods = ReadingReview.periodsLike(period, sessions, zone).ifEmpty { listOf(period) },
             mangaByKey = mangaByKey,
             entryKinds = entryKinds,
@@ -359,6 +370,7 @@ class ReadingReviewScreenModel(initialPeriod: ReviewPeriod) : StateScreenModel<R
         @Immutable
         data class Success(
             val review: ReadingReview,
+            val history: Map<LocalDate, Int>,
             /** Years or months with any reading, the same kind as the review's, newest first. */
             val periods: List<ReviewPeriod>,
             val mangaByKey: Map<StatsScreenModel.SeriesKey, Manga>,

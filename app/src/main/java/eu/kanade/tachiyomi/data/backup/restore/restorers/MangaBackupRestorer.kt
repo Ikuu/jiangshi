@@ -47,6 +47,7 @@ class MangaBackupRestorer(
         backupCategories: List<BackupCategory>,
         onComplete: (Manga) -> Unit,
         onError: (Manga, Throwable) -> Unit,
+        onRestored: (Manga, Boolean) -> Unit,
     ) {
         val manga = backupManga.getMangaImpl()
         val chapters = backupManga.getChaptersImpl()
@@ -71,6 +72,7 @@ class MangaBackupRestorer(
                 // Fetch rest of manga information
                 restoreExistingManga(manga, chapters, categories, history, tracks, backupCategories, filteredScanlators, customManga)
             }
+            onRestored(manga, dbManga == null)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             onError(manga, e)

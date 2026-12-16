@@ -4,7 +4,11 @@ import android.content.Context
 import android.net.Uri
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
+import eu.kanade.tachiyomi.data.backup.models.BackupSync
+import eu.kanade.tachiyomi.data.backup.models.BackupSeries
 import eu.kanade.tachiyomi.data.backup.models.BackupReadingSession
+import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceBackupRestorer
@@ -27,6 +31,7 @@ class BackupRestorer(
     private val mangaBackupRestorer: MangaBackupRestorer = MangaBackupRestorer(),
     private val preferenceBackupRestorer: PreferenceBackupRestorer = PreferenceBackupRestorer(context),
 ) {
+    private val preferenceStore: PreferenceStore by injectLazy()
     private val insertReadingSession: InsertReadingSession by injectLazy()
     private var restoreAmount = 0
     private var restoreProgress = 0
@@ -84,12 +89,19 @@ class BackupRestorer(
             ensureActive()
             restoreReadingSessions(backup.backupReadingSessions)
 
-            // Restore individual manga
+            val restored = mutableMapOf<BackupSeries, Long>()
+            val inserted = mutableSetOf<Long>()
             backup.backupManga.forEach {
                 ensureActive()
                 mangaBackupRestorer.restoreManga(
                     it,
                     backup.backupCategories,
+                    onRestored = { manga, isNew ->
+                        manga.id?.let { id ->
+                            restored[BackupSeries(manga.source, manga.url)] = id
+                            if (isNew) inserted.add(id)
+                        }
+                    },
                     onComplete = { manga ->
                         restoreProgress += 1
                         showRestoreProgress(restoreProgress, restoreAmount, manga.title)
@@ -100,8 +112,14 @@ class BackupRestorer(
                     },
                 )
             }
+            val links = preferenceStore.getStringSet(BackupSync.LINKS).get()
+            val sync = BackupSync.remap(backup.backupSync, restored, inserted, links)
+            sync.forEach { (key, entries) ->
+                val pref = preferenceStore.getStringSet(key)
+                pref.set(pref.get() + entries)
+            }
+            if (sync.keys.any { it != BackupSync.LINKS }) DelayedTrackingUpdateJob.setupTask(context)
         }
-        // TODO: optionally trigger online library + tracker update
     }
 
     private suspend fun restoreReadingSessions(sessions: List<BackupReadingSession>) {

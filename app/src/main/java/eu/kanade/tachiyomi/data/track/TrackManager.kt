@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track
 
 import android.content.Context
 import eu.kanade.tachiyomi.data.database.models.Chapter
+import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.bangumi.Bangumi
 import eu.kanade.tachiyomi.data.track.kavita.Kavita
@@ -64,6 +65,14 @@ class TrackManager(context: Context) {
     /** Sends chapters bookmarked or unbookmarked in the app to the Suwayomi server they came from. */
     suspend fun updateServerChaptersBookmarked(manga: Manga, chapters: List<Chapter>, bookmarked: Boolean) {
         suwayomi.updateChaptersBookmarked(manga, chapters.map { it.chapter_number }, bookmarked)
+    }
+
+    /** Library updates and series screens must forward the same newly read chapters. */
+    suspend fun syncSuwayomiProgress(manga: Manga, chapters: List<Chapter>, tracks: List<Track>): Boolean {
+        if (!suwayomi.accept(sourceManager.getOrStub(manga.source))) return false
+        return suwayomi.syncChapterProgress(manga, chapters, tracks) { newlyRead ->
+            linkedSeries.markLinked(manga, newlyRead, true)
+        }
     }
 
     fun hasLoggedServices() = services.any { it.isLogged }

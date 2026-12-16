@@ -140,6 +140,7 @@ class LinkedSeries(private val trackManager: TrackManager) {
             ).chapters
             if (chapters.isNotEmpty()) syncChaptersWithSource(chapters, manga, source)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not fetch the chapters of ${manga.url}, linked with another series" }
         }
     }
@@ -180,6 +181,7 @@ class LinkedSeries(private val trackManager: TrackManager) {
             val other = getManga.awaitById(otherId) ?: return
             copyMarks(manga, chapters, other, read)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Logger.w(e) { "Could not mark chapters in the series linked with ${manga.url}" }
         }
     }
@@ -203,7 +205,7 @@ class LinkedSeries(private val trackManager: TrackManager) {
                 chapter.pages_left = 0
             }
         }
-        updateChapter.awaitAll(changed.map { it.toProgressUpdate() })
+        if (!updateChapter.awaitAll(changed.map { it.toProgressUpdate() })) return emptyList()
         Logger.d { "Marked ${changed.size} chapters ${if (read) "read" else "unread"} in ${other.url}, linked with ${manga.url}" }
         trackManager.suwayomi.updateChaptersRead(other, changed.map { it.chapter_number }, read)
         trackManager.kavita.updateChaptersRead(other, changed, read)

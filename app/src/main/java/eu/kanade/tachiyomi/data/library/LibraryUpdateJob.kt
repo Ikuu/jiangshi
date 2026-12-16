@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.library
 
+import yokai.domain.stats.Backlog
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -225,6 +226,12 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             }
             syncSkippedSuwayomiProgress()
             finishUpdates()
+            try {
+                Backlog.record(preferences.dailyBacklog(), getLibraryManga.await())
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.w(e) { "Could not record the library backlog" }
+            }
         }
     }
 
@@ -448,7 +455,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         val suwayomi = trackManager.suwayomi
         if (!suwayomi.accept(sourceManager.getOrStub(manga.source))) return
         val chapters = getChapter.awaitAll(manga.id!!, false)
-        if (suwayomi.syncChapterProgress(manga, chapters, getTrack.awaitAllByMangaId(manga.id))) {
+        if (trackManager.syncSuwayomiProgress(manga, chapters, getTrack.awaitAllByMangaId(manga.id))) {
             sendUpdate(manga.id)
         }
     }

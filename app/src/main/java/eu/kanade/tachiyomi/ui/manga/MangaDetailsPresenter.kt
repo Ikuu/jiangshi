@@ -524,11 +524,7 @@ class MangaDetailsPresenter(
 
     /** Brings in chapters read and pages reached on the Suwayomi server. */
     private suspend fun fetchSuwayomiProgress() {
-        val suwayomi = Injekt.get<TrackManager>().suwayomi
-        if (!suwayomi.accept(source)) return
-        val readBefore = allChapters.filter { it.read }.map { it.id }.toSet()
-        if (!suwayomi.syncChapterProgress(manga, allChapters, tracks)) return
-        markLinkedRead(allChapters.filter { it.read && it.id !in readBefore }.map { it.chapter })
+        if (!Injekt.get<TrackManager>().syncSuwayomiProgress(manga, allChapters, tracks)) return
         getChapters()
         withUIContext { view?.updateChapters() }
     }

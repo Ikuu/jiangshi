@@ -4,6 +4,18 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-16
+
+### Additions
+- In Statistics, choose 5, 15, 30 or 60 minutes under **What can I read?** to find up to three next chapters that fit. Jiangshi uses your reading pace, gives priority to chapters you’ve started and opens the series when you tap a suggestion.
+- The reader menu estimates the time left after the page or spread on screen. The estimate stays hidden in incognito mode and until there’s enough reading history.
+- Statistics shows how the number of unread chapters changed over the last 30 days. Month in review shows the counts for that month. The chart starts with your first library count after updating.
+
+### Fixes
+- Library updates now pass newly read Suwayomi chapters on to the linked Kavita series, even if you never open the series page.
+- Failed read marks and bookmarks retry in the background when connected. Older retries respect newer edits. You can still retry or discard changes in Settings → Tracking → Waiting to send.
+- Backups with library entries and tracking now identify linked series and pending updates by source and series URL. Restoring keeps existing links and only imports pending updates for newly restored series. Older backups used device-specific numbers for these settings, so you may need to link series again when moving devices with an older backup.
+
 ## [1.12.4] - 2026-12-15
 
 ### Fixes

@@ -61,6 +61,7 @@ import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import yokai.presentation.stats.formatReadTime
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import androidx.window.layout.DisplayFeature
@@ -242,6 +243,18 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private var backPressedCallback: OnBackPressedCallback? = null
 
     var isScrollingThroughPagesOrChapters = false
+    private var visiblePage = 0
+    private var chapterSize = 0
+    private var showingSpread = false
+
+    private fun updateRemainingTime() {
+        val remaining = viewModel.pace.value?.afterPage(visiblePage, chapterSize, showingSpread)
+        binding.readerNav.remainingTime.apply {
+            isVisible = remaining != null
+            if (remaining != null) text = getString(MR.strings.reader_time_left, formatReadTime(remaining))
+        }
+    }
+
     private var hingeGapSize = 0
         set(value) {
             field = value
@@ -416,6 +429,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             .filterNotNull()
             .onEach(::setChapters)
             .launchIn(lifecycleScope)
+
+        viewModel.pace.onEach { updateRemainingTime() }.launchIn(lifecycleScope)
 
         viewModel.eventFlow
             .onEach { event ->
@@ -1494,6 +1509,11 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     fun onPageSelected(page: ReaderPage, hasExtraPage: Boolean) {
         viewModel.onPageSelected(page, hasExtraPage)
         val pages = page.chapter.pages ?: return
+
+        visiblePage = page.number
+        chapterSize = pages.size
+        showingSpread = hasExtraPage
+        updateRemainingTime()
 
         val currentPage = if (hasExtraPage) {
             val invertDoublePage = (viewer as? PagerViewer)?.config?.invertDoublePages ?: false

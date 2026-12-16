@@ -16,6 +16,24 @@ class PendingReadMarks(private val preference: Preference<Set<String>>) {
     }
 
     private val lock = Mutex()
+    private val sendLocks = Array(16) { Mutex() }
+
+    /** A retry must neither overtake a newer edit nor send an old snapshot after that edit succeeded. */
+    suspend fun send(
+        mangaId: Long,
+        chapters: Collection<String>,
+        read: Boolean,
+        submit: suspend (List<String>) -> Collection<String>,
+    ) {
+        val sender = sendLocks[Math.floorMod(mangaId.hashCode(), sendLocks.size)]
+        sender.withLock {
+            val current = forManga(mangaId)
+            val waiting = chapters.filter { current[it] == read }
+            if (waiting.isEmpty()) return
+            val matched = submit(waiting)
+            remove(mangaId, matched, read)
+        }
+    }
 
     fun all(): List<Mark> = preference.get().mapNotNull { entry ->
         val (id, chapter, read) = entry.split(":").takeIf { it.size == 3 } ?: return@mapNotNull null
@@ -34,7 +52,7 @@ class PendingReadMarks(private val preference: Preference<Set<String>>) {
     }
 
     /** Only clears marks matching what was sent, so a newer opposite mark made meanwhile stays. */
-    suspend fun remove(mangaId: Long, chapters: Collection<String>, read: Boolean) = lock.withLock {
+    private suspend fun remove(mangaId: Long, chapters: Collection<String>, read: Boolean) = lock.withLock {
         preference.set(preference.get() - chapters.map { Mark(mangaId, it, read).entry }.toSet())
     }
 

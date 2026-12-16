@@ -1,10 +1,12 @@
 package eu.kanade.tachiyomi.data.backup.restore.restorers
 
+import yokai.domain.stats.Backlog
 import android.content.Context
 import eu.kanade.tachiyomi.core.preference.AndroidPreferenceStore
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.core.preference.getEnum
 import eu.kanade.tachiyomi.data.backup.create.BackupCreatorJob
+import eu.kanade.tachiyomi.data.backup.models.BackupSync
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import eu.kanade.tachiyomi.data.backup.models.BooleanPreferenceValue
@@ -28,7 +30,12 @@ class PreferenceBackupRestorer(
     private val preferenceStore: PreferenceStore = Injekt.get(),
 ) {
     fun restoreAppPreferences(preferences: List<BackupPreference>, onComplete: () -> Unit) {
-        restorePreferences(preferences, preferenceStore)
+        val backlog = preferences.firstOrNull { it.key == Backlog.KEY }?.value as? StringSetPreferenceValue
+        if (backlog != null) {
+            val local = preferenceStore.getStringSet(Backlog.KEY)
+            local.set(Backlog.encode(Backlog.decode(backlog.value) + Backlog.decode(local.get())))
+        }
+        restorePreferences(preferences.filterNot { it.key in BackupSync.localKeys || it.key == Backlog.KEY }, preferenceStore)
 
         ExtensionUpdateJob.setupTask(context)
         LibraryUpdateJob.setupTask(context)

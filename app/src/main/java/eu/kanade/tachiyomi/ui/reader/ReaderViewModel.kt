@@ -6,6 +6,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import yokai.domain.stats.Pace
+import yokai.domain.stats.ReadingCategory
+import yokai.domain.stats.ReadingPace
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.models.Chapter
@@ -170,6 +173,8 @@ class ReaderViewModel(
 
     /** Times reading for the stats screen. Separate from [historyTimer], which feeds history. */
     private val readingSessionTimer = ReadingSessionTimer()
+    private val mutablePace = MutableStateFlow<Pace?>(null)
+    val pace = mutablePace.asStateFlow()
     private var readingSessionTarget: ReadingSessionTimer.Target? = null
 
     /** What the page between chapters shows about the reading goal, or null to show nothing. */
@@ -275,6 +280,7 @@ class ReaderViewModel(
                     }
 
                     hasTrackers = checkTrackers(manga)
+                    if (!preferences.incognitoMode().get()) loadPace(manga)
 
                     NotificationReceiver.dismissNotification(
                         preferences.context,
@@ -300,6 +306,23 @@ class ReaderViewModel(
                 }
                 Result.failure(e)
             }
+        }
+    }
+
+    /** Once per reader, off the chapter-loading path. Avoid scanning the library for a known page pace. */
+    private fun loadPace(manga: Manga) = viewModelScope.launchIO {
+        try {
+            val sessions = getReadingSessions.awaitByManga(manga.source, manga.url)
+            val perPage = ReadingPace.perPage(sessions)
+            mutablePace.value = if (perPage != null) {
+                Pace(perPage, null)
+            } else {
+                val category = ReadingCategory.of(manga.seriesType(sourceManager = sourceManager))
+                ReadingPace.forSeries(sessions, category, getReadingSessions.awaitAll())
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logger.w(e) { "Could not estimate reading time" }
         }
     }
 

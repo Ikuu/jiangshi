@@ -1,5 +1,6 @@
 package yokai.presentation.stats
 
+import yokai.domain.stats.Backlog
 import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
@@ -13,6 +14,8 @@ import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.EntryKind
 import eu.kanade.tachiyomi.util.system.launchIO
 import java.time.Instant
+import eu.kanade.tachiyomi.util.chapter.ChapterSort
+import yokai.domain.stats.ReadingSuggestion
 import java.time.ZoneId
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -78,6 +81,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
 
     /** Series read to the end, newest first. */
     private var finishedSeries: List<FinishedSeries> = emptyList()
+    private var backlog: Map<LocalDate, Int> = emptyMap()
     private var librarySummary: LibrarySummary? = null
 
     /** Sets the reading goal, or clears it with null. */
@@ -133,6 +137,8 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             sessions = getReadingSessions.awaitAll()
             finishedSeries = getFinishedSeries.await(sessions)
             library = getLibraryManga.await().distinctBy { it.manga.id }
+            Backlog.record(preferences.dailyBacklog(), library)
+            backlog = Backlog.decode(preferences.dailyBacklog().get())
             unreadChapters = statsSeries.getUnreadChapters(
                 library.filter { it.unread > 0 }.mapNotNull { it.manga.id },
                 filterScanlators = true,
@@ -227,23 +233,34 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         // Estimate the backlog at each series' pace, going by pages where Kavita or the reader knows them
         val sessionsBySeries = sessions.groupBy { SeriesKey(it.mangaSource, it.mangaUrl) }
         val fallbacks = ReadingPace.Fallbacks(sessions)
+        val suggestions = mutableListOf<ReadingSuggestion>()
         val estimates = library.filter { it.unread > 0 }.mapNotNull { item ->
             val manga = item.manga
             val key = SeriesKey(manga.source, manga.url)
             val pages = kavitaPages[key]
-            val entries = manga.id?.let { unreadChapters[it] }.orEmpty()
-                .distinctBy { if (it.chapter_number >= 0f) it.chapter_number.toString() else it.url }
-                .map { UnreadEntry.of(it.last_page_read, it.pages_left, pages?.get(KavitaApi.chapterId(it.url))) }
+            val chapters = unreadChapters[manga.id].orEmpty()
+            fun entry(chapter: Chapter) = UnreadEntry.of(
+                chapter.last_page_read, chapter.pages_left, pages?.get(KavitaApi.chapterId(chapter.url)),
+            )
             val category = ReadingCategory.of(manga.seriesType(sourceManager = sourceManager))
-            ReadingPace.forSeries(sessionsBySeries[key].orEmpty(), category, fallbacks).timeLeft(entries)
+            val pace = ReadingPace.forSeries(sessionsBySeries[key].orEmpty(), category, fallbacks)
+            val next = chapters.minWithOrNull(ChapterSort(manga).sortComparator(ignoreAsc = true))
+            if (next != null) {
+                val duration = pace.timeLeft(listOf(entry(next)))
+                if (duration != null && duration > 0) suggestions.add(ReadingSuggestion(manga, next, duration, item.lastRead))
+            }
+            val entries = chapters.distinctBy { if (it.chapter_number >= 0f) it.chapter_number.toString() else it.url }
+            pace.timeLeft(entries.map(::entry))
         }
-        val backlog = estimates.takeIf { it.isNotEmpty() }?.sum()
 
+        val today = LocalDate.now()
         val stalledBefore = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(STALLED_DAYS)
         return LibrarySummary(
             seriesCount = library.size,
             unreadChapters = library.sumOf { it.unread },
-            backlogTime = backlog,
+            backlogTime = estimates.takeIf { it.isNotEmpty() }?.sum(),
+            suggestions = suggestions,
+            history = backlog.filterKeys { it in today.minusDays(29)..today },
             byStatus = library.groupingBy { it.manga.status }.eachCount().entries
                 .sortedByDescending { it.value }
                 .map { it.key to it.value },
@@ -266,6 +283,8 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         val unreadChapters: Int,
         /** Null until there's enough reading to know a pace, or nothing is unread. */
         val backlogTime: Long?,
+        val suggestions: List<ReadingSuggestion>,
+        val history: Map<LocalDate, Int>,
         val byStatus: List<Pair<Int, Int>>,
         val bySource: List<Pair<String, Int>>,
         val stalled: List<Manga>,

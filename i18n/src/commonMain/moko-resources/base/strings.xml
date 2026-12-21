@@ -1367,4 +1367,34 @@
     <string name="crash_screen_restart_application">Restart the application</string>
 
     <string name="refresh">Refresh</string>
+    <string name="reading_habits">Reading habits</string>
+    <string name="sittings">Sittings</string>
+    <string name="typical_sitting">Median sitting</string>
+    <string name="peak_hour">Favourite hour · %1$s (%2$s read)</string>
+    <string name="favourite_binge">Most binged · %1$s (%2$d)</string>
+    <string name="habits_explanation">Breaks of up to 15 minutes count as one sitting. Finish two or more different chapters of one series in a row to count a binge.</string>
+    <string name="longest_binge">Longest binge</string>
+    <string name="most_series_chapters">Most chapters of one series in a day</string>
+    <string name="quickest_finish">Fastest finish from first recorded read</string>
+    <string name="longest_running">Longest span between reading days</string>
+    <string name="smart_shelves">Smart shelves</string>
+    <string name="shelf_nearly">Nearly finished</string>
+    <string name="shelf_nearly_hint">Completed series you’ve started with one to three chapters left.</string>
+    <string name="shelf_paused">Paused halfway</string>
+    <string name="shelf_paused_hint">Between 25 and 75 percent read, with at least 30 days since you last read it.</string>
+    <string name="shelf_binge">Ready to binge</string>
+    <string name="shelf_binge_hint">Series with at least five unread chapters.</string>
+    <string name="shelf_return">Six months away</string>
+    <string name="shelf_return_hint">Series with unread chapters you last read at least six months ago.</string>
+    <string name="empty_shelf">No series match this shelf yet.</string>
+    <string name="shelf_progress">%1$d read · %2$d unread</string>
+    <string name="unified_series">Unified series</string>
+    <string name="unified_hint">Resume the edition you started. Otherwise, read from Kavita with gaps filled by Suwayomi. Volumes and extras are listed separately.</string>
+    <string name="unified_extras">Volumes and other entries</string>
+    <string name="unified_empty">No linked chapters available</string>
+    <string name="unified_next">Read next · %1$s</string>
+    <string name="unified_editions">Other editions</string>
+    <string name="previously_on">Previously on…</string>
+    <string name="preview_empty">No recent pages to show</string>
+    <string name="preview_hint">Preview only · Your place is saved</string>
 </resources>

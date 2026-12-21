@@ -300,6 +300,9 @@ class MangaDetailsPresenter(
         return context.getString(other.nameRes())
     }
 
+    val hasLinkedSeries: Boolean
+        get() = manga.id?.let(Injekt.get<TrackManager>().linkedSeries::linkedTo) != null
+
     /** The series this one is linked with on the other server, if any. */
     suspend fun linkedSeries(): Manga? =
         Injekt.get<TrackManager>().linkedSeries.linkedTo(manga.id!!)?.let { getManga.awaitById(it) }
@@ -335,7 +338,10 @@ class MangaDetailsPresenter(
     fun unlinkSeries() {
         presenterScope.launchIO {
             Injekt.get<TrackManager>().linkedSeries.unlink(manga.id!!)
-            withUIContext { view?.view?.snack(MR.strings.linked_series_removed) }
+            withUIContext {
+                view?.activity?.invalidateOptionsMenu()
+                view?.view?.snack(MR.strings.linked_series_removed)
+            }
         }
     }
 
@@ -666,8 +672,8 @@ class MangaDetailsPresenter(
         presenterScope.launch {
             getChapters()
             if (andTracking) fetchTracks()
-            withUIContext { view?.updateChapters() }
             getHistory()
+            withUIContext { view?.updateChapters() }
         }
     }
 
@@ -691,6 +697,7 @@ class MangaDetailsPresenter(
 
     suspend fun getChaptersNow(): List<ChapterItem> {
         getChapters()
+        getHistory()
         return chapters
     }
 

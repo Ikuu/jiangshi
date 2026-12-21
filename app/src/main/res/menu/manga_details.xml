@@ -89,6 +89,16 @@
         </menu>
     </item>
     <item
+        android:id="@+id/action_previously_on"
+        android:title="@string/previously_on"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_unified_series"
+        android:title="@string/unified_series"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_related_series"
         android:title="@string/related_series"
         android:visible="false"

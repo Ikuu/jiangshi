@@ -101,7 +101,7 @@ fun ChapterTransition(
                         bottomLabel = stringResource(MR.strings.next_title),
                         bottomChapter = goingToChapter,
                         bottomChapterDownloaded = goingToChapterDownloaded,
-                        fallbackLabel = stringResource(MR.strings.theres_no_next_chapter),
+                        fallbackLabel = if (linkedNext == null) stringResource(MR.strings.theres_no_next_chapter) else null,
                         chapterGap = chapterGap,
                     )
                     if (goingToChapter == null && linkedNext != null) {
@@ -127,7 +127,7 @@ private fun TransitionText(
     bottomLabel: String,
     bottomChapter: Chapter?,
     bottomChapterDownloaded: Boolean,
-    fallbackLabel: String,
+    fallbackLabel: String?,
     chapterGap: Int,
 ) {
     Column (
@@ -145,7 +145,7 @@ private fun TransitionText(
             )
 
             Spacer(Modifier.height(VerticalSpacerSize))
-        } else {
+        } else if (fallbackLabel != null) {
             NoChapterNotification(
                 text = fallbackLabel,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -169,7 +169,7 @@ private fun TransitionText(
                 otherDownloaded = topChapterDownloaded,
                 downloaded = bottomChapterDownloaded,
             )
-        } else {
+        } else if (fallbackLabel != null) {
             NoChapterNotification(
                 text = fallbackLabel,
                 modifier = Modifier.align(Alignment.CenterHorizontally),

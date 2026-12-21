@@ -51,6 +51,8 @@ Ideas from the Suwayomi and Kavita sync work, started 2026-11-08, checked agains
 
 ## Known follow-ups
 
+- [ ] **1.14.0 live handoff.** The tablet test used synthetic linked series. With a test pair on live servers, read a Kavita chapter, continue into a gap filled by Suwayomi and return to Kavita for the next chapter. Check read marks on both servers and page positions in each edition.
+
 - [ ] **1.13.0 live sync.** A synthetic tablet library covered backup round trips, the time estimate, suggestions and the backlog chart. Check background forwarding and retries against disposable Kavita and Suwayomi servers.
 
 - [ ] **1.8.0 features partly tested on a device.** On the tablet (2026-11-22), server status reached both servers, the settings appear, the sessions list opens with chapter names, and Linked series lists the Suwayomi series. Still to try: actually linking two series (including one outside the library, from 1.9.0), a recap notification, downloading ahead after finishing a Suwayomi chapter, and deleting a session.

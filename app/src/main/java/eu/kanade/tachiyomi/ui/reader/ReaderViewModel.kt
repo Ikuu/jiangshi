@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -98,6 +99,7 @@ import yokai.domain.stats.interactor.InsertReadingSession
 import yokai.domain.stats.interactor.GetReadingSessions
 import yokai.domain.stats.ChapterEndStatus
 import eu.kanade.tachiyomi.data.track.LinkedSeries
+import eu.kanade.tachiyomi.data.track.UnifiedSeries
 import yokai.domain.stats.interactor.GetFinishedSeries
 import yokai.domain.stats.ReadingGoal
 import yokai.domain.stats.Streak
@@ -208,6 +210,7 @@ class ReaderViewModel(
         runBlocking { getChapter.awaitAll(manga, filterScanlators = false) }
     }
 
+    private var segment: UnifiedSeries.Segment? = null
     private lateinit var chapterList: List<ReaderChapter>
 
     private var chapterItems = emptyList<ReaderChapterItem>()
@@ -265,7 +268,7 @@ class ReaderViewModel(
      * Initializes this presenter with the given [mangaId] and [initialChapterId]. This method will
      * fetch the manga from the database and initialize the initial chapter.
      */
-    suspend fun init(mangaId: Long, initialChapterId: Long): Result<Boolean> {
+    suspend fun init(mangaId: Long, initialChapterId: Long, unified: Boolean = false): Result<Boolean> {
         if (!needsInit()) return Result.success(true)
         return withIOContext {
             try {
@@ -292,6 +295,10 @@ class ReaderViewModel(
                     val context = Injekt.get<Application>()
                     loader = ChapterLoader(context, downloadManager, downloadProvider, manga, source)
 
+                    if (unified) {
+                        segment = Injekt.get<TrackManager>().linkedSeries.unified(mangaId).first()
+                            .segment(chapterId, preferences.skipRead().get())
+                    }
                     chapterList = getChapterList()
                     val viewerChapters = loadChapter(loader!!, chapterList!!.first { chapterId == it.chapter.id })
                     if (detectLongStrip) detectLongStrip(viewerChapters.currChapter)
@@ -328,13 +335,14 @@ class ReaderViewModel(
 
     private suspend fun getChapterList(): List<ReaderChapter> {
         val manga = manga!!
-        val dbChapters = getChapter.awaitAll(manga.id!!, true)
+        val dbChapters = segment?.chapters ?: getChapter.awaitAll(manga.id!!, true)
 
         val selectedChapter = dbChapters.find { it.id == chapterId }
             ?: error("Requested chapter of id $chapterId not found in chapter list")
 
         val chaptersForReader =
             chapterFilter.filterChaptersForReader(dbChapters, manga, selectedChapter)
+        if (segment != null) return chaptersForReader.sortedBy { it.chapter_number }.map(::ReaderChapter)
         val chapterSort = ChapterSort(manga, chapterFilter, preferences)
         return chaptersForReader.sortedWith(chapterSort.sortComparator(true)).map(::ReaderChapter)
     }
@@ -343,7 +351,9 @@ class ReaderViewModel(
         val manga = manga ?: return emptyList()
         chapterItems = withContext(Dispatchers.IO) {
             val chapterSort = ChapterSort(manga, chapterFilter, preferences)
-            val dbChapters = getChapter.awaitAll(manga, true)
+            val allowed = segment?.chapters?.map { it.id }?.toSet()
+            val chapters = getChapter.awaitAll(manga, true)
+            val dbChapters = if (allowed == null) chapters else chapters.filter { it.id in allowed }
             chapterSort.getChaptersSorted(
                 dbChapters,
                 filterForReader = true,
@@ -424,6 +434,10 @@ class ReaderViewModel(
         linkedNextJob?.cancel()
         if (manga == null || chapters.nextChapter != null) {
             mutableLinkedNext.value = null
+            return
+        }
+        segment?.next?.let {
+            mutableLinkedNext.value = LinkedSeries.Next(it.manga, it.chapter, it.server)
             return
         }
         linkedNextJob = viewModelScope.launchIO {

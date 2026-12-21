@@ -36,6 +36,7 @@ import yokai.domain.stats.ReviewPeriod
 import yokai.domain.stats.Milestones
 import yokai.domain.stats.ReadingSession
 import yokai.domain.stats.ReadingStats
+import yokai.domain.stats.SeriesRecords
 import yokai.domain.stats.SeriesStats
 import yokai.domain.stats.StatsPeriod
 import yokai.domain.stats.Streak
@@ -81,6 +82,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
 
     /** Series read to the end, newest first. */
     private var finishedSeries: List<FinishedSeries> = emptyList()
+    private lateinit var seriesRecords: SeriesRecords
     private var backlog: Map<LocalDate, Int> = emptyMap()
     private var librarySummary: LibrarySummary? = null
 
@@ -119,6 +121,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             }
             sessions = sessions.filter { it.id != id }
             finishedSeries = getFinishedSeries.await(sessions)
+            seriesRecords = SeriesRecords.calculate(sessions, finishedSeries, ZoneId.systemDefault())
             librarySummary = librarySummary()
             val period = (state.value as? State.Success)?.period ?: return@launchIO
             mutableState.update { build(period) }
@@ -136,6 +139,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         loadJob = screenModelScope.launchIO {
             sessions = getReadingSessions.awaitAll()
             finishedSeries = getFinishedSeries.await(sessions)
+            seriesRecords = SeriesRecords.calculate(sessions, finishedSeries, ZoneId.systemDefault())
             library = getLibraryManga.await().distinctBy { it.manga.id }
             Backlog.record(preferences.dailyBacklog(), library)
             backlog = Backlog.decode(preferences.dailyBacklog().get())
@@ -217,6 +221,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
                 ?.progress(sessions, now, zone, WeekFields.of(Locale.getDefault()).firstDayOfWeek),
             streakAtRisk = streakAtRisk,
             reviews = listOfNotNull(ReadingReview.months(sessions, zone).firstOrNull(), ReadingReview.years(sessions, zone).firstOrNull()),
+            records = seriesRecords,
             milestones = Milestones.calculate(sessions, today, zone, finishedSeries),
             hasAnyReading = sessions.isNotEmpty(),
             mangaByKey = mangaByKey,
@@ -305,6 +310,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             /** The latest month and year with any reading, for their reviews, or none without reading. */
             val reviews: List<ReviewPeriod>,
             /** All time, whatever the period. */
+            val records: SeriesRecords,
             val milestones: Milestones,
             val hasAnyReading: Boolean,
             val mangaByKey: Map<SeriesKey, Manga>,

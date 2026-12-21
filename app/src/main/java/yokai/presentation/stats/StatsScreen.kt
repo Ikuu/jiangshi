@@ -73,6 +73,7 @@ import yokai.domain.stats.ReadingGoal
 import yokai.domain.stats.ReadingSession
 import yokai.domain.stats.ReadingStats
 import yokai.domain.stats.ReviewPeriod
+import yokai.domain.stats.SeriesRecords
 import yokai.domain.stats.SeriesStats
 import yokai.domain.stats.StatsPeriod
 import yokai.domain.stats.StreakTier
@@ -235,7 +236,7 @@ private fun StatsContent(
                     seriesSection(state, time, openManga)
                     typesSection(state, time)
                 }
-                milestonesSection(state.milestones, time)
+                milestonesSection(state.milestones, state.records, time)
             }
 
             state.library?.let { librarySection(it, time, openManga) }
@@ -400,6 +401,29 @@ private fun LazyListScope.timeSection(
         }
     }
 
+    item(key = "habits") {
+        val habits = stats.habits
+        Card {
+            CardTitle(stringResource(MR.strings.reading_habits))
+            TileRow(
+                stringResource(MR.strings.sittings) to NumberFormat.getIntegerInstance().format(habits.sittings),
+                stringResource(MR.strings.typical_sitting) to time(habits.medianDuration),
+            )
+            val peak = stats.hourOfDay.indices.maxBy { stats.hourOfDay[it] }
+            if (stats.hourOfDay[peak] > 0) {
+                val hour = java.time.LocalTime.of(peak, 0).format(DateTimeFormatter.ofPattern("HH:mm"))
+                Text(stringResource(MR.strings.peak_hour, hour, time(stats.hourOfDay[peak])), style = MaterialTheme.typography.bodyMedium)
+            }
+            habits.favouriteBinge?.let { (title, count) ->
+                Text(stringResource(MR.strings.favourite_binge, title, count), style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(
+                stringResource(MR.strings.habits_explanation),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
     item(key = "time_of_day") {
         Card {
             CardTitle(stringResource(MR.strings.stats_time_of_day))
@@ -577,7 +601,7 @@ private fun LazyListScope.typesSection(state: StatsScreenModel.State.Success, ti
     }
 }
 
-private fun LazyListScope.milestonesSection(milestones: Milestones, time: (Long) -> String) {
+private fun LazyListScope.milestonesSection(milestones: Milestones, series: SeriesRecords, time: (Long) -> String) {
     item(key = "milestones_header") { SectionHeader(stringResource(MR.strings.stats_section_milestones)) }
 
     if (milestones.next.isNotEmpty()) {
@@ -657,6 +681,25 @@ private fun LazyListScope.milestonesSection(milestones: Milestones, time: (Long)
                         time(session.duration),
                         stringResource(MR.strings.stats_record_when, dateFormat.format(day), session.mangaTitle),
                     )
+                },
+                series.longestBinge?.let {
+                    Triple(stringResource(MR.strings.longest_binge), time(it.value),
+                        stringResource(MR.strings.stats_record_when, dateFormat.format(it.date), it.title))
+                },
+                series.mostInDay?.let {
+                    Triple(stringResource(MR.strings.most_series_chapters), numbers.format(it.value),
+                        stringResource(MR.strings.stats_record_when, dateFormat.format(it.date), it.title))
+                },
+                series.quickestFinish?.let {
+                    val days = (it.value / 86_400_000).toInt()
+                    val elapsed = if (days == 0) time(it.value) else pluralStringResource(MR.plurals.stats_days, days, days)
+                    Triple(stringResource(MR.strings.quickest_finish), elapsed,
+                        stringResource(MR.strings.stats_record_when, dateFormat.format(it.date), it.title))
+                },
+                series.longestRunning?.let {
+                    val days = it.value.toInt()
+                    Triple(stringResource(MR.strings.longest_running), pluralStringResource(MR.plurals.stats_days, days, days),
+                        stringResource(MR.strings.stats_record_when, dateFormat.format(it.date), it.title))
                 },
                 records.busiestDay?.let { (day, ms) ->
                     Triple(stringResource(MR.strings.stats_record_busiest_day), time(ms), dateFormat.format(day))

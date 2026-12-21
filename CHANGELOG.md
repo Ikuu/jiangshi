@@ -4,6 +4,15 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-21
+
+### Additions
+- Open **Unified series** from either linked series’ menu to see Kavita and Suwayomi chapters in one list. Jiangshi resumes the edition you started, then prefers Kavita and fills gaps from Suwayomi. Choose **Other editions** to switch copies. Tap **Read** between chapters to continue on the other server. Whole volumes and extras appear separately.
+- In **More → Smart shelves**, find series that are nearly finished, paused halfway, ready to binge or last read at least six months ago.
+- In Statistics, **Reading habits** shows your median sitting length, favourite reading hour and most frequently binged series for the selected period.
+- **Personal bests** now includes your longest binge, most chapters of one series in a day, quickest recorded finish and longest span reading a series.
+- **Previously on…** in the series menu lets you look back at up to three pages of the last chapter you visited without changing progress, history or statistics.
+
 ## [1.13.0] - 2026-12-16
 
 ### Additions

@@ -273,11 +273,12 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         const val TRANSITION_NAME = "${BuildConfig.APPLICATION_ID}.TRANSITION_NAME"
         const val VISIBLE_CHAPTERS = "${BuildConfig.APPLICATION_ID}.VISIBLE_CHAPTERS"
 
-        fun newIntent(context: Context, manga: Manga, chapter: Chapter): Intent {
+        fun newIntent(context: Context, manga: Manga, chapter: Chapter, unified: Boolean = false): Intent {
             MainActivity.chapterIdToExitTo = 0L
             val intent = Intent(context, ReaderActivity::class.java)
             intent.putExtra("manga", manga.id)
             intent.putExtra("chapter", chapter.id)
+            intent.putExtra("unified", unified)
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             return intent
         }
@@ -374,7 +375,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                     return
                 }
                 lifecycleScope.launchNonCancellableIO {
-                    val initResult = viewModel.init(manga, chapter)
+                    val initResult = viewModel.init(manga, chapter, intent.getBooleanExtra("unified", false))
                     if (!initResult.getOrDefault(false)) {
                         val exception = initResult.exceptionOrNull() ?: IllegalStateException("Unknown err")
                         withUIContext {
@@ -1650,7 +1651,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      */
     /** Carries on reading in a linked series, in place of this one. */
     fun openLinkedChapter(next: LinkedSeries.Next) {
-        startActivity(newIntent(this, next.manga, next.chapter))
+        startActivity(newIntent(this, next.manga, next.chapter, !next.isSequel && intent.getBooleanExtra("unified", false)))
         finish()
     }
 

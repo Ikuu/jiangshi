@@ -15,6 +15,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uy.kohesive.injekt.injectLazy
@@ -212,6 +216,32 @@ class LinkedSeries(private val trackManager: TrackManager) {
         return changed
     }
 
+    /** Keep the list up to date when the reader saves progress on either server. */
+    fun unified(mangaId: Long): Flow<UnifiedSeries> = flow {
+        val here = getManga.awaitById(mangaId)
+        val other = linkedTo(mangaId)?.let { getManga.awaitById(it) }
+        if (here == null || other == null || !canLinkTogether(here, other)) {
+            emit(UnifiedSeries.EMPTY)
+            return@flow
+        }
+        val (kavita, suwayomi) = if (serverOf(here) == trackManager.kavita) here to other else other to here
+        emitAll(combine(getChapter.subscribeAll(kavita.id!!, true), getChapter.subscribeAll(suwayomi.id!!, true)) { a, b ->
+            UnifiedSeries.merge(kavita, a, suwayomi, b)
+        })
+    }
+
+    suspend fun refreshPartner(mangaId: Long) {
+        val id = linkedTo(mangaId) ?: return
+        val other = getManga.awaitById(id) ?: return
+        if (other.favorite || !shouldRefresh(id)) return
+        try {
+            refreshChapters(other)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logger.w(e) { "Could not refresh linked series" }
+        }
+    }
+
     /** A chapter to carry on with in a linked series, from [server], or in the sequel when [isSequel]. */
     class Next(val manga: Manga, val chapter: Chapter, val server: StringResource, val isSequel: Boolean = false)
 
@@ -279,8 +309,9 @@ class LinkedSeries(private val trackManager: TrackManager) {
         }
 
         /** Chapters that can be matched by number: not whole volumes or specials, and with a number. */
-        internal fun matchable(chapters: List<Chapter>): List<Chapter> = chapters.filter { chapter ->
-            chapter.chapter_number >= 0f && ChapterUtil.entryKind(chapter).let { it != EntryKind.Volume && it != EntryKind.Special }
-        }
+        internal fun matchable(chapters: List<Chapter>): List<Chapter> = chapters.filter(::isNumbered)
+
+        internal fun isNumbered(chapter: Chapter) = chapter.chapter_number.isFinite() && chapter.chapter_number >= 0f &&
+            ChapterUtil.entryKind(chapter).let { it != EntryKind.Volume && it != EntryKind.Special }
     }
 }

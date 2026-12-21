@@ -31,6 +31,7 @@ class HttpPageLoader(
     private val source: HttpSource,
     private val chapterCache: ChapterCache = Injekt.get(),
     private val preferences: PreferencesHelper = Injekt.get(),
+    preview: Boolean = false,
 ) : PageLoader() {
 
     override val isLocal: Boolean = false
@@ -42,7 +43,7 @@ class HttpPageLoader(
      */
     private val queue = PriorityBlockingQueue<PriorityPage>()
 
-    private val preloadSize = preferences.preloadSize().get()
+    private val preloadSize = if (preview) 0 else preferences.preloadSize().get()
 
     init {
         scope.launchIO {

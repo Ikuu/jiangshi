@@ -798,6 +798,7 @@ class MangaDetailsController :
             binding.recycler.itemAnimator = null
             tabletAdapter?.notifyItemChanged(0)
             adapter?.setChapters(chapters)
+            updateMenuVisibility(activityBinding?.toolbar?.menu)
             addMangaHeader()
             updateFab()
             binding.recycler.itemAnimator = itemAnimator
@@ -1485,6 +1486,10 @@ class MangaDetailsController :
         menu.findItem(R.id.action_migrate)?.isVisible = !presenter.isLockedFromSearch &&
             !presenter.manga.isLocal() && presenter.manga.favorite
         menu.findItem(R.id.action_server_downloads)?.isVisible = !presenter.isLockedFromSearch && presenter.isSuwayomiSource
+        menu.findItem(R.id.action_previously_on)?.isVisible = !presenter.isLockedFromSearch &&
+            !presenter.preferences.incognitoMode().get() && presenter.allHistory.any { it.last_read > 0 }
+        menu.findItem(R.id.action_unified_series)?.isVisible =
+            !presenter.isLockedFromSearch && presenter.canLinkSeries && presenter.hasLinkedSeries
         menu.findItem(R.id.action_linked_series)?.isVisible = !presenter.isLockedFromSearch && presenter.canLinkSeries
         menu.findItem(R.id.action_related_series)?.isVisible = !presenter.isLockedFromSearch && presenter.relatedSeries.isNotEmpty()
         menu.findItem(R.id.action_want_to_read)?.apply {
@@ -1536,6 +1541,12 @@ class MangaDetailsController :
                 item.itemId,
             )
             R.id.action_want_to_read -> presenter.toggleWantToRead()
+            R.id.action_previously_on -> presenter.manga.id?.let {
+                router.pushController(PreviouslyOnController(it).withFadeTransaction())
+            }
+            R.id.action_unified_series -> presenter.manga.id?.let {
+                router.pushController(UnifiedSeriesController(it).withFadeTransaction())
+            }
             R.id.action_linked_series -> showLinkedSeries()
             R.id.action_related_series -> showRelatedSeries()
             R.id.server_download_unread -> presenter.downloadOnServer(presenter.chapters.filter { !it.read })

@@ -4,6 +4,11 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-21
+
+### Fixes
+- **Previously on…** now uses the same reading mode as the reader, including source and global defaults. Swipe right to advance in right-to-left manga, left in left-to-right comics, or up in vertical modes. The preview also follows your double-page and split-page settings.
+
 ## [1.14.0] - 2026-12-21
 
 ### Additions

@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.defaultReaderType
 import eu.kanade.tachiyomi.data.database.models.orientationType
 import eu.kanade.tachiyomi.data.database.models.readingModeType
+import eu.kanade.tachiyomi.data.database.models.resolveReadingMode
 import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.data.database.models.updateCoverLastModified
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -922,21 +923,12 @@ class ReaderViewModel(
      */
     fun getMangaReadingMode(): Int {
         val manga = manga ?: return preferences.defaultReadingMode().get()
-        val default = preferences.defaultReadingMode(manga.source)
-        val readerType = manga.defaultReaderType()
-        if (manga.viewer_flags == -1) {
-            val cantSwitchToLTR =
-                (
-                    readerType == ReadingModeType.LEFT_TO_RIGHT.flagValue &&
-                        default != ReadingModeType.RIGHT_TO_LEFT.flagValue
-                    )
-            if (manga.viewer_flags == -1) {
-                manga.viewer_flags = 0
-            }
-            manga.readingModeType = if (cantSwitchToLTR) 0 else readerType
-            viewModelScope.launchIO { updateManga.await(MangaUpdate(manga.id!!, viewerFlags = manga.viewer_flags)) }
+        val selection = manga.resolveReadingMode(preferences.defaultReadingMode(manga.source))
+        selection.initialFlags?.let { flags ->
+            manga.viewer_flags = flags
+            viewModelScope.launchIO { updateManga.await(MangaUpdate(manga.id!!, viewerFlags = flags)) }
         }
-        return if (manga.readingModeType == 0) default else manga.readingModeType
+        return selection.effective
     }
 
     /**

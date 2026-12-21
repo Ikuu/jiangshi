@@ -165,6 +165,25 @@ suspend fun Manga.isOneShotOrCompleted(): Boolean = withIOContext {
             )
 }
 
+/** The preview needs the same first-open choice as the reader, without saving a mode. */
+internal data class ReadingModeSelection(val effective: Int, val initialFlags: Int? = null)
+
+internal fun Manga.resolveReadingMode(default: Int, detect: () -> Int = { defaultReaderType() }): ReadingModeSelection {
+    val initial = if (viewer_flags == -1) {
+        // A detected comic should only switch direction when the default is right to left.
+        val detected = detect()
+        if (detected == ReadingModeType.LEFT_TO_RIGHT.flagValue && default != ReadingModeType.RIGHT_TO_LEFT.flagValue) {
+            ReadingModeType.DEFAULT.flagValue
+        } else {
+            detected
+        }
+    } else {
+        null
+    }
+    val mode = initial ?: readingModeType
+    return ReadingModeSelection(if (mode == ReadingModeType.DEFAULT.flagValue) default else mode, initial)
+}
+
 var Manga.readingModeType: Int
     get() = viewer_flags and ReadingModeType.MASK
     set(readingMode) = setViewerFlags(readingMode, ReadingModeType.MASK)

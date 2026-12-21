@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
@@ -11,6 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -18,33 +25,41 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.data.database.models.resolveReadingMode
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.base.controller.BaseComposeController
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.settings.PageLayout
+import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,43 +80,40 @@ class PreviouslyOnController(bundle: Bundle) : BaseComposeController(bundle) {
     override fun ScreenContent() {
         val id = args.getLong("series")
         val context = LocalContext.current
-        var offset by rememberSaveable { mutableIntStateOf(0) }
+        val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         var attempt by remember { mutableIntStateOf(0) }
-        var bitmap by remember { mutableStateOf<Bitmap?>(null) }
-        var range by remember { mutableStateOf(IntRange.EMPTY) }
-        var title by remember { mutableStateOf("") }
+        var preview by remember { mutableStateOf<Preview?>(null) }
         var error by remember { mutableStateOf(false) }
         var empty by remember { mutableStateOf(false) }
-        LaunchedEffect(id, attempt) {
+        LaunchedEffect(id, attempt, landscape) {
             error = false
             try {
-                val manga = Injekt.get<GetManga>().awaitById(id)
-                val chapter = PreviouslyOn.lastChapter(
-                    Injekt.get<GetHistory>().awaitAllByMangaId(id),
-                    Injekt.get<GetChapter>().awaitAll(id, true),
-                )
-                if (manga == null || chapter == null) {
-                    empty = true
-                    return@LaunchedEffect
-                }
-                title = chapter.preferredChapterName(context, manga, Injekt.get())
-                val reader = ReaderChapter(chapter)
-                val loader = ChapterLoader(
-                    context.applicationContext, Injekt.get(), Injekt.get(), manga,
-                    Injekt.get<SourceManager>().getOrStub(manga.source), preview = true,
-                )
-                try {
-                    loader.loadChapter(reader)
-                    val pages = checkNotNull(reader.pages)
-                    range = PreviouslyOn.pages(chapter, pages.size)
-                    offset = offset.coerceIn(0, range.last - range.first)
-                    snapshotFlow { offset }.collectLatest {
-                        bitmap = null
-                        bitmap = withContext(Dispatchers.IO) { decode(pages[range.first + it]) }
+                preview = withContext(Dispatchers.IO) {
+                    val manga = Injekt.get<GetManga>().awaitById(id) ?: return@withContext null
+                    val chapter = PreviouslyOn.lastChapter(
+                        Injekt.get<GetHistory>().awaitAllByMangaId(id),
+                        Injekt.get<GetChapter>().awaitAll(id, true),
+                    ) ?: return@withContext null
+                    val preferences = Injekt.get<PreferencesHelper>()
+                    val mode = manga.resolveReadingMode(preferences.defaultReadingMode(manga.source))
+                    val layout = PreviewLayout.forReader(ReadingModeType.fromPreference(mode.effective), preferences, landscape)
+                    val reader = ReaderChapter(chapter)
+                    val loader = ChapterLoader(
+                        context.applicationContext, Injekt.get(), Injekt.get(), manga,
+                        Injekt.get<SourceManager>().getOrStub(manga.source), preview = true,
+                    )
+                    try {
+                        loader.loadChapter(reader)
+                        val pages = checkNotNull(reader.pages)
+                        val range = PreviouslyOn.pages(chapter, pages.size)
+                        if (range.isEmpty()) return@withContext null
+                        val images = range.associateWith { decode(pages[it]) }
+                        Preview(chapter.preferredChapterName(context, manga, preferences), layout, layout.sheets(range, images))
+                    } finally {
+                        reader.pageLoader?.recycle()
                     }
-                } finally {
-                    reader.pageLoader?.recycle()
                 }
+                empty = preview == null
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -114,39 +126,16 @@ class PreviouslyOnController(bundle: Bundle) : BaseComposeController(bundle) {
             onNavigationIconClicked = { router.handleBack() },
             appBarType = AppBarType.SMALL,
         ) { padding ->
-            Column(Modifier.padding(padding).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(stringResource(MR.strings.preview_hint), style = MaterialTheme.typography.bodySmall)
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val image = bitmap
-                    when {
-                        empty -> Text(stringResource(MR.strings.preview_empty))
-                        error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(MR.strings.decode_image_error))
-                            TextButton(onClick = { attempt++ }) { Text(stringResource(MR.strings.retry)) }
-                        }
-                        image == null -> CircularProgressIndicator()
-                        else -> key(image) {
-                            Image(
-                                image.asImageBitmap(), title,
-                                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                                contentScale = ContentScale.FillWidth,
-                            )
-                        }
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                val current = preview
+                when {
+                    empty -> Text(stringResource(MR.strings.preview_empty))
+                    error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(MR.strings.decode_image_error))
+                        TextButton(onClick = { attempt++ }) { Text(stringResource(MR.strings.retry)) }
                     }
-                }
-                if (!range.isEmpty() && !error) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                        TextButton(enabled = offset > 0, onClick = { offset-- }) {
-                            Text(stringResource(MR.strings.previous))
-                        }
-                        Text(stringResource(MR.strings.page_, range.first + offset + 1))
-                        if (range.first + offset < range.last) {
-                            TextButton(onClick = { offset++ }) { Text(stringResource(MR.strings.next)) }
-                        } else {
-                            TextButton(onClick = { router.handleBack() }) { Text(stringResource(MR.strings.close)) }
-                        }
-                    }
+                    current == null -> CircularProgressIndicator()
+                    else -> PreviewContent(current) { router.handleBack() }
                 }
             }
         }
@@ -160,12 +149,144 @@ class PreviouslyOnController(bundle: Bundle) : BaseComposeController(bundle) {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             stream().use { BitmapFactory.decodeStream(it, null, options) }
             options.inJustDecodeBounds = false
-            while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize.coerceAtLeast(1) > 4096) {
-                options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
+            options.inSampleSize = 1
+            // Up to three images share the preview. Bound both the longest edge and total pixels per image.
+            while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 4096 ||
+                (options.outWidth / options.inSampleSize).toLong() * (options.outHeight / options.inSampleSize) > 3_000_000
+            ) {
+                options.inSampleSize *= 2
             }
             checkNotNull(stream().use { BitmapFactory.decodeStream(it, null, options) })
         } finally {
             job.cancel()
+        }
+    }
+}
+
+private class Preview(val title: String, val layout: PreviewLayout, val sheets: List<Sheet>)
+private class Sheet(val pages: IntRange, val images: List<Bitmap>)
+
+private fun PreviewLayout.sheets(range: IntRange, images: Map<Int, Bitmap>): List<Sheet> {
+    fun wide(index: Int) = images.getValue(index).let { it.width > it.height }
+    return spreads(range, ::wide).flatMap { pages ->
+        if (layout == PageLayout.SPLIT_PAGES && wide(pages.first)) {
+            val image = images.getValue(pages.first)
+            val middle = image.width / 2
+            val halves = listOf(
+                Bitmap.createBitmap(image, 0, 0, middle, image.height),
+                Bitmap.createBitmap(image, middle, 0, image.width - middle, image.height),
+            )
+            (if (rightPageFirst) halves.reversed() else halves).map { Sheet(pages, listOf(it)) }
+        } else {
+            val pair = pages.map(images::getValue)
+            listOf(Sheet(pages, if (rightPageFirst) pair.reversed() else pair))
+        }
+    }
+}
+
+@Composable
+private fun PreviewContent(preview: Preview, close: () -> Unit) {
+    val layout = preview.layout
+    val sheets = preview.sheets
+    val scope = rememberCoroutineScope()
+    var savedPage by rememberSaveable { mutableIntStateOf(sheets.first().pages.first) }
+    val initial = sheets.indexOfFirst { savedPage in it.pages }.coerceAtLeast(0)
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(preview.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Text(stringResource(MR.strings.preview_hint), style = MaterialTheme.typography.bodySmall)
+        // Navigation follows the book even when the device language runs the other way.
+        val direction = if (layout.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            val content = Modifier.weight(1f).fillMaxWidth()
+            if (layout.continuous) {
+                val state = rememberLazyListState(initialFirstVisibleItemIndex = initial)
+                val gap = if (layout.mode == ReadingModeType.CONTINUOUS_VERTICAL) 15.dp else 0.dp
+                LazyColumn(
+                    state = state,
+                    modifier = content,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    items(sheets) { sheet ->
+                        Image(
+                            sheet.images.single().asImageBitmap(), preview.title,
+                            modifier = Modifier.fillMaxWidth(1f - layout.sidePadding.coerceIn(0, 49) / 50f),
+                            contentScale = ContentScale.FillWidth,
+                        )
+                    }
+                }
+                val index by remember(state, sheets) {
+                    derivedStateOf {
+                        val info = state.layoutInfo
+                        when {
+                            info.visibleItemsInfo.isEmpty() -> 0
+                            !state.canScrollForward -> sheets.lastIndex
+                            !state.canScrollBackward -> 0
+                            else -> info.visibleItemsInfo.maxBy { item ->
+                                minOf(item.offset + item.size, info.viewportEndOffset) -
+                                    maxOf(item.offset, info.viewportStartOffset)
+                            }.index
+                        }
+                    }
+                }
+                Navigation(sheets, index, close) { scope.launch { state.animateScrollToItem(it) } }
+            } else {
+                key(layout.layout) {
+                    val pager = rememberPagerState(initialPage = initial, pageCount = { sheets.size })
+                    LaunchedEffect(pager.settledPage) { savedPage = sheets[pager.settledPage].pages.first }
+                    val vertical = layout.mode == ReadingModeType.VERTICAL
+                    if (vertical) {
+                        VerticalPager(state = pager, modifier = content) { SheetImage(sheets[it], preview.title, vertical = true) }
+                    } else {
+                        HorizontalPager(state = pager, modifier = content) { SheetImage(sheets[it], preview.title, vertical = false) }
+                    }
+                    Navigation(sheets, pager.currentPage, close) { scope.launch { pager.animateScrollToPage(it) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetImage(sheet: Sheet, title: String, vertical: Boolean) {
+    if (sheet.images.size == 2) {
+        // The images are already ordered physically from left to right.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxSize()) {
+                sheet.images.forEachIndexed { index, bitmap ->
+                    Image(
+                        bitmap.asImageBitmap(), title,
+                        modifier = Modifier.weight(1f).fillMaxSize(),
+                        alignment = if (index == 0) Alignment.CenterEnd else Alignment.CenterStart,
+                    )
+                }
+            }
+        }
+    } else {
+        Image(
+            sheet.images.single().asImageBitmap(), title,
+            modifier = if (vertical) Modifier.fillMaxSize() else Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            contentScale = if (vertical) ContentScale.Fit else ContentScale.FillWidth,
+        )
+    }
+}
+
+@Composable
+private fun Navigation(sheets: List<Sheet>, index: Int, close: () -> Unit, move: (Int) -> Unit) {
+    val pages = sheets[index].pages
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+        TextButton(enabled = index > 0, onClick = { move(index - 1) }) {
+            Text(stringResource(MR.strings.previous))
+        }
+        if (pages.first == pages.last) {
+            Text(stringResource(MR.strings.page_, pages.first + 1))
+        } else {
+            Text(stringResource(MR.strings.pages_, "${pages.first + 1}–${pages.last + 1}"))
+        }
+        if (index < sheets.lastIndex) {
+            TextButton(onClick = { move(index + 1) }) { Text(stringResource(MR.strings.next)) }
+        } else {
+            TextButton(onClick = close) { Text(stringResource(MR.strings.close)) }
         }
     }
 }

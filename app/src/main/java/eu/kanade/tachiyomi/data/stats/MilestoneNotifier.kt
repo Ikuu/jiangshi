@@ -88,7 +88,7 @@ object MilestoneNotifier {
             localized.getString(MR.strings.milestone_notification_body),
         ).joinToString(". ")
         val notification = localized.notification(Notifications.CHANNEL_REMINDERS) {
-            setSmallIcon(R.drawable.ic_yokai)
+            setSmallIcon(R.drawable.ic_jiangshi)
             setContentTitle("$MILESTONE_EMOJI ${localized.milestoneText(first)}")
             setContentText(body)
             setStyle(NotificationCompat.BigTextStyle().bigText(body))

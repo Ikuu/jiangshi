@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A jiangshi with a talisman on its face, on a 108x108 canvas. Every icon is this shape in one colour -->
+    <string name="ic_jiangshi_path" translatable="false">M50.4 24.5a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0zM54 28.5c8.5 1.5 14.5 6.5 17 14.5H37c2.5 -8 8.5 -13 17 -14.5zM25 40c1.5 9 6 13.5 12 13.5h34c6 0 10.5 -4.5 12 -13.5c-2.5 3.5 -6 5 -11 5H36c-5 0 -8.5 -1.5 -11 -5zM34 56h10.5v26.2C38 79.5 34 73.8 34 66zM40 61.3a3 3 0 1 0 0.01 0zM63.5 56H74v10c0 7.8 -4 13.5 -10.5 16.2zM68 61.3a3 3 0 1 0 0.01 0zM47 56h14v24l-2.3 -1.7l-2.4 1.7l-2.3 -1.7l-2.3 1.7l-2.4 -1.7L47 80zM55 59.5v9c0 1.5 -0.5 2.2 -1.6 2.2c-0.9 0 -1.5 -0.6 -1.7 -1.6l-2.2 0.7c0.5 2 2 3.1 4.1 3.1c2.7 0 4.3 -1.6 4.3 -4.4v-9z</string>
+
+    <color name="ic_launcher_background">#33415E</color>
+    <color name="ic_launcher_foreground">#C8D8FF</color>
+    <color name="ic_launcher_background_blue">#0B5CAD</color>
+    <color name="ic_launcher_foreground_blue">#D6E9FF</color>
+    <color name="ic_launcher_background_orange">#B4480F</color>
+    <color name="ic_launcher_foreground_orange">#FFE3C2</color>
+    <color name="ic_launcher_background_gray">#3A3A3D</color>
+    <color name="ic_launcher_foreground_gray">#DADADD</color>
+</resources>

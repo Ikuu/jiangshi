@@ -88,7 +88,7 @@ object StreakReminder {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = localized.notification(Notifications.CHANNEL_REMINDERS) {
-            setSmallIcon(R.drawable.ic_yokai)
+            setSmallIcon(R.drawable.ic_jiangshi)
             setContentTitle(localized.getString(MR.plurals.streak_reminder_title, streak, tier.emoji, streak))
             setContentText(localized.getString(MR.strings.streak_reminder_body))
             setContentIntent(openStats)

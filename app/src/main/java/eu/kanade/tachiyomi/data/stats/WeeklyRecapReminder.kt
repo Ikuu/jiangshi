@@ -104,7 +104,7 @@ object WeeklyRecapReminder {
             comparison,
         ).joinToString(" · ")
         val notification = localized.notification(Notifications.CHANNEL_REMINDERS) {
-            setSmallIcon(R.drawable.ic_yokai)
+            setSmallIcon(R.drawable.ic_jiangshi)
             setContentTitle(localized.getString(MR.strings.weekly_recap_title, localized.formatReadTime(recap.time)))
             setContentText(body)
             setStyle(NotificationCompat.BigTextStyle().bigText(body))

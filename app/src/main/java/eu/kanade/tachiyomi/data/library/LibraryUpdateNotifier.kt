@@ -120,7 +120,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                     ),
                 )
                 setContentIntent(pendingIntent)
-                setSmallIcon(R.drawable.ic_yokai)
+                setSmallIcon(R.drawable.ic_jiangshi)
                 addAction(
                     R.drawable.ic_file_open_24dp,
                     context.getString(MR.strings.open_log),
@@ -157,7 +157,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                     ),
                 )
                 setContentIntent(openLog)
-                setSmallIcon(R.drawable.ic_yokai)
+                setSmallIcon(R.drawable.ic_jiangshi)
                 addAction(R.drawable.ic_file_open_24dp, context.getString(MR.strings.open_log), openLog)
             }
                 .build(),
@@ -185,7 +185,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                     notifications.add(
                         Pair(
                             context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
-                                setSmallIcon(R.drawable.ic_yokai)
+                                setSmallIcon(R.drawable.ic_jiangshi)
                                 try {
                                     val request = ImageRequest.Builder(context).data(manga.manga.cover())
                                         .networkCachePolicy(CachePolicy.DISABLED)
@@ -259,7 +259,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                 notify(
                     Notifications.ID_NEW_CHAPTERS,
                     context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
-                        setSmallIcon(R.drawable.ic_yokai)
+                        setSmallIcon(R.drawable.ic_jiangshi)
                         setLargeIcon(notificationBitmap)
                         setContentTitle(context.getString(MR.strings.new_chapters_found))
                         color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)

@@ -4,6 +4,8 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-22
+
 ### Fixes
 - Filtering a series’ chapters no longer changes the progress sent to Kavita or Komga. Before, showing only read chapters could mark skipped ones read, and showing only unread chapters could reset the tracker’s progress in the app.
 - Syncing with Kavita or Komga no longer moves the tracker’s progress back or marks chapters without a number read. It also skips the update when nothing has changed.

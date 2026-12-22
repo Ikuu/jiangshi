@@ -51,6 +51,10 @@ inline fun PreferenceGroup.themePreference(block: (@DSL ThemePreference).() -> U
     return initThenAdd(ThemePreference(context), block)
 }
 
+inline fun PreferenceGroup.appIconPreference(block: (@DSL AppIconPreference).() -> Unit): AppIconPreference {
+    return initThenAdd(AppIconPreference(context), block)
+}
+
 inline fun PreferenceGroup.switchPreference(block: (@DSL SwitchPreferenceCompat).() -> Unit): SwitchPreferenceCompat {
     return initThenAdd(SwitchPreferenceCompat(context), block)
 }

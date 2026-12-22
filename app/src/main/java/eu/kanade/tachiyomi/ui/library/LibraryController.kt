@@ -1,19 +1,14 @@
 package eu.kanade.tachiyomi.ui.library
 
-import android.animation.AnimatorSet
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.util.TypedValue
 import android.view.GestureDetector
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -30,12 +25,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ActionMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HeartBroken
-import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.core.animation.doOnEnd
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsCompat.Type.ime
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
@@ -96,13 +88,11 @@ import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.moveCategories
 import eu.kanade.tachiyomi.util.system.withIOContext
-import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.disableItems
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.getResourceDrawable
 import eu.kanade.tachiyomi.util.system.ignoredSystemInsets
-import eu.kanade.tachiyomi.util.system.isImeVisible
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
@@ -126,7 +116,6 @@ import eu.kanade.tachiyomi.util.view.setOnQueryTextChangeListener
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setStyle
 import eu.kanade.tachiyomi.util.view.setTitle
-import eu.kanade.tachiyomi.util.view.smoothScrollToTop
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.text
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
@@ -135,8 +124,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlin.random.Random
-import kotlin.random.nextInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
@@ -171,7 +158,7 @@ open class LibraryController(
     /**
      * Position of the active category.
      */
-    private var activeCategory: Int = preferences.lastUsedCategory().get()
+    internal var activeCategory: Int = preferences.lastUsedCategory().get()
     private var lastUsedCategory: Int = preferences.lastUsedCategory().get()
 
     private var justStarted = true
@@ -185,7 +172,6 @@ open class LibraryController(
 
     var singleCategory: Boolean = false
         private set
-    var hopperAnimation: ValueAnimator? = null
     var catGestureDetector: GestureDetector? = null
 
     /**
@@ -202,7 +188,7 @@ open class LibraryController(
     private val selectedMangas = mutableSetOf<Manga>()
 
     private var mAdapter: LibraryCategoryAdapter? = null
-    private val adapter: LibraryCategoryAdapter
+    internal val adapter: LibraryCategoryAdapter
         get() = mAdapter!!
 
     private var lastClickPosition = -1
@@ -226,39 +212,13 @@ open class LibraryController(
     val hasActiveFilters: Boolean
         get() = presenter.hasActiveFilters
 
-    var hopperGravity: Int = preferences.hopperGravity().get()
-        @SuppressLint("RtlHardcoded")
-        set(value) {
-            field = value
-            binding.jumperCategoryText.updateLayoutParams<CoordinatorLayout.LayoutParams> {
-                anchorGravity = when (value) {
-                    0 -> Gravity.RIGHT or Gravity.CENTER_VERTICAL
-                    2 -> Gravity.LEFT or Gravity.CENTER_VERTICAL
-                    else -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                }
-                gravity = anchorGravity
-            }
-        }
+    val hopper = LibraryCategoryHopper(this)
 
     private var filterTooltip: ViewTooltip? = null
-    private var isAnimatingHopper: Boolean? = null
-    private var animatorSet: AnimatorSet? = null
-    var hasMovedHopper = preferences.shownHopperSwipeTutorial().get()
     private var shouldScrollToTop = false
     private val showCategoryInTitle
         get() = preferences.showCategoryInTitle().get() && presenter.showAllCategories
     private lateinit var elevateAppBar: ((Boolean) -> Unit)
-    private var hopperOffset = 0f
-    private val maxHopperOffset: Float
-        get() = if (activityBinding?.bottomNav != null && !isSubClass) {
-            55f.dpToPx
-        } else {
-            (
-                view?.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom?.toFloat()
-                    ?: 0f
-                ) + 55f.dpToPx
-        }
-
     override val mainRecycler: RecyclerView
         get() = binding.libraryGridRecycler.recycler
     private var staggeredBundle: Parcelable? = null
@@ -291,8 +251,8 @@ open class LibraryController(
             animation: WindowInsetsAnimationCompat,
             bounds: WindowInsetsAnimationCompat.BoundsCompat,
         ): WindowInsetsAnimationCompat.BoundsCompat {
-            hopperOffset = 0f
-            updateHopperY()
+            hopper.reset()
+            hopper.updateY()
             return bounds
         }
 
@@ -300,12 +260,12 @@ open class LibraryController(
             insets: WindowInsetsCompat,
             runningAnimations: List<WindowInsetsAnimationCompat>,
         ): WindowInsetsCompat {
-            updateHopperY(insets)
+            hopper.updateY(insets)
             return insets
         }
 
         override fun onEnd(animation: WindowInsetsAnimationCompat) {
-            updateHopperY()
+            hopper.updateY()
         }
     }
 
@@ -313,10 +273,9 @@ open class LibraryController(
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
             super.onScrolled(recyclerView, dx, dy)
             val recyclerCover = binding.recyclerCover
-            if (!recyclerCover.isClickable && isAnimatingHopper != true) {
+            if (!recyclerCover.isClickable && hopper.isAnimating != true) {
                 if (preferences.autohideHopper().get()) {
-                    hopperOffset += dy
-                    hopperOffset = hopperOffset.coerceIn(0f, maxHopperOffset)
+                    hopper.scrollBy(dy)
                 }
                 if (!preferences.hideBottomNavOnScroll().get() || activityBinding?.bottomNav == null ||
                     isSubClass
@@ -326,7 +285,7 @@ open class LibraryController(
                 if (!binding.fastScroller.isFastScrolling) {
                     updateSmallerViewsTopMargins()
                 }
-                updateHopperAlpha()
+                hopper.updateAlpha()
             }
             if (!binding.filterBottomSheet.filterBottomSheet.sheetBehavior.isHidden()) {
                 scrollDistance += abs(dy)
@@ -360,18 +319,13 @@ open class LibraryController(
                     binding.fastScroller.showScrollbar()
                 }
                 RecyclerView.SCROLL_STATE_IDLE -> {
-                    updateHopperPosition()
+                    hopper.snap()
                 }
             }
             if (newState != RecyclerView.SCROLL_STATE_IDLE) {
                 removeStaggeredObserver()
             }
         }
-    }
-
-    fun updateHopperAlpha() {
-        binding.roundedCategoryHopper.upCategory.alpha = if (isAtTop()) 0.25f else 1f
-        binding.roundedCategoryHopper.downCategory.alpha = if (isAtBottom()) 0.25f else 1f
     }
 
     private fun removeStaggeredObserver() {
@@ -398,48 +352,14 @@ open class LibraryController(
             bottomSheet.updatePaddingRelative(bottom = padding)
 
             bottomSheet.sheetBehavior?.peekHeight = 60.dpToPx + padding
-            updateHopperY()
+            hopper.updateY()
             binding.fastScroller.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = -pad.toInt()
             }
         } else {
             bottomSheet.updatePaddingRelative(bottom = systemInsets?.bottom ?: 0)
-            updateHopperY()
+            hopper.updateY()
             bottomSheet.sheetBehavior?.peekHeight = 60.dpToPx + (systemInsets?.bottom ?: 0)
-        }
-    }
-
-    fun updateHopperPosition() {
-        val shortAnimationDuration = resources?.getInteger(
-            AR.integer.config_shortAnimTime,
-        ) ?: 0
-        if (preferences.autohideHopper().get()) {
-            val bottomBar = if (isSubClass) null else activityBinding?.bottomNav
-            // Flow same snap rules as bottom nav
-            val closerToHopperBottom = hopperOffset > maxHopperOffset / 2
-            val halfWayBottom = bottomBar?.height?.toFloat()?.div(2) ?: 0f
-            val closerToBottom = (bottomBar?.translationY ?: 0f) > halfWayBottom
-            val atTop = !binding.libraryGridRecycler.recycler.canScrollVertically(-1)
-            val closerToEdge =
-                if (preferences.hideBottomNavOnScroll().get() && bottomBar != null) {
-                    closerToBottom && !atTop
-                } else {
-                    closerToHopperBottom
-                }
-            val end = if (closerToEdge) maxHopperOffset else 0f
-            hopperAnimation?.cancel()
-            val alphaAnimation = ValueAnimator.ofFloat(hopperOffset, end)
-            alphaAnimation.addUpdateListener { valueAnimator ->
-                hopperOffset = valueAnimator.animatedValue as Float
-                updateHopperY()
-            }
-            alphaAnimation.doOnEnd {
-                hopperOffset = end
-                updateHopperY()
-            }
-            alphaAnimation.duration = shortAnimationDuration.toLong()
-            hopperAnimation = alphaAnimation
-            alphaAnimation.start()
         }
     }
 
@@ -521,7 +441,7 @@ open class LibraryController(
         filterTooltip?.show()
     }
 
-    private fun openRandomManga(global: Boolean) {
+    internal fun openRandomManga(global: Boolean) {
         val items =
             if (global) { presenter.currentLibraryItems } else { adapter.currentItems }
                 .filterIsInstance<LibraryMangaItem>()
@@ -613,7 +533,7 @@ open class LibraryController(
             false
         }
         setupFilterSheet()
-        setUpHopper()
+        hopper.setUp()
         setPreferenceFlows()
         LibraryUpdateJob.updateFlow.onEach(::onUpdateManga).launchIn(viewScope)
         viewScope.launchUI {
@@ -652,7 +572,7 @@ open class LibraryController(
 
         viewScope.launchUI {
             delay(50)
-            updateHopperY()
+            hopper.updateY()
         }
         setSwipeRefresh()
 
@@ -732,103 +652,6 @@ open class LibraryController(
         }
     }
 
-    @SuppressLint("RtlHardcoded", "ClickableViewAccessibility")
-    private fun setUpHopper() {
-        binding.categoryHopperFrame.isVisible = false
-        binding.roundedCategoryHopper.downCategory.setOnClickListener {
-            jumpToNextCategory(true)
-        }
-        binding.roundedCategoryHopper.upCategory.setOnClickListener {
-            jumpToNextCategory(false)
-        }
-        binding.roundedCategoryHopper.downCategory.setOnLongClickListener {
-            binding.libraryGridRecycler.recycler.scrollToPosition(adapter.itemCount - 1)
-            true
-        }
-        binding.roundedCategoryHopper.upCategory.setOnLongClickListener {
-            binding.libraryGridRecycler.recycler.smoothScrollToTop()
-            true
-        }
-        binding.roundedCategoryHopper.categoryButton.setOnClickListener {
-            val items = presenter.categories.map { category ->
-                MaterialMenuSheet.MenuSheetItem(
-                    category.order,
-                    text = category.name +
-                        if (adapter.showNumber && adapter.itemsPerCategory[category.id] != null) {
-                            " (${adapter.itemsPerCategory[category.id]})"
-                        } else {
-                            ""
-                        },
-                )
-            }
-            if (items.isEmpty()) return@setOnClickListener
-            MaterialMenuSheet(
-                activity!!,
-                items,
-                it.context.getString(MR.strings.jump_to_category),
-                activeCategory,
-                300.dpToPx,
-            ) { _, item ->
-                scrollToHeader(item)
-                true
-            }.show()
-        }
-        catGestureDetector = GestureDetector(binding.root.context, LibraryCategoryGestureDetector(this))
-
-        binding.roundedCategoryHopper.categoryButton.setOnLongClickListener {
-            when (preferences.hopperLongPressAction().get()) {
-                5 -> openRandomManga(true)
-                4 -> openRandomManga(false)
-                3 -> showGroupOptions()
-                2 -> showDisplayOptions()
-                1 -> if (canCollapseOrExpandCategory() != null) presenter.toggleAllCategoryVisibility()
-                else -> if (!isSubClass) {
-                    activityBinding?.searchToolbar?.menu?.performIdentifierAction(
-                        R.id.action_search,
-                        0,
-                    )
-                }
-            }
-            true
-        }
-
-        val gravityPref = if (!hasMovedHopper) {
-            Random.nextInt(0..2)
-        } else {
-            preferences.hopperGravity().get()
-        }
-        hideHopper(preferences.hideHopper().get())
-        binding.categoryHopperFrame.updateLayoutParams<CoordinatorLayout.LayoutParams> {
-            gravity = Gravity.TOP or when (gravityPref) {
-                0 -> Gravity.LEFT
-                2 -> Gravity.RIGHT
-                else -> Gravity.CENTER
-            }
-        }
-        hopperGravity = gravityPref
-
-        val gestureDetector = GestureDetector(binding.root.context, LibraryGestureDetector(this))
-        with(binding.roundedCategoryHopper) {
-            listOf(categoryHopperLayout, upCategory, downCategory, categoryButton).forEach {
-                it.setOnTouchListener { _, event ->
-                    if (event?.action == MotionEvent.ACTION_DOWN) {
-                        animatorSet?.end()
-                    }
-                    if (event?.action == MotionEvent.ACTION_UP) {
-                        val result = gestureDetector.onTouchEvent(event)
-                        if (!result) {
-                            binding.categoryHopperFrame.animate().setDuration(150L).translationX(0f)
-                                .start()
-                        }
-                        result
-                    } else {
-                        gestureDetector.onTouchEvent(event)
-                    }
-                }
-            }
-        }
-    }
-
     fun handleGeneralEvent(event: MotionEvent) {
         if (presenter.showAllCategories) return
         if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
@@ -841,44 +664,6 @@ open class LibraryController(
         } else {
             catGestureDetector?.onTouchEvent(event)
         }
-    }
-
-    open fun updateHopperY(windowInsets: WindowInsetsCompat? = null) {
-        val view = view ?: return
-        val insets = windowInsets ?: view.rootWindowInsetsCompat
-        val bottomNav = if (isSubClass) null else activityBinding?.bottomNav
-        val listOfYs = mutableListOf(
-            binding.filterBottomSheet.filterBottomSheet.y,
-            bottomNav?.y ?: binding.filterBottomSheet.filterBottomSheet.y,
-        )
-        val insetBottom = insets?.getInsets(systemBars())?.bottom ?: 0
-        if (!preferences.autohideHopper().get() || bottomNav == null) {
-            listOfYs.add(view.height - (insetBottom).toFloat())
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && insets?.isImeVisible() == true) {
-            val insetKey = insets.getInsets(ime() or systemBars()).bottom
-            listOfYs.add(view.height - (insetKey).toFloat())
-        }
-        binding.categoryHopperFrame.y = -binding.categoryHopperFrame.height +
-            (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
-            hopperOffset +
-            binding.libraryGridRecycler.recycler.translationY
-        if (view.height - insetBottom < binding.categoryHopperFrame.y) {
-            binding.jumperCategoryText.translationY =
-                -(binding.categoryHopperFrame.y - (view.height - insetBottom)) +
-                binding.libraryGridRecycler.recycler.translationY
-        } else {
-            binding.jumperCategoryText.translationY = binding.libraryGridRecycler.recycler.translationY
-        }
-    }
-
-    fun resetHopperY() {
-        hopperOffset = 0f
-    }
-
-    fun hideHopper(hide: Boolean) {
-        binding.categoryHopperFrame.isVisible = !singleCategory && !hide
-        binding.jumperCategoryText.isVisible = !hide
     }
 
     fun jumpToNextCategory(next: Boolean): Boolean {
@@ -916,9 +701,8 @@ open class LibraryController(
                 val newOrder = newCategory.order
                 scrollToHeader(newOrder)
                 showCategoryText(newCategory.name)
-                hopperAnimation?.cancel()
-                hopperOffset = 0f
-                updateHopperY()
+                hopper.reset()
+                hopper.updateY()
                 return true
             }
         }
@@ -1247,66 +1031,16 @@ open class LibraryController(
                     showCategories(recycler.translationY == 0f)
                 }
             }
-            if (!hasMovedHopper && isAnimatingHopper == null) {
-                showSlideAnimation()
+            if (!hopper.hasMoved && hopper.isAnimating == null) {
+                hopper.showSlideAnimation()
             }
             setSubtitle()
             showMiniBar()
         }
-        updateHopperAlpha()
-        val isSingleCategory = !presenter.showAllCategories && !presenter.forceShowAllCategories
-        val context = binding.roundedCategoryHopper.root.context
-        binding.roundedCategoryHopper.upCategory.setImageDrawable(
-            context.contextCompatDrawable(
-                if (isSingleCategory) {
-                    R.drawable.ic_arrow_start_24dp
-                } else {
-                    R.drawable.ic_expand_less_24dp
-                },
-            ),
-        )
-        binding.roundedCategoryHopper.downCategory.setImageDrawable(
-            context.contextCompatDrawable(
-                if (isSingleCategory) {
-                    R.drawable.ic_arrow_end_24dp
-                } else {
-                    R.drawable.ic_expand_more_24dp
-                },
-            ),
-        )
-        binding.roundedCategoryHopper.categoryButton.setImageDrawable(
-            context.contextCompatDrawable(
-                LibraryGroup.groupTypeDrawableRes(presenter.groupType),
-            ),
-        )
+        hopper.updateAlpha()
+        hopper.updateIcons()
     }
 
-    private fun showSlideAnimation() {
-        isAnimatingHopper = true
-        val slide = 25f.dpToPx
-        val animatorSet = AnimatorSet()
-        this.animatorSet = animatorSet
-        val animations = listOf(
-            slideAnimation(0f, slide, 200),
-            slideAnimation(slide, -slide),
-            slideAnimation(-slide, slide),
-            slideAnimation(slide, -slide),
-            slideAnimation(-slide, 0f, 233),
-        )
-        animatorSet.playSequentially(animations)
-        animatorSet.startDelay = 1250
-        animatorSet.doOnEnd {
-            binding.categoryHopperFrame.translationX = 0f
-            isAnimatingHopper = false
-            this.animatorSet = null
-        }
-        animatorSet.start()
-    }
-
-    private fun slideAnimation(from: Float, to: Float, duration: Long = 400): ObjectAnimator {
-        return ObjectAnimator.ofFloat(binding.categoryHopperFrame, View.TRANSLATION_X, from, to)
-            .setDuration(duration)
-    }
 
     open fun showCategories(show: Boolean, closeSearch: Boolean = false, category: Int = -1) {
         binding.recyclerCover.isClickable = show
@@ -1336,7 +1070,7 @@ open class LibraryController(
         binding.libraryGridRecycler.recycler.animate().translationY(translateY).apply {
             setUpdateListener {
                 activityBinding?.appBar?.updateAppBarAfterY(binding.libraryGridRecycler.recycler)
-                updateHopperY()
+                hopper.updateY()
             }
         }.start()
         binding.recyclerShadow.animate().translationY(translateY - 8.dpToPx).start()
@@ -1372,7 +1106,7 @@ open class LibraryController(
         }
     }
 
-    private fun scrollToHeader(pos: Int, removeObserver: Boolean = true) {
+    internal fun scrollToHeader(pos: Int, removeObserver: Boolean = true) {
         if (removeObserver) {
             removeStaggeredObserver()
         }

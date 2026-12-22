@@ -42,8 +42,8 @@ class LibraryCategoryView @JvmOverloads constructor(context: Context, attrs: Att
             hideHopperSpinner.onItemSelectedListener = {
                 preferences.hideHopper().set(it == 2)
                 preferences.autohideHopper().set(it == 1)
-                controller?.hideHopper(it == 2)
-                controller?.resetHopperY()
+                controller?.hopper?.hide(it == 2)
+                controller?.hopper?.reset()
             }
             addCategoriesButton.setOnClickListener {
                 controller?.showCategoriesController()

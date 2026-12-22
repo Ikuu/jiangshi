@@ -71,4 +71,21 @@ class TrackChapterReadTest {
         coVerify(exactly = 0) { insertTrack.await(any()) }
         assertEquals(14f, websiteTrack.last_chapter_read)
     }
+
+    @Test
+    fun `a linked series shows how far it's read without anything being sent`() = runBlocking {
+        updateLinkedTrackPosition(7L, 17f, getTrack, insertTrack, trackManager)
+        assertEquals(17f, serverTrack.last_chapter_read)
+        assertEquals(14f, websiteTrack.last_chapter_read)
+        coVerify(exactly = 1) { insertTrack.await(serverTrack) }
+        coVerify(exactly = 0) { server.update(any(), any()) }
+        coVerify(exactly = 0) { website.update(any(), any()) }
+    }
+
+    @Test
+    fun `a linked series that's further on isn't moved back`() = runBlocking {
+        updateLinkedTrackPosition(7L, 12f, getTrack, insertTrack, trackManager)
+        assertEquals(14f, serverTrack.last_chapter_read)
+        coVerify(exactly = 0) { insertTrack.await(any()) }
+    }
 }

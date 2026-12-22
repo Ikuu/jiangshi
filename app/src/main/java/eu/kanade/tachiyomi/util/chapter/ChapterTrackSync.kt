@@ -134,9 +134,7 @@ suspend fun updateTrackChapterRead(
         val service = trackManager.getService(track.sync_id)
         if (service != null && service.isLogged && newChapterRead > track.last_chapter_read) {
             if (service.syncsEachChapter) {
-                track.last_chapter_read = newChapterRead
-                service.updateTrackStatus(track, true)
-                insertTrack.await(track)
+                service.showReadUpTo(track, newChapterRead, insertTrack)
             } else if (retryWhenOnline && !preferences.context.isOnline()) {
                 delayTrackingUpdate(preferences, mangaId, newChapterRead, track)
             } else if (preferences.context.isOnline()) {
@@ -155,6 +153,32 @@ suspend fun updateTrackChapterRead(
         }
     }
     return failures
+}
+
+/** Moves on the position shown in the app, for services that are sent each chapter as it's read. */
+private suspend fun TrackService.showReadUpTo(track: Track, newChapterRead: Float, insertTrack: InsertTrack) {
+    track.last_chapter_read = newChapterRead
+    updateTrackStatus(track, true)
+    insertTrack.await(track)
+}
+
+/**
+ * Moves on the position shown for a series whose chapters up to [newChapterRead] were marked read by the one it's
+ * linked with. Its server has been sent them already. Trackers that aren't servers are left for the series being read.
+ */
+suspend fun updateLinkedTrackPosition(
+    mangaId: Long,
+    newChapterRead: Float,
+    getTrack: GetTrack = Injekt.get(),
+    insertTrack: InsertTrack = Injekt.get(),
+    trackManager: TrackManager = Injekt.get(),
+) {
+    getTrack.awaitAllByMangaId(mangaId).forEach { track ->
+        val service = trackManager.getService(track.sync_id) ?: return@forEach
+        if (service.syncsEachChapter && service.isLogged && newChapterRead > track.last_chapter_read) {
+            service.showReadUpTo(track, newChapterRead, insertTrack)
+        }
+    }
 }
 
 private suspend fun delayTrackingUpdate(

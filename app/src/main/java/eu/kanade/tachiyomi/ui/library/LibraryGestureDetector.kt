@@ -117,10 +117,10 @@ class LibraryGestureDetector(private val controller: LibraryController) : Gestur
     }
 
     private fun savePrefs() {
-        if (!controller.hasMovedHopper) {
+        if (!controller.hopper.hasMoved) {
             controller.preferences.shownHopperSwipeTutorial().set(true)
         }
-        controller.hopperGravity = controller.preferences.hopperGravity().get()
+        controller.hopper.gravity = controller.preferences.hopperGravity().get()
         controller.binding.categoryHopperFrame.translationX = 0f
     }
 

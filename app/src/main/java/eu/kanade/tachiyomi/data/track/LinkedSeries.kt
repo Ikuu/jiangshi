@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.EntryKind
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
+import eu.kanade.tachiyomi.util.chapter.updateLinkedTrackPosition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -194,6 +195,7 @@ class LinkedSeries(private val trackManager: TrackManager) {
         Logger.d { "Marked ${changed.size} chapters ${if (read) "read" else "unread"} in ${other.url}, linked with ${manga.url}" }
         trackManager.suwayomi.updateChaptersRead(other, changed.map { it.chapter_number }, read)
         trackManager.kavita.updateChaptersRead(other, changed, read)
+        if (read) updateLinkedTrackPosition(otherId, changed.maxOf { it.chapter_number }, trackManager = trackManager)
         return changed
     }
 

@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityOptions
 import android.app.assist.AssistContent
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -12,9 +11,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.LayerDrawable
 import android.net.Uri
@@ -42,13 +38,10 @@ import androidx.activity.viewModels
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import androidx.core.net.toFile
-import androidx.core.net.toUri
 import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
 import androidx.core.transition.addListener
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.statusBars
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
@@ -68,19 +61,16 @@ import androidx.window.layout.DisplayFeature
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import co.touchlab.kermit.Logger
-import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.transition.platform.MaterialContainerTransform
 import com.google.android.material.transition.platform.MaterialContainerTransformSharedElementCallback
-import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.preference.toggle
 import eu.kanade.tachiyomi.data.track.LinkedSeries
-import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.orientationType
 import eu.kanade.tachiyomi.data.database.models.readingModeType
@@ -88,8 +78,6 @@ import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.main.SearchActivity
@@ -113,10 +101,8 @@ import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
-import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.DeviceUtil.LegacyCutoutMode
-import eu.kanade.tachiyomi.util.system.ThemeUtil
 import eu.kanade.tachiyomi.util.system.contextCompatColor
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -132,7 +118,6 @@ import eu.kanade.tachiyomi.util.system.isTablet
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.launchUI
-import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.system.spToPx
@@ -146,28 +131,20 @@ import eu.kanade.tachiyomi.util.view.isCollapsed
 import eu.kanade.tachiyomi.util.view.isExpanded
 import eu.kanade.tachiyomi.util.view.popupMenu
 import eu.kanade.tachiyomi.util.view.setAction
-import eu.kanade.tachiyomi.util.view.setMessage
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.widget.doOnEnd
 import eu.kanade.tachiyomi.widget.doOnStart
-import java.io.ByteArrayOutputStream
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import java.util.Collections
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
@@ -212,6 +189,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      * Configuration at reader level, like background color or forced orientation.
      */
     private var config: ReaderConfig? = null
+    private val pageMenu = ReaderPageMenu(this)
 
     /**
      * Current Bottom Sheet on display, used to dismiss
@@ -220,7 +198,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
     var sheetManageNavColor = false
 
-    private val wic by lazy { WindowInsetsControllerCompat(window, binding.root) }
+    internal val wic by lazy { WindowInsetsControllerCompat(window, binding.root) }
     private var lastVis = false
 
     private var snackbar: Snackbar? = null
@@ -402,7 +380,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
 
         binding.chaptersSheet.chaptersBottomSheet.setup(this)
-        config = ReaderConfig()
+        config = ReaderConfig(this)
         initializeMenu()
 
         preferences.incognitoMode()
@@ -453,7 +431,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                         onSaveImageResult(event.result)
                     }
                     is ReaderViewModel.Event.ShareImage -> {
-                        onShareImageResult(event.file, event.page)
+                        pageMenu.share(event.file, event.page)
                     }
                     is ReaderViewModel.Event.SetCoverResult -> {
                         onSetAsCoverResult(event.result)
@@ -629,7 +607,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
     }
 
-    private fun updateBottomShortcuts() {
+    internal fun updateBottomShortcuts() {
         val enabledButtons = preferences.readerBottomButtons().get()
         with(binding.chaptersSheet) {
             readingMode.isVisible = ReaderBottomButton.ReadingMode.isIn(enabledButtons)
@@ -1551,110 +1529,19 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         binding.readerNav.pageSeekbar.value = (if (progress == pages.lastIndex) progress else page.index).toFloat()
     }
 
-    /**
-     * Called from the viewer whenever a [page] is long clicked. A bottom sheet with a list of
-     * actions to perform is shown.
-     */
-    fun onPageLongTap(page: ReaderPage, extraPage: ReaderPage? = null) {
-        val items = if (extraPage != null) {
-            listOf(
-                MaterialMenuSheet.MenuSheetItem(
-                    3,
-                    R.drawable.ic_outline_share_24dp,
-                    MR.strings.share_second_page,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    4,
-                    R.drawable.ic_outline_save_24dp,
-                    MR.strings.save_second_page,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    5,
-                    R.drawable.ic_outline_photo_24dp,
-                    MR.strings.set_second_page_as_cover,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    0,
-                    R.drawable.ic_share_24dp,
-                    MR.strings.share_first_page,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    1,
-                    R.drawable.ic_save_24dp,
-                    MR.strings.save_first_page,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    2,
-                    R.drawable.ic_photo_24dp,
-                    MR.strings.set_first_page_as_cover,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    6,
-                    R.drawable.ic_share_all_outline_24dp,
-                    MR.strings.share_combined_pages,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    7,
-                    R.drawable.ic_save_all_outline_24dp,
-                    MR.strings.save_combined_pages,
-                ),
-            )
-        } else {
-            listOf(
-                MaterialMenuSheet.MenuSheetItem(
-                    0,
-                    R.drawable.ic_share_24dp,
-                    MR.strings.share,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    1,
-                    R.drawable.ic_save_24dp,
-                    MR.strings.save,
-                ),
-                MaterialMenuSheet.MenuSheetItem(
-                    2,
-                    R.drawable.ic_photo_24dp,
-                    MR.strings.set_as_cover,
-                ),
-            )
-        }
-        MaterialMenuSheet(this, items) { _, item ->
-            when (item) {
-                0 -> shareImage(page)
-                1 -> saveImage(page)
-                2 -> showSetCoverPrompt(page)
-                3 -> extraPage?.let { shareImage(it) }
-                4 -> extraPage?.let { saveImage(it) }
-                5 -> extraPage?.let { showSetCoverPrompt(it) }
-                6, 7 -> extraPage?.let { secondPage ->
-                    (viewer as? PagerViewer)?.let { viewer ->
-                        val isLTR = (viewer !is R2LPagerViewer).xor(viewer.config.invertDoublePages)
-                        val bg = ThemeUtil.readerBackgroundColor(viewer.config.readerTheme)
-                        if (item == 6) {
-                            viewModel.shareImages(page, secondPage, isLTR, bg)
-                        } else {
-                            viewModel.saveImages(page, secondPage, isLTR, bg)
-                        }
-                    }
-                }
-            }
-            true
-        }.show()
-        if (binding.chaptersSheet.root.sheetBehavior.isExpanded()) {
-            binding.chaptersSheet.root.sheetBehavior?.collapse()
-        }
-    }
+    /** Called from the viewer when a [page] is long pressed, to share it, save it or use it as the cover. */
+    fun onPageLongTap(page: ReaderPage, extraPage: ReaderPage? = null) = pageMenu.show(page, extraPage)
 
-    /**
-     * Called from the viewer when the given [chapter] should be preloaded. It should be called when
-     * the viewer is reaching the beginning or end of a chapter or the transition page is active.
-     */
     /** Carries on reading in a linked series, in place of this one. */
     fun openLinkedChapter(next: LinkedSeries.Next) {
         startActivity(newIntent(this, next.manga, next.chapter, !next.isSequel && intent.getBooleanExtra("unified", false)))
         finish()
     }
 
+    /**
+     * Called from the viewer when the given [chapter] should be preloaded. It should be called when
+     * the viewer is reaching the beginning or end of a chapter or the transition page is active.
+     */
     fun requestPreloadChapter(chapter: ReaderChapter) {
         lifecycleScope.launch {
             viewModel.preloadChapter(chapter)
@@ -1678,72 +1565,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
     }
 
-    /**
-     * Called from the page sheet. It delegates the call to the view model to do some IO, which
-     * will call [onShareImageResult] with the path the image was saved on when it's ready.
-     */
-    private fun shareImage(page: ReaderPage) {
-        viewModel.shareImage(page)
-    }
-
-    private fun showSetCoverPrompt(page: ReaderPage) {
-        if (page.status !is Page.State.Ready) return
-
-        materialAlertDialog()
-            .setMessage(MR.strings.use_image_as_cover)
-            .setPositiveButton(AR.string.ok) { _, _ ->
-                setAsCover(page)
-            }
-            .setNegativeButton(AR.string.cancel, null)
-            .show()
-    }
-
-    /**
-     * Called from the view model when a page is ready to be shared. It shows Android's default
-     * sharing tool.
-     */
-    private fun onShareImageResult(file: UniFile, page: ReaderPage, secondPage: ReaderPage? = null) {
-        val manga = viewModel.manga ?: return
-        val chapter = page.chapter.chapter
-
-        val decimalFormat =
-            DecimalFormat("#.###", DecimalFormatSymbols().apply { decimalSeparator = '.' })
-
-        val pageNumber = if (secondPage != null) {
-            getString(MR.strings.pages_, if (resources.isLTR) "${page.number}-${page.number + 1}" else "${page.number + 1}-${page.number}")
-        } else {
-            getString(MR.strings.page_, page.number)
-        }
-        val text = "${manga.title}: ${if (chapter.isRecognizedNumber) {
-            getString(MR.strings.chapter_, decimalFormat.format(chapter.chapter_number))
-        } else {
-            chapter.preferredChapterName(this, manga, preferences)
-        }
-        }, $pageNumber"
-
-        val stream = file.uri.toFile().getUriCompat(this)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            putExtra(Intent.EXTRA_TEXT, text)
-            putExtra(Intent.EXTRA_STREAM, stream)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-            clipData = ClipData.newRawUri(null, stream)
-            type = "image/*"
-        }
-        startActivity(Intent.createChooser(intent, getString(MR.strings.share)))
-    }
-
     override fun onProvideAssistContent(outContent: AssistContent) {
         super.onProvideAssistContent(outContent)
         val chapterUrl = viewModel.getChapterUrl() ?: return
         outContent.webUri = Uri.parse(chapterUrl)
-    }
-
-    /**
-     * Called from the page sheet. It delegates saving the image of the given [page] on external
-     * storage to the viewModel.
-     */
-    private fun saveImage(page: ReaderPage) {
-        viewModel.saveImage(page)
     }
 
     /**
@@ -1759,14 +1584,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 Logger.e(result.error)
             }
         }
-    }
-
-    /**
-     * Called from the page sheet. It delegates setting the image of the given [page] as the
-     * cover to the viewModel.
-     */
-    private fun setAsCover(page: ReaderPage) {
-        viewModel.setAsCover(page)
     }
 
     /**
@@ -1865,7 +1682,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     /**
      * Sets notch cutout mode to "NEVER", if mobile is in a landscape view
      */
-    private fun setCutoutMode() {
+    internal fun setCutoutMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val currentOrientation = resources.configuration.orientation
 
@@ -1948,224 +1765,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         val newOrientation = OrientationType.fromPreference(orientation)
         if (newOrientation.flag != requestedOrientation) {
             requestedOrientation = newOrientation.flag
-        }
-    }
-
-    /**
-     * Class that handles the user preferences of the reader.
-     */
-    private inner class ReaderConfig {
-
-        var showNewChapter = false
-
-        /**
-         * Initializes the reader subscriptions.
-         */
-        init {
-            preferences.readerTheme().changesIn(scope) { theme ->
-                    binding.viewerContainer.setBackgroundColor(
-                        ThemeUtil.readerBackgroundColor(
-                            theme,
-                            getResourceColor(R.attr.background),
-                        )
-                    )
-                }
-
-            preferences.defaultOrientationType().changes()
-                .drop(1)
-                .onEach {
-                    delay(250)
-                    setOrientation(viewModel.getMangaOrientationType())
-                }
-                .launchIn(scope)
-
-            preferences.showPageNumber().changesIn(scope) { setPageNumberVisibility(it) }
-
-            readerPreferences.cutoutShort().changesIn(scope) { setCutoutMode() }
-
-            readerPreferences.landscapeCutoutBehavior().changes()
-                .drop(1)
-                .onEach { setCutoutMode() }
-                .launchIn(scope)
-
-            basePreferences.displayProfile().changesIn(scope) { setDisplayProfile(it) }
-
-            preferences.fullscreen().changesIn(scope) { setFullscreen(it) }
-
-            preferences.keepScreenOn().changesIn(scope) { setKeepScreenOn(it) }
-
-            preferences.customBrightness().changesIn(scope) { setCustomBrightness(it) }
-
-            preferences.colorFilter().changesIn(scope) { setColorFilter(it) }
-
-            preferences.colorFilterMode().changesIn(scope) {
-                setColorFilter(preferences.colorFilter().get())
-            }
-
-            merge(preferences.grayscale().changes(), preferences.invertedColors().changes())
-                .onEach { setLayerPaint(preferences.grayscale().get(), preferences.invertedColors().get()) }
-                .launchIn(lifecycleScope)
-
-            preferences.alwaysShowChapterTransition().changesIn(scope) {
-                showNewChapter = it
-            }
-
-            preferences.pageLayout().changesIn(scope) { setBottomNavButtons(it) }
-
-            preferences.automaticSplitsPage().changes()
-                .drop(1)
-                .onEach {
-                    val isPaused = !this@ReaderActivity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                    if (isPaused) {
-                        (viewer as? PagerViewer)?.config?.let { config ->
-                            reloadChapters(config.doublePages, true)
-                        }
-                    }
-                }
-                .launchIn(scope)
-
-            preferences.readerBottomButtons().changesIn(scope) { updateBottomShortcuts() }
-        }
-
-        /**
-         * Sets the visibility of the bottom page indicator according to [visible].
-         */
-        private fun setPageNumberVisibility(visible: Boolean) {
-            binding.pageNumber.visibility = if (visible) View.VISIBLE else View.INVISIBLE
-        }
-
-        /**
-         * Sets the display profile to [path].
-         */
-        private fun setDisplayProfile(path: String) {
-            val file = UniFile.fromUri(baseContext, path.toUri())
-            if (file != null && file.exists()) {
-                val inputStream = file.openInputStream()
-                val outputStream = ByteArrayOutputStream()
-                inputStream.use { input ->
-                    outputStream.use { output ->
-                        input.copyTo(output)
-                    }
-                }
-                val data = outputStream.toByteArray()
-                SubsamplingScaleImageView.setDisplayProfile(data)
-                TachiyomiImageDecoder.displayProfile = data
-            }
-        }
-
-        /**
-         * Sets the fullscreen reading mode (immersive) according to [enabled].
-         */
-        private fun setFullscreen(enabled: Boolean) {
-            WindowCompat.setDecorFitsSystemWindows(window, !enabled || isSplitScreen)
-            wic.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-            binding.root.rootWindowInsetsCompat?.let { setNavColor(it) }
-        }
-
-        /**
-         * Sets the keep screen on mode according to [enabled].
-         */
-        private fun setKeepScreenOn(enabled: Boolean) {
-            if (enabled) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-        }
-
-        /**
-         * Sets the custom brightness overlay according to [enabled].
-         */
-        private fun setCustomBrightness(enabled: Boolean) {
-            if (enabled) {
-                preferences.customBrightnessValue().changes()
-                    .sample(100)
-                    .onEach { setCustomBrightnessValue(it) }
-                    .launchIn(scope)
-            } else {
-                setCustomBrightnessValue(0)
-            }
-        }
-
-        /**
-         * Sets the color filter overlay according to [enabled].
-         */
-        private fun setColorFilter(enabled: Boolean) {
-            if (enabled) {
-                preferences.colorFilterValue().changes()
-                    .sample(100)
-                    .onEach { setColorFilterValue(it) }
-                    .launchIn(scope)
-            } else {
-                binding.colorOverlay.isVisible = false
-            }
-        }
-
-        private fun getCombinedPaint(grayscale: Boolean, invertedColors: Boolean): Paint {
-            return Paint().apply {
-                colorFilter = ColorMatrixColorFilter(
-                    ColorMatrix().apply {
-                        if (grayscale) {
-                            setSaturation(0f)
-                        }
-                        if (invertedColors) {
-                            postConcat(
-                                ColorMatrix(
-                                    floatArrayOf(
-                                        -1f, 0f, 0f, 0f, 255f,
-                                        0f, -1f, 0f, 0f, 255f,
-                                        0f, 0f, -1f, 0f, 255f,
-                                        0f, 0f, 0f, 1f, 0f,
-                                    ),
-                                ),
-                            )
-                        }
-                    },
-                )
-            }
-        }
-
-        /**
-         * Sets the brightness of the screen. Range is [-75, 100].
-         * From -75 to -1 a semi-transparent black view is overlaid with the minimum brightness.
-         * From 1 to 100 it sets that value as brightness.
-         * 0 sets system brightness and hides the overlay.
-         */
-        private fun setCustomBrightnessValue(value: Int) {
-            // Calculate and set reader brightness.
-            val readerBrightness = when {
-                value > 0 -> {
-                    value / 100f
-                }
-                value < 0 -> {
-                    0.01f
-                }
-                else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-            }
-
-            window.attributes = window.attributes.apply { screenBrightness = readerBrightness }
-
-            // Set black overlay visibility.
-            if (value < 0) {
-                binding.brightnessOverlay.isVisible = true
-                val alpha = (abs(value) * 2.56).toInt()
-                binding.brightnessOverlay.setBackgroundColor(Color.argb(alpha, 0, 0, 0))
-            } else {
-                binding.brightnessOverlay.isVisible = false
-            }
-        }
-
-        /**
-         * Sets the color filter [value].
-         */
-        private fun setColorFilterValue(value: Int) {
-            binding.colorOverlay.isVisible = true
-            binding.colorOverlay.setFilterColor(value, preferences.colorFilterMode().get())
-        }
-
-        private fun setLayerPaint(grayscale: Boolean, invertedColors: Boolean) {
-            val paint = if (grayscale || invertedColors) getCombinedPaint(grayscale, invertedColors) else null
-            binding.viewerContainer.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
         }
     }
 }

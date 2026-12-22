@@ -672,6 +672,9 @@
 
     <!-- General settings -->
     <string name="app_theme">App theme</string>
+    <string name="app_icon">App icon</string>
+    <string name="change_app_icon">Change app icon?</string>
+    <string name="change_app_icon_info">Jiangshi may close, and may disappear from your home screen. If it does, add it back from your app list.</string>
     <string name="light_theme">Light theme</string>
     <string name="dark_theme">Dark theme</string>
     <string name="dark">Dark</string>

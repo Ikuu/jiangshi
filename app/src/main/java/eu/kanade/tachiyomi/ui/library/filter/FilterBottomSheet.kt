@@ -257,7 +257,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     }
 
     private fun stateChanged(state: Int) {
-        controller?.updateHopperY()
+        controller?.hopper?.updateY()
         if (state == BottomSheetBehavior.STATE_COLLAPSED) {
             libraryRecycler?.updatePaddingRelative(bottom = sheetBehavior?.peekHeight ?: 0 + 10.dpToPx + bottomBarHeight)
         }

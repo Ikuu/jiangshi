@@ -4,6 +4,12 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Changes
+- **Settings → Appearance** shows the app icons to choose from, instead of only their names. It also warns that changing the icon can remove Jiangshi from your home screen.
+
+### Fixes
+- Reading a chapter in a linked series moves the other series’ tracking number on straight away, instead of when you next refresh it.
+
 ## [1.15.0] - 2026-12-22
 
 ### Additions

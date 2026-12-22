@@ -1,17 +1,11 @@
 package eu.kanade.tachiyomi.ui.manga
 
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import yokai.domain.stats.SeriesReadingDay
-import yokai.presentation.stats.formatReadTime
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.ClipData
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -79,7 +73,6 @@ import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.databinding.MangaDetailsControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
@@ -158,13 +151,6 @@ import kotlinx.coroutines.launch
 import yokai.domain.manga.models.cover
 import yokai.i18n.MR
 import yokai.presentation.core.Constants
-import yokai.presentation.manga.components.RelatedSeriesGrid
-import yokai.presentation.theme.YokaiTheme
-import androidx.compose.ui.platform.ComposeView
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import yokai.util.lang.getString
 import android.R as AR
 
@@ -242,7 +228,9 @@ class MangaDetailsController :
     private var headerHeight = 0
     private var fullCoverActive = false
     var returningFromReader = false
-    private var floatingActionMode: android.view.ActionMode? = null
+    private val dialogs by lazy { SeriesDialogs(this, presenter) }
+
+    internal var floatingActionMode: android.view.ActionMode? = null
 
     override fun getTitle(): String? {
         return manga?.title
@@ -1034,7 +1022,7 @@ class MangaDetailsController :
     override fun onItemLongClick(position: Int) {
         val adapter = adapter ?: return
         (adapter.getItem(position) as? VolumeHeaderItem)?.let {
-            showVolumeMenu(it)
+            dialogs.showVolumeMenu(it)
             return
         }
         val item = (adapter.getItem(position) as? ChapterItem) ?: return
@@ -1097,112 +1085,7 @@ class MangaDetailsController :
         menuSheet.show()
     }
 
-    /** Each day this series was read, newest first, with how long and which chapters. */
-    fun showReadingHistory() {
-        val activity = activity ?: return
-        val days = SeriesReadingDay.from(presenter.readingSessions, ZoneId.systemDefault())
-        if (days.isEmpty()) return
-        val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
-        val chaptersByUrl = presenter.allChapters.associateBy { it.url }
-        val rows = days.map { day ->
-            val names = day.chapters.map { session ->
-                chaptersByUrl[session.chapterUrl]?.let { presenter.numberedName(activity, it.chapter, presenter.isComic()) }
-                    ?: "#${numberFormat.format(session.chapterNumber)}"
-            }
-            val chapters = names.take(HISTORY_CHAPTER_NAMES).joinToString(", ") +
-                if (names.size > HISTORY_CHAPTER_NAMES) {
-                    " " + activity.getString(MR.strings.reading_history_more, names.size - HISTORY_CHAPTER_NAMES)
-                } else {
-                    ""
-                }
-            val details = listOfNotNull(
-                chapters,
-                day.finishedChapterUrls.size.takeIf { it > 0 }?.let { activity.getString(MR.plurals.reading_history_finished, it, it) },
-                activity.getString(MR.plurals.pages_plural, day.pagesRead, day.pagesRead),
-            ).joinToString(" · ")
-            activity.getString(MR.strings.reading_history_day, dateFormat.format(day.date), activity.formatReadTime(day.time)) +
-                "\n" + details
-        }
-        activity.materialAlertDialog()
-            .setTitle(activity.getString(MR.strings.reading_history))
-            .setItems(rows.toTypedArray(), null)
-            .setPositiveButton(MR.strings.close, null)
-            .show()
-    }
-
-    /**
-     * Shows the series Kavita relates to this one, such as its sequels and prequels, as covers grouped by how
-     * they're related, and opens the one tapped.
-     */
-    private fun showRelatedSeries() {
-        val activity = activity ?: return
-        val related = presenter.relatedSeries
-        var dialog: DialogInterface? = null
-        val content = ComposeView(activity).apply {
-            setViewTreeLifecycleOwner(activity as? LifecycleOwner)
-            setViewTreeSavedStateRegistryOwner(activity as? SavedStateRegistryOwner)
-            setContent {
-                YokaiTheme {
-                    RelatedSeriesGrid(
-                        related = related,
-                        onOpen = { series ->
-                            dialog?.dismiss()
-                            viewScope.launchUI {
-                                val manga = withIOContext { presenter.seriesFor(series) }
-                                router.pushController(MangaDetailsController(manga).withFadeTransaction())
-                            }
-                        },
-                    )
-                }
-            }
-        }
-        dialog = activity.materialAlertDialog()
-            .setTitle(MR.strings.related_series)
-            .setView(content)
-            .setNegativeButton(MR.strings.close, null)
-            .show()
-    }
-
-    private fun showVolumeMenu(header: VolumeHeaderItem) {
-        val activity = activity ?: return
-        val chapters = header.chapters
-        val notDownloaded = chapters.filter { it.status in listOf(Download.State.NOT_DOWNLOADED, Download.State.ERROR) }
-        val downloaded = chapters.filter { it.status != Download.State.NOT_DOWNLOADED }
-        val items = mutableListOf<MaterialMenuSheet.MenuSheetItem>()
-        if (notDownloaded.isNotEmpty() && !presenter.manga.isLocal()) {
-            items.add(MaterialMenuSheet.MenuSheetItem(0, R.drawable.ic_file_download_24dp, MR.strings.download))
-        }
-        if (chapters.any { !it.read }) {
-            items.add(MaterialMenuSheet.MenuSheetItem(1, R.drawable.ic_eye_24dp, MR.strings.mark_as_read))
-        }
-        if (chapters.any { it.read }) {
-            items.add(MaterialMenuSheet.MenuSheetItem(2, R.drawable.ic_eye_off_24dp, MR.strings.mark_as_unread))
-        }
-        if (downloaded.isNotEmpty()) {
-            items.add(MaterialMenuSheet.MenuSheetItem(3, R.drawable.ic_delete_24dp, MR.strings.remove_downloads))
-        }
-        val serverDownloads = chapters.mapNotNull { chapter -> presenter.serverDownload(chapter.chapter)?.let { chapter to it } }
-        val notOnServer = serverDownloads.filter { (_, download) -> !download.isDownloaded && !download.isQueued }.map { it.first }
-        val onServer = serverDownloads.filter { (_, download) -> download.isDownloaded || download.isQueued }.map { it.first }
-        if (notOnServer.isNotEmpty()) {
-            items.add(MaterialMenuSheet.MenuSheetItem(4, R.drawable.ic_cloud_24dp, MR.strings.download_on_server))
-        }
-        if (onServer.isNotEmpty()) {
-            items.add(MaterialMenuSheet.MenuSheetItem(5, R.drawable.ic_delete_24dp, MR.strings.remove_from_server))
-        }
-        MaterialMenuSheet(activity, items, header.name(activity)) { _, itemPos ->
-            when (itemPos) {
-                0 -> downloadChapters(notDownloaded)
-                1 -> markAsRead(chapters)
-                2 -> markAsUnread(chapters)
-                3 -> massDeleteChapters(downloaded, false)
-                4 -> presenter.downloadOnServer(notOnServer)
-                5 -> presenter.removeFromServer(onServer)
-            }
-            if (itemPos == 1 || itemPos == 2) presenter.fetchChapters(false)
-            true
-        }.show()
-    }
+    fun showReadingHistory() = dialogs.showReadingHistory()
 
     override fun onActionStateChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
         binding.swipeRefresh.isEnabled = actionState != ItemTouchHelper.ACTION_STATE_SWIPE
@@ -1299,11 +1182,11 @@ class MangaDetailsController :
         presenter.bookmarkChapters(chapters, bookmarked)
     }
 
-    private fun markAsRead(chapters: List<ChapterItem>) {
+    internal fun markAsRead(chapters: List<ChapterItem>) {
         presenter.markChaptersRead(chapters, true)
     }
 
-    private fun markAsUnread(chapters: List<ChapterItem>) {
+    internal fun markAsUnread(chapters: List<ChapterItem>) {
         presenter.markChaptersRead(chapters, false)
     }
 
@@ -1457,7 +1340,7 @@ class MangaDetailsController :
                 router.pushController(UnifiedSeriesController(it).withFadeTransaction())
             }
             R.id.action_linked_series -> LinkedSeriesDialogs(this, presenter).show()
-            R.id.action_related_series -> showRelatedSeries()
+            R.id.action_related_series -> dialogs.showRelatedSeries()
             R.id.server_download_unread -> presenter.downloadOnServer(presenter.chapters.filter { !it.read })
             R.id.server_remove_read -> presenter.removeFromServer(presenter.allChapters.filter { it.read })
             else -> return super.onOptionsItemSelected(item)
@@ -1599,7 +1482,7 @@ class MangaDetailsController :
         }
     }
 
-    private fun massDeleteChapters(chapters: List<ChapterItem>, isEverything: Boolean) {
+    internal fun massDeleteChapters(chapters: List<ChapterItem>, isEverything: Boolean) {
         val context = view?.context ?: return
         context.materialAlertDialog()
             .setMessage(
@@ -1693,7 +1576,7 @@ class MangaDetailsController :
         }
     }
 
-    private fun downloadChapters(chapters: List<ChapterItem>) {
+    internal fun downloadChapters(chapters: List<ChapterItem>) {
         val view = view ?: return
         presenter.downloadChapters(chapters)
         val text = view.context.getString(
@@ -1831,13 +1714,14 @@ class MangaDetailsController :
             return
         }
         val actionModeCallback = if (content != null) {
-            FloatingMangaDetailsActionModeCallback(
+            SeriesTextActionMode(
+                this,
                 content,
                 showCopy = view is Chip,
                 searchSource = isTag,
             )
         } else {
-            FloatingMangaDetailsActionModeCallback(view, isTag = isTag)
+            SeriesTextActionMode(this, view, isTag = isTag)
         }
         if (hasDifferentAuthors) {
             actionModeCallback.authorText = manga?.author
@@ -1854,7 +1738,7 @@ class MangaDetailsController :
     }
 
     override fun customActionMode(view: TextView): android.view.ActionMode.Callback {
-        return FloatingMangaDetailsActionModeCallback(view, false, closeMode = false)
+        return SeriesTextActionMode(this, view, false, closeMode = false)
     }
 
     override fun showChapterFilter() {
@@ -2149,10 +2033,6 @@ class MangaDetailsController :
 
         const val FROM_CATALOGUE_EXTRA = "from_catalogue"
 
-        /** Chapters named on each day of the reading history before the rest are counted. */
-        private const val HISTORY_CHAPTER_NAMES = 4
-        private val numberFormat = java.text.DecimalFormat("#.###")
-
         private enum class RangeMode {
             Download,
             RemoveDownload,
@@ -2170,123 +2050,6 @@ class MangaDetailsController :
             putBoolean(FROM_CATALOGUE_EXTRA, fromCatalogue)
             putParcelable(SMART_SEARCH_CONFIG_EXTRA, smartSearchConfig)
             putBoolean(UPDATE_EXTRA, update)
-        }
-    }
-
-    inner class FloatingMangaDetailsActionModeCallback(
-        private val textView: TextView?,
-        private val showCopy: Boolean = true,
-        private val isTag: Boolean = false,
-        private val closeMode: Boolean = true,
-    ) : android.view.ActionMode.Callback {
-        constructor(
-            text: String,
-            showCopy: Boolean = true,
-            searchSource: Boolean = false,
-            closeMode: Boolean = true,
-        ) : this(null, showCopy, searchSource, closeMode) {
-            customText = text
-        }
-
-        private var customText: String? = null
-        var authorText: String? = null
-        var artistText: String? = null
-        var isGlobalSearch: Boolean? = null
-        val text: String
-            get() {
-                return customText ?: if (textView?.isTextSelectable == true) {
-                    textView.text.subSequence(textView.selectionStart, textView.selectionEnd)
-                        .toString()
-                } else {
-                    textView?.text?.toString() ?: ""
-                }
-            }
-        override fun onCreateActionMode(mode: android.view.ActionMode?, menu: Menu?): Boolean {
-            mode?.menuInflater?.inflate(
-                if (isTag) R.menu.manga_details_tag else R.menu.manga_details_title,
-                menu,
-            )
-            menu?.findItem(R.id.action_copy)?.isVisible = showCopy
-            var sourceMenuItem = menu?.findItem(R.id.action_source_search)
-            sourceMenuItem?.isVisible = isTag && presenter.source is CatalogueSource
-            val context = view?.context ?: return false
-            val localItem = menu?.findItem(R.id.action_local_search) ?: return true
-            localItem.isVisible = previousController !is FilteredLibraryController
-            val library = context.getString(MR.strings.library).lowercase(Locale.getDefault())
-            localItem.title = context.getString(MR.strings.search_, library)
-            sourceMenuItem?.title = context.getString(MR.strings.search_, presenter.source.name)
-            menu.findItem(R.id.action_search_author)?.title = context.getString(
-                MR.strings.search_,
-                context.getString(MR.strings.author).lowercase(Locale.getDefault()),
-            )
-            menu.findItem(R.id.action_search_artist)?.title = context.getString(
-                MR.strings.search_,
-                context.getString(MR.strings.artist).lowercase(Locale.getDefault()),
-            )
-            if (isTag) {
-                if (previousController is BrowseSourceController) {
-                    menu.removeItem(R.id.action_source_search)
-                    sourceMenuItem = menu.add(0, R.id.action_source_search, 1, sourceMenuItem?.title)
-                    sourceMenuItem?.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                }
-                sourceMenuItem?.icon = presenter.source.icon()
-            }
-            return true
-        }
-
-        override fun onPrepareActionMode(mode: android.view.ActionMode?, menu: Menu?): Boolean {
-            return false
-        }
-
-        override fun onActionItemClicked(
-            mode: android.view.ActionMode?,
-            item: MenuItem?,
-        ): Boolean {
-            when (item?.itemId) {
-                R.id.action_copy -> copyContentToClipboard(text, null)
-                R.id.action_source_search -> sourceSearch(text)
-                R.id.action_global_search, R.id.action_local_search -> {
-                    if (authorText != null) {
-                        mode?.menu?.findItem(R.id.action_copy)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_local_search)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_source_search)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_global_search)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_search_author)?.isVisible = true
-                        mode?.menu?.findItem(R.id.action_search_artist)?.isVisible = true
-                        isGlobalSearch = item.itemId == R.id.action_global_search
-                        mode?.invalidate()
-                        return true
-                    } else if (item.itemId == R.id.action_global_search) {
-                        globalSearch(text)
-                    } else {
-                        localSearch(text, isTag)
-                    }
-                }
-                R.id.action_search_artist, R.id.action_search_author -> {
-                    val subText =
-                        (if (item.itemId == R.id.action_search_author) authorText else artistText)
-                            ?: return false
-                    if (isGlobalSearch == true) {
-                        globalSearch(subText)
-                    } else {
-                        localSearch(subText, isTag)
-                    }
-                }
-                else -> return false
-            }
-            if (closeMode) {
-                mode?.finish()
-            }
-            return true
-        }
-
-        override fun onDestroyActionMode(mode: android.view.ActionMode?) {
-            if (showCopy) {
-                floatingActionMode = null
-            }
-            if (textView is Chip) {
-                textView.isActivated = false
-            }
         }
     }
 }

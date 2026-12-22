@@ -24,7 +24,7 @@ val _versionName = "1.10.3"
 // Yokai's versionCode, which decides which of its migrations run. Update it with _versionName when syncing
 val upstreamVersionCode = 162
 // Jiangshi's own version. Its versionCode comes from it, such as 11500 for 1.15.0, so each number has to stay under 100
-val jiangshiVersion = "1.15.0"
+val jiangshiVersion = "1.15.1"
 val jiangshiVersionCode = jiangshiVersion.split(".").map { it.toInt() }.also { parts ->
     require(parts.size == 3 && parts.drop(1).all { it in 0..99 }) { "jiangshiVersion must be like 1.15.0" }
 }.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }

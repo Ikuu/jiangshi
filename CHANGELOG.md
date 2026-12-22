@@ -4,6 +4,8 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-22
+
 ### Changes
 - **Settings → Appearance** shows the app icons to choose from, instead of only their names. It also warns that changing the icon can remove Jiangshi from your home screen.
 

@@ -4,6 +4,8 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-22
+
 ### Additions
 - Komga gets each chapter you mark read or unread, so skipped chapters stay unread there. Before, it was only told how far you’d read. This applies to series tracked with Komga, and changes made while it can’t be reached are sent later.
 

@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.notification
 
 import eu.kanade.tachiyomi.data.database.models.Chapter
+import eu.kanade.tachiyomi.data.track.SetChaptersRead
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import io.mockk.coEvery
@@ -20,7 +21,7 @@ class MarkNotifiedChaptersReadTest {
     private val getChapter = mockk<GetChapter>()
     private val updateChapter = mockk<UpdateChapter>(relaxed = true)
     private val trackManager = mockk<TrackManager>(relaxed = true)
-    private val marker = MarkNotifiedChaptersRead(getChapter, updateChapter, trackManager)
+    private val marker = MarkNotifiedChaptersRead(getChapter, SetChaptersRead(updateChapter, trackManager, mockk()))
 
     private fun chapter(chapterId: Long) = Chapter.create().apply {
         id = chapterId

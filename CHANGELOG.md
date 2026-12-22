@@ -4,6 +4,18 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Additions
+- Komga gets each chapter you mark read or unread, so skipped chapters stay unread there. Before, it was only told how far you’d read. This applies to series tracked with Komga, and changes made while it can’t be reached are sent later.
+
+### Changes
+- New installs back up automatically once a day. If you’ve never chosen a backup frequency, this also turns it on for you. You can change it in **Settings → Data and storage**.
+- **Mark as read** in the library also updates trackers when **Update tracking when marked as read** is on, as it already did in a series.
+- What’s waiting to sync and which series are linked are now kept in the app’s database. They’re moved over the first time they’re needed. Make a backup before updating, as going back to an older version isn’t supported.
+
+### Fixes
+- An automatic backup that fails now shows a notification, instead of failing silently.
+- Kavita series made up of whole volumes show how many you’ve read in tracking, instead of 0.
+
 ## [1.14.2] - 2026-12-22
 
 ### Fixes

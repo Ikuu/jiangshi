@@ -31,6 +31,8 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.backup.BackupPreferences
 import yokai.domain.storage.StorageManager
+import yokai.i18n.MR
+import yokai.util.lang.getString
 
 class BackupCreatorJob(private val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {
@@ -44,7 +46,7 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
 
         val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()
             ?: getAutomaticBackupLocation()
-            ?: return Result.failure()
+            ?: return Result.failure().also { notifier.showBackupError(context.localeContext.getString(MR.strings.invalid_location_generic)) }
 
         tryToSetForeground()
 
@@ -57,7 +59,7 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
             Result.success()
         } catch (e: Exception) {
             Logger.e(e) { "Unable to create backup" }
-            if (!isAutoBackup) notifier.showBackupError(e.message)
+            notifier.showBackupError(e.message)
             Result.failure()
         } finally {
             context.notificationManager.cancel(Notifications.ID_BACKUP_PROGRESS)

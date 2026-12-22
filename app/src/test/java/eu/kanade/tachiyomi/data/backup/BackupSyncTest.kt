@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.data.backup
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupSeries
 import eu.kanade.tachiyomi.data.backup.models.BackupSync
-import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import kotlinx.serialization.protobuf.ProtoBuf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,7 +18,8 @@ class BackupSyncTest {
         BackupSync.READS to setOf("1:12.5:0"),
         BackupSync.BOOKMARKS to setOf("1:11.0:1"),
         BackupSync.KAVITA to setOf("2:512:1"),
-        PreferenceKeys.trackingsToAddOnline to setOf("2:8:12.0"),
+        BackupSync.KOMGA to setOf("2:0ABC12DEF:0"),
+        BackupSync.TRACKS to setOf("2:8:12.0"),
         "suwayomi_synced_series" to setOf("1"),
     )
 
@@ -35,7 +35,8 @@ class BackupSyncTest {
                 BackupSync.READS to setOf("2:12.5:0"),
                 BackupSync.BOOKMARKS to setOf("2:11.0:1"),
                 BackupSync.KAVITA to setOf("1:512:1"),
-                PreferenceKeys.trackingsToAddOnline to setOf("1:8:12.0"),
+                BackupSync.KOMGA to setOf("1:0ABC12DEF:0"),
+                BackupSync.TRACKS to setOf("1:8:12.0"),
             ),
             restored,
         )
@@ -55,6 +56,7 @@ class BackupSyncTest {
             BackupSync(a, "unexpected", value = "12:0"),
             BackupSync(a, BackupSync.READS, value = "NaN:1"),
             BackupSync(a, BackupSync.KAVITA, value = "4:5:0"),
+            BackupSync(a, BackupSync.KOMGA, value = "../x:1"),
             BackupSync(a, BackupSync.LINKS, a),
         )
         assertTrue(BackupSync.remap(records, destination, setOf(1, 2), emptySet()).isEmpty())

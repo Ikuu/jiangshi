@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.download.DownloadJob
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.data.track.SetChaptersRead
 import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.extension.ExtensionInstallerJob
@@ -24,7 +25,6 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.more.AboutController
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
-import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.getShareableUri
 import eu.kanade.tachiyomi.util.system.getParcelableCompat
@@ -34,7 +34,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.manga.interactor.GetManga
 import yokai.presentation.core.Constants
 import eu.kanade.tachiyomi.BuildConfig.APPLICATION_ID as ID
@@ -46,7 +45,6 @@ import eu.kanade.tachiyomi.BuildConfig.APPLICATION_ID as ID
  */
 class NotificationReceiver : BroadcastReceiver() {
     private val getChapter: GetChapter by injectLazy()
-    private val updateChapter: UpdateChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
 
     /**
@@ -217,12 +215,13 @@ class NotificationReceiver : BroadcastReceiver() {
 
         launchIO {
             val manga = getManga.awaitById(mangaId) ?: return@launchIO
-            MarkNotifiedChaptersRead(getChapter, updateChapter, Injekt.get()).await(manga, chapterUrls.toList()) { chapters ->
+            val setChaptersRead = Injekt.get<SetChaptersRead>()
+            MarkNotifiedChaptersRead(getChapter, setChaptersRead).await(manga, chapterUrls.toList()) { chapters ->
                 if (preferences.removeAfterMarkedAsRead().get()) {
                     Injekt.get<SourceManager>().get(manga.source)?.let { downloadManager.deleteChapters(chapters, manga, it) }
                 }
                 LibraryUpdateJob.updateMutableFlow.tryEmit(manga.id)
-                updateTrackChapterMarkedAsRead(preferences, chapters.maxByOrNull { it.chapter_number }, mangaId, 0)
+                setChaptersRead.updateTrackers(mangaId, chapters, delay = 0)
             }
         }
     }

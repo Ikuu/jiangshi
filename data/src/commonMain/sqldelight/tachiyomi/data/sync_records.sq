@@ -1,0 +1,93 @@
+import kotlin.Boolean;
+
+-- Series linked across servers, so reading one marks the other. Each series is in one link at most
+CREATE TABLE linked_series(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    other_id INTEGER NOT NULL UNIQUE,
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id) ON DELETE CASCADE,
+    FOREIGN KEY(other_id) REFERENCES mangas (_id) ON DELETE CASCADE
+);
+
+-- Read marks and bookmarks that haven't reached their server yet. chapter is however that server identifies one
+CREATE TABLE pending_marks(
+    kind TEXT NOT NULL,
+    manga_id INTEGER NOT NULL,
+    chapter TEXT NOT NULL,
+    marked INTEGER AS Boolean NOT NULL,
+    PRIMARY KEY(kind, manga_id, chapter),
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id) ON DELETE CASCADE
+);
+
+-- Tracker updates that haven't been sent yet
+CREATE TABLE pending_tracks(
+    manga_id INTEGER NOT NULL,
+    sync_id INTEGER NOT NULL,
+    last_chapter_read REAL NOT NULL,
+    PRIMARY KEY(manga_id, sync_id),
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id) ON DELETE CASCADE
+);
+
+-- Series whose marks in the app have been sent to their server once, so the server can decide what's unread
+CREATE TABLE synced_series(
+    kind TEXT NOT NULL,
+    manga_id INTEGER NOT NULL,
+    PRIMARY KEY(kind, manga_id),
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id) ON DELETE CASCADE
+);
+
+findLinks:
+SELECT * FROM linked_series;
+
+findLinked:
+SELECT CASE WHEN manga_id = :mangaId THEN other_id ELSE manga_id END AS linked_id
+FROM linked_series
+WHERE manga_id = :mangaId OR other_id = :mangaId
+LIMIT 1;
+
+insertLink:
+INSERT INTO linked_series(manga_id, other_id) VALUES (:mangaId, :otherId);
+
+deleteLinks:
+DELETE FROM linked_series WHERE manga_id = :mangaId OR other_id = :mangaId;
+
+findAllMarks:
+SELECT * FROM pending_marks;
+
+findMarks:
+SELECT * FROM pending_marks WHERE kind = :kind;
+
+findMarksForManga:
+SELECT * FROM pending_marks WHERE kind = :kind AND manga_id = :mangaId;
+
+upsertMark:
+INSERT OR REPLACE INTO pending_marks(kind, manga_id, chapter, marked) VALUES (:kind, :mangaId, :chapter, :marked);
+
+insertMissingMark:
+INSERT OR IGNORE INTO pending_marks(kind, manga_id, chapter, marked) VALUES (:kind, :mangaId, :chapter, :marked);
+
+deleteMark:
+DELETE FROM pending_marks WHERE kind = :kind AND manga_id = :mangaId AND chapter = :chapter AND marked = :marked;
+
+findTracks:
+SELECT * FROM pending_tracks;
+
+findTrack:
+SELECT last_chapter_read FROM pending_tracks WHERE manga_id = :mangaId AND sync_id = :syncId;
+
+upsertTrack:
+INSERT OR REPLACE INTO pending_tracks(manga_id, sync_id, last_chapter_read) VALUES (:mangaId, :syncId, :lastChapterRead);
+
+deleteTrack:
+DELETE FROM pending_tracks WHERE manga_id = :mangaId AND sync_id = :syncId AND last_chapter_read = :lastChapterRead;
+
+countPending:
+SELECT (SELECT count(*) FROM pending_marks) + (SELECT count(*) FROM pending_tracks);
+
+findSynced:
+SELECT * FROM synced_series;
+
+isSynced:
+SELECT count(*) FROM synced_series WHERE kind = :kind AND manga_id = :mangaId;
+
+insertSynced:
+INSERT OR IGNORE INTO synced_series(kind, manga_id) VALUES (:kind, :mangaId);

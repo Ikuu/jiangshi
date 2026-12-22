@@ -16,7 +16,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSync
 import eu.kanade.tachiyomi.data.backup.models.BackupSeries
 import eu.kanade.tachiyomi.data.backup.models.BackupReadingSession
-import eu.kanade.tachiyomi.core.preference.PreferenceStore
+import eu.kanade.tachiyomi.data.track.SyncRecords
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -40,7 +40,7 @@ class BackupCreator(
     private val mangaBackupCreator: MangaBackupCreator = MangaBackupCreator(),
     private val preferenceBackupCreator: PreferenceBackupCreator = PreferenceBackupCreator(),
     private val sourcesBackupCreator: SourcesBackupCreator = SourcesBackupCreator(),
-    private val preferenceStore: PreferenceStore = Injekt.get(),
+    private val syncRecords: SyncRecords = Injekt.get(),
     private val getManga: GetManga = Injekt.get(),
     private val getReadingSessions: GetReadingSessions = Injekt.get(),
 ) {
@@ -75,16 +75,16 @@ class BackupCreator(
             val readNotFavorites = if (options.readManga) getManga.awaitReadNotFavorites() else emptyList()
             val mangas = (getManga.awaitFavorites() + readNotFavorites).associateBy { it.id }.toMutableMap()
             val sync = if (options.libraryEntries && options.tracking) {
-                val settings = preferenceStore.getAll()
+                val records = syncRecords.export()
                 // The far end of a link can be outside the library and still have no reading history.
                 if (options.readManga) {
-                    (settings[BackupSync.LINKS] as? Set<*>).orEmpty().filterIsInstance<String>()
+                    records[BackupSync.LINKS].orEmpty()
                         .flatMap { it.split(':') }.mapNotNull { it.toLongOrNull() }.distinct()
                         .filterNot { it in mangas }.forEach { id ->
                             getManga.awaitById(id)?.let { mangas[id] = it }
                         }
                 }
-                BackupSync.capture(settings, mangas.values.associate { requireNotNull(it.id) to BackupSeries(it.source, it.url) })
+                BackupSync.capture(records, mangas.values.associate { requireNotNull(it.id) to BackupSeries(it.source, it.url) })
             } else {
                 emptyList()
             }

@@ -75,7 +75,6 @@ import eu.kanade.tachiyomi.data.database.models.vibrantCoverColor
 import eu.kanade.tachiyomi.data.download.DownloadJob
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
-import eu.kanade.tachiyomi.data.track.LinkedSeries
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.databinding.MangaDetailsControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -108,7 +107,6 @@ import eu.kanade.tachiyomi.ui.source.browse.BrowseSourceController
 import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.addOrRemoveToFavorites
-import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.moveCategories
 import eu.kanade.tachiyomi.util.storage.getUriCompat
@@ -126,7 +124,6 @@ import eu.kanade.tachiyomi.util.system.isTablet
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
-import eu.kanade.tachiyomi.util.system.setTextInput
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.system.setCustomTitleAndMessage
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
@@ -149,7 +146,6 @@ import eu.kanade.tachiyomi.util.view.setTextColorAlpha
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.toolbarHeight
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
-import eu.kanade.tachiyomi.util.view.setNeutralButton
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
@@ -1167,91 +1163,6 @@ class MangaDetailsController :
             .show()
     }
 
-    /**
-     * Shows the series this one is linked with on the other server, with a way to open or unlink it, or
-     * offers series from the other server to link with, closest titles first.
-     */
-    private fun showLinkedSeries() {
-        val activity = activity ?: return
-        val server = presenter.otherServerName(activity)
-        viewScope.launchUI {
-            val linked = withIOContext { presenter.linkedSeries() }
-            if (linked != null) {
-                activity.materialAlertDialog()
-                    .setTitle(MR.strings.linked_series)
-                    .setMessage(activity.getString(MR.strings.linked_series_info, linked.title, server))
-                    .setPositiveButton(MR.strings.open) { _, _ ->
-                        router.pushController(MangaDetailsController(linked).withFadeTransaction())
-                    }
-                    .setNeutralButton(MR.strings.unlink) { _, _ -> presenter.unlinkSeries() }
-                    .setNegativeButton(MR.strings.close, null)
-                    .show()
-                return@launchUI
-            }
-            showLinkCandidates(presenter.manga.title, server)
-        }
-    }
-
-    /**
-     * Lists series from [server] to link with, ones in the library and ones found searching it for [query],
-     * with a way to search again for a different title.
-     */
-    private fun showLinkCandidates(query: String, server: String) {
-        val activity = activity ?: return
-        viewScope.launchUI {
-            view?.snack(activity.getString(MR.strings.link_series_searching, server))
-            val candidates = withIOContext { presenter.linkCandidates(query) }
-            val searchAgain = DialogInterface.OnClickListener { _, _ -> askLinkSearch(query, server) }
-            if (candidates.isEmpty()) {
-                activity.materialAlertDialog()
-                    .setTitle(activity.getString(MR.strings.link_with_server_series, server))
-                    .setMessage(activity.getString(MR.strings.link_series_none, server, query))
-                    .setPositiveButton(MR.strings.search, searchAgain)
-                    .setNegativeButton(MR.strings.close, null)
-                    .show()
-                return@launchUI
-            }
-            val titles = candidates.map {
-                if (it.inLibrary) {
-                    activity.getString(MR.strings.link_series_in_library, it.title)
-                } else {
-                    activity.getString(MR.strings.link_series_on_server, it.title, server)
-                }
-            }
-            activity.materialAlertDialog()
-                .setTitle(activity.getString(MR.strings.link_with_server_series, server))
-                .setItems(titles.toTypedArray()) { _, which -> confirmLink(candidates[which], server) }
-                .setNeutralButton(MR.strings.search, searchAgain)
-                .setNegativeButton(MR.strings.cancel, null)
-                .show()
-        }
-    }
-
-    /** Asks for a title to search [server] for, for when the series goes by another name there. */
-    private fun askLinkSearch(query: String, server: String) {
-        val activity = activity ?: return
-        var text = query
-        activity.materialAlertDialog()
-            .setTitle(activity.getString(MR.strings.link_series_search_title, server))
-            .setTextInput(prefill = query) { text = it }
-            .setPositiveButton(MR.strings.search) { _, _ ->
-                text.trim().takeIf { it.isNotEmpty() }?.let { showLinkCandidates(it, server) }
-            }
-            .setNegativeButton(MR.strings.cancel, null)
-            .show()
-    }
-
-    /** Linking marks chapters read on both servers, so it's checked first. */
-    private fun confirmLink(candidate: LinkedSeries.Candidate, server: String) {
-        val activity = activity ?: return
-        activity.materialAlertDialog()
-            .setTitle(activity.getString(MR.strings.link_series_confirm_title, candidate.title))
-            .setMessage(activity.getString(MR.strings.link_series_confirm_body, server))
-            .setPositiveButton(MR.strings.link) { _, _ -> presenter.linkSeries(candidate) }
-            .setNegativeButton(MR.strings.cancel, null)
-            .show()
-    }
-
     private fun showVolumeMenu(header: VolumeHeaderItem) {
         val activity = activity ?: return
         val chapters = header.chapters
@@ -1375,9 +1286,7 @@ class MangaDetailsController :
                             if (preferences.removeAfterMarkedAsRead().get()) {
                                 presenter.deleteChapters(listOf(item))
                             }
-                            updateTrackChapterMarkedAsRead(preferences, chapter, manga?.id) {
-                                presenter.fetchTracks()
-                            }
+                            presenter.updateTrackersMarkedRead(listOf(chapter))
                         }
                     }
                 },
@@ -1547,7 +1456,7 @@ class MangaDetailsController :
             R.id.action_unified_series -> presenter.manga.id?.let {
                 router.pushController(UnifiedSeriesController(it).withFadeTransaction())
             }
-            R.id.action_linked_series -> showLinkedSeries()
+            R.id.action_linked_series -> LinkedSeriesDialogs(this, presenter).show()
             R.id.action_related_series -> showRelatedSeries()
             R.id.server_download_unread -> presenter.downloadOnServer(presenter.chapters.filter { !it.read })
             R.id.server_remove_read -> presenter.removeFromServer(presenter.allChapters.filter { it.read })

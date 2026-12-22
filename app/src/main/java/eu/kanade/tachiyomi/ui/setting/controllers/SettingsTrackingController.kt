@@ -3,8 +3,11 @@ package eu.kanade.tachiyomi.ui.setting.controllers
 import android.app.Activity
 import android.content.Context
 import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
-import eu.kanade.tachiyomi.data.track.PendingReadMarks
+import eu.kanade.tachiyomi.data.track.SyncRecords
 import eu.kanade.tachiyomi.data.track.kavita.KavitaApi
+import eu.kanade.tachiyomi.data.track.komga.KomgaApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import yokai.domain.chapter.interactor.GetChapter
 import eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi
 import eu.kanade.tachiyomi.util.system.launchUI
@@ -58,6 +61,7 @@ class SettingsTrackingController :
     TrackLogoutDialog.Listener {
 
     private val trackManager: TrackManager by injectLazy()
+    private val syncRecords: SyncRecords by injectLazy()
     val trackPreferences: TrackPreferences by injectLazy()
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
@@ -68,16 +72,12 @@ class SettingsTrackingController :
             isPersistent = false
             titleRes = MR.strings.pending_updates
             isVisible = false
-            val refresh = {
-                val count = preferences.trackingsToAddOnline().get().size + trackManager.suwayomi.allPendingMarks().size +
-                    trackManager.suwayomi.allPendingBookmarks().size + trackManager.kavita.allPendingMarks().size
-                isVisible = count > 0
-                summary = context.getString(MR.plurals.pending_updates_waiting, count, count)
-            }
-            preferences.trackingsToAddOnline().changesIn(viewScope) { refresh() }
-            preferences.suwayomiPendingMarks().changesIn(viewScope) { refresh() }
-            preferences.suwayomiPendingBookmarks().changesIn(viewScope) { refresh() }
-            preferences.kavitaPendingMarks().changesIn(viewScope) { refresh() }
+            syncRecords.subscribePendingCount()
+                .onEach { count ->
+                    isVisible = count > 0
+                    summary = context.getString(MR.plurals.pending_updates_waiting, count, count)
+                }
+                .launchIn(viewScope)
             onClick { showPendingUpdates() }
         }
         switchPreference {
@@ -246,10 +246,11 @@ class SettingsTrackingController :
 
     /** An update waiting to be sent, with the text it's listed under. */
     private sealed class PendingUpdate(val label: String) {
-        class Tracker(label: String, val entry: String) : PendingUpdate(label)
+        class Tracker(label: String, val tracking: SyncRecords.Tracking) : PendingUpdate(label)
         class SuwayomiMark(label: String, val mark: Suwayomi.PendingMark) : PendingUpdate(label)
         class SuwayomiBookmark(label: String, val mark: Suwayomi.PendingMark) : PendingUpdate(label)
-        class KavitaMark(label: String, val mark: PendingReadMarks.Mark) : PendingUpdate(label)
+        class KomgaMark(label: String, val mark: SyncRecords.Mark) : PendingUpdate(label)
+        class KavitaMark(label: String, val mark: SyncRecords.Mark) : PendingUpdate(label)
     }
 
     private suspend fun pendingUpdates(context: Context): List<PendingUpdate> {
@@ -260,16 +261,15 @@ class SettingsTrackingController :
         }
         fun number(chapter: Float) = if (chapter % 1f == 0f) chapter.toInt().toString() else chapter.toString()
 
-        val trackerUpdates = preferences.trackingsToAddOnline().get().mapNotNull { entry ->
-            val (mangaId, syncId, chapter) = entry.split(":").takeIf { it.size == 3 } ?: return@mapNotNull null
-            val service = syncId.toLongOrNull()?.let(trackManager::getService) ?: return@mapNotNull null
+        val trackerUpdates = syncRecords.trackings().mapNotNull { tracking ->
+            val service = trackManager.getService(tracking.syncId) ?: return@mapNotNull null
             val label = context.getString(
                 MR.strings.pending_tracker_update,
-                title(mangaId.toLongOrNull() ?: return@mapNotNull null),
+                title(tracking.mangaId),
                 context.getString(service.nameRes()),
-                number(chapter.toFloatOrNull() ?: return@mapNotNull null),
+                number(tracking.lastChapterRead),
             )
-            PendingUpdate.Tracker(label, entry)
+            PendingUpdate.Tracker(label, tracking)
         }
         val suwayomi = trackManager.suwayomi
         val marks = suwayomi.allPendingMarks().map { mark ->
@@ -290,24 +290,33 @@ class SettingsTrackingController :
             )
             PendingUpdate.SuwayomiBookmark(label, mark)
         }
-        val kavita = trackManager.kavita
         val getChapter: GetChapter = Injekt.get()
-        val kavitaMarks = kavita.allPendingMarks().groupBy { it.mangaId }.flatMap { (mangaId, mangaMarks) ->
-            // Kavita marks are kept by Kavita's chapter ID, so the chapter's own name is shown
+
+        // Kavita's and Komga's marks are kept by the server's own chapter ID, so the chapter's name is shown
+        suspend fun named(
+            service: TrackService,
+            marks: List<SyncRecords.Mark>,
+            chapterId: (String) -> Any?,
+            update: (String, SyncRecords.Mark) -> PendingUpdate,
+        ) = marks.groupBy { it.mangaId }.flatMap { (mangaId, mangaMarks) ->
             val names = getChapter.awaitAll(mangaId, false)
-                .mapNotNull { chapter -> KavitaApi.chapterId(chapter.url)?.let { it.toString() to chapter.name } }
+                .mapNotNull { chapter -> chapterId(chapter.url)?.let { it.toString() to chapter.name } }
                 .toMap()
             mangaMarks.map { mark ->
                 val label = context.getString(
-                    if (mark.read) MR.strings.pending_named_marked_read else MR.strings.pending_named_marked_unread,
+                    if (mark.marked) MR.strings.pending_named_marked_read else MR.strings.pending_named_marked_unread,
                     title(mangaId),
-                    context.getString(kavita.nameRes()),
+                    context.getString(service.nameRes()),
                     names[mark.chapter] ?: "#${mark.chapter}",
                 )
-                PendingUpdate.KavitaMark(label, mark)
+                update(label, mark)
             }
         }
-        return (trackerUpdates + marks + bookmarks + kavitaMarks).sortedBy { it.label }
+        val kavita = trackManager.kavita
+        val komga = trackManager.komga
+        val kavitaMarks = named(kavita, kavita.allPendingMarks(), KavitaApi::chapterId, PendingUpdate::KavitaMark)
+        val komgaMarks = named(komga, komga.allPendingMarks(), KomgaApi::bookId, PendingUpdate::KomgaMark)
+        return (trackerUpdates + marks + bookmarks + kavitaMarks + komgaMarks).sortedBy { it.label }
     }
 
     private fun showPendingUpdates() {
@@ -350,16 +359,16 @@ class SettingsTrackingController :
 
     private fun discardPendingUpdates(updates: List<PendingUpdate>) {
         if (updates.isEmpty()) return
-        val trackerEntries = updates.filterIsInstance<PendingUpdate.Tracker>().map { it.entry }.toSet()
-        if (trackerEntries.isNotEmpty()) {
-            preferences.updatePendingTracks { it - trackerEntries }
-        }
+        val trackings = updates.filterIsInstance<PendingUpdate.Tracker>().map { it.tracking }
+        if (trackings.isNotEmpty()) viewScope.launchIO { syncRecords.removeTrackings(trackings) }
         val marks = updates.filterIsInstance<PendingUpdate.SuwayomiMark>().map { it.mark }
         if (marks.isNotEmpty()) viewScope.launchIO { trackManager.suwayomi.discardPendingMarks(marks) }
         val bookmarks = updates.filterIsInstance<PendingUpdate.SuwayomiBookmark>().map { it.mark }
         if (bookmarks.isNotEmpty()) viewScope.launchIO { trackManager.suwayomi.discardPendingBookmarks(bookmarks) }
         val kavitaMarks = updates.filterIsInstance<PendingUpdate.KavitaMark>().map { it.mark }
         if (kavitaMarks.isNotEmpty()) viewScope.launchIO { trackManager.kavita.discardPendingMarks(kavitaMarks) }
+        val komgaMarks = updates.filterIsInstance<PendingUpdate.KomgaMark>().map { it.mark }
+        if (komgaMarks.isNotEmpty()) viewScope.launchIO { trackManager.komga.discardPendingMarks(komgaMarks) }
     }
 
     private inline fun PreferenceGroup.trackPreference(

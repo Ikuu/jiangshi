@@ -68,18 +68,19 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         if (track != null) {
             binding.trackTitle.text = track.title
             with(binding.trackChapters) {
+                val read = item.service.chaptersRead(track)
                 text = when {
-                    track.total_chapters > 0L && track.last_chapter_read.toLong() == track.total_chapters -> context.getString(
+                    track.total_chapters > 0L && read.toLong() == track.total_chapters -> context.getString(
                         MR.strings.all_chapters_read,
                     )
                     track.total_chapters > 0L -> context.getString(
                         MR.strings.chapter_x_of_y,
-                        track.last_chapter_read.toInt(),
+                        read,
                         track.total_chapters,
                     )
                     track.last_chapter_read > 0 -> context.getString(
                         MR.strings.chapter_,
-                        track.last_chapter_read.toInt().toString(),
+                        read.toString(),
                     )
                     else -> context.getString(MR.strings.not_started)
                 }

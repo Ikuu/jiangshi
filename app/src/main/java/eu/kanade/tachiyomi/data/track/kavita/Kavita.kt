@@ -6,10 +6,10 @@ import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Track
-import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
 import eu.kanade.tachiyomi.data.track.PendingReadMarks
+import eu.kanade.tachiyomi.data.track.SyncRecords
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.updateNewTrackInfo
@@ -38,7 +38,7 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
     val api: KavitaApi by lazy { KavitaApi(client, KavitaInterceptor(tokens)) }
 
     private val sourceManager: SourceManager by injectLazy()
-    private val preferences: PreferencesHelper by injectLazy()
+    private val records: SyncRecords by injectLazy()
 
     override fun nameRes() = MR.strings.kavita
 
@@ -89,6 +89,8 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
         return api.updateProgress(track)
     }
 
+    override fun chaptersRead(track: Track) = KavitaApi.chaptersRead(track.last_chapter_read, track.total_chapters)
+
     override val syncsEachChapter = true
 
     /**
@@ -100,10 +102,7 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
         return chapters.filter { KavitaApi.chapterId(it.url) in read }
     }
 
-    private val pending by lazy { PendingReadMarks(preferences.kavitaPendingMarks()) }
-
-    /** Forgets marks for series that are no longer in the app, as their IDs can be given to new ones. */
-    suspend fun forgetMissingSeries(exists: (Long) -> Boolean) = pending.keepSeries(exists)
+    private val pending by lazy { PendingReadMarks(records, SyncRecords.KAVITA_READ) }
 
     /**
      * Sends chapters marked read or unread in the app to the server. Opening a series brings in what's read on
@@ -134,12 +133,13 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
         }
 
     /** Read marks still to send, keyed by Kavita chapter ID. */
-    fun allPendingMarks(): List<PendingReadMarks.Mark> = pending.all()
+    suspend fun allPendingMarks(): List<SyncRecords.Mark> = pending.all()
 
     /** Kavita chapter IDs in a series with a mark still to send, which syncing should leave alone. */
-    fun pendingChapterIds(mangaId: Long): Set<Int> = pending.forManga(mangaId).keys.mapNotNull { it.toIntOrNull() }.toSet()
+    suspend fun pendingChapterIds(mangaId: Long): Set<Int> =
+        pending.forManga(mangaId).keys.mapNotNullTo(mutableSetOf()) { it.toIntOrNull() }
 
-    suspend fun discardPendingMarks(marks: Collection<PendingReadMarks.Mark>) = pending.discard(marks)
+    suspend fun discardPendingMarks(marks: Collection<SyncRecords.Mark>) = pending.discard(marks)
 
     /** Tries to send the waiting marks for one series. Ones that still fail stay waiting. */
     suspend fun sendPendingMarks(manga: Manga) {

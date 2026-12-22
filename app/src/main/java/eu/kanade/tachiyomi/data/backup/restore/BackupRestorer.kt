@@ -8,10 +8,10 @@ import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.backup.models.BackupSync
 import eu.kanade.tachiyomi.data.backup.models.BackupSeries
 import eu.kanade.tachiyomi.data.backup.models.BackupReadingSession
-import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceBackupRestorer
+import eu.kanade.tachiyomi.data.track.SyncRecords
 import eu.kanade.tachiyomi.util.BackupUtil
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.coroutineScope
@@ -31,7 +31,7 @@ class BackupRestorer(
     private val mangaBackupRestorer: MangaBackupRestorer = MangaBackupRestorer(),
     private val preferenceBackupRestorer: PreferenceBackupRestorer = PreferenceBackupRestorer(context),
 ) {
-    private val preferenceStore: PreferenceStore by injectLazy()
+    private val syncRecords: SyncRecords by injectLazy()
     private val insertReadingSession: InsertReadingSession by injectLazy()
     private var restoreAmount = 0
     private var restoreProgress = 0
@@ -112,12 +112,9 @@ class BackupRestorer(
                     },
                 )
             }
-            val links = preferenceStore.getStringSet(BackupSync.LINKS).get()
+            val links = syncRecords.export()[BackupSync.LINKS].orEmpty()
             val sync = BackupSync.remap(backup.backupSync, restored, inserted, links)
-            sync.forEach { (key, entries) ->
-                val pref = preferenceStore.getStringSet(key)
-                pref.set(pref.get() + entries)
-            }
+            syncRecords.import(sync)
             if (sync.keys.any { it != BackupSync.LINKS }) DelayedTrackingUpdateJob.setupTask(context)
         }
     }

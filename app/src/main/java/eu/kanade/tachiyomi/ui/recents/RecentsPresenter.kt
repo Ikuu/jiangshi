@@ -10,7 +10,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.download.model.DownloadQueue
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
-import eu.kanade.tachiyomi.data.track.TrackManager
+import eu.kanade.tachiyomi.data.track.SetChaptersRead
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
@@ -42,7 +42,6 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.data.DatabaseHandler
 import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.history.interactor.UpsertHistory
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.recents.RecentsPreferences
@@ -62,9 +61,8 @@ class RecentsPresenter(
 
     private val getChapter: GetChapter by injectLazy()
     private val getRecents: GetRecents by injectLazy()
-    private val updateChapter: UpdateChapter by injectLazy()
+    private val setChaptersRead: SetChaptersRead by injectLazy()
     private val getManga: GetManga by injectLazy()
-    private val trackManager: TrackManager by injectLazy()
     private val upsertHistory: UpsertHistory by injectLazy()
 
     private var recentsJob: Job? = null
@@ -624,20 +622,16 @@ class RecentsPresenter(
         pagesLeft: Int? = null,
     ) {
         presenterScope.launchNonCancellableIO {
-            chapter.apply {
-                this.read = read
-                if (!read) {
-                    last_page_read = lastRead ?: 0
-                    pages_left = pagesLeft ?: 0
-                }
-            }
-            updateChapter.await(chapter.toProgressUpdate())
+            setChaptersRead.saveInApp(listOf(chapter), read, lastRead ?: 0, pagesLeft ?: 0)
             getRecents()
             chapter.manga_id?.let { getManga.awaitById(it) }?.let { manga ->
-                trackManager.updateServerChaptersRead(manga, listOf(chapter), read)
+                setChaptersRead.sendToServers(manga, listOf(chapter), read)
             }
         }
     }
+
+    fun updateTrackersMarkedRead(mangaId: Long?, chapter: Chapter, onUpdated: suspend () -> Unit) =
+        setChaptersRead.updateTrackers(mangaId, listOf(chapter), onUpdated = onUpdated)
 
     // History
     /**

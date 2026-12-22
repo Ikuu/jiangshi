@@ -79,7 +79,9 @@ import yokai.core.di.domainModule
 import yokai.core.di.initExpensiveComponents
 import yokai.core.di.preferenceModule
 import yokai.core.migration.Migrator
+import yokai.core.migration.migrations.jiangshiMigrations
 import yokai.core.migration.migrations.migrations
+import yokai.core.migration.migrations.previousJiangshiVersion
 import yokai.domain.base.BasePreferences
 import yokai.domain.storage.StorageManager
 import yokai.i18n.MR
@@ -188,22 +190,21 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
 
     private fun initializeMigrator() {
         val preferenceStore = Injekt.get<PreferenceStore>()
+        val upstream = preferenceStore.getInt(Preference.appStateKey("last_version_code"), 0)
+        val own = preferenceStore.getInt(Preference.appStateKey("last_jiangshi_version_code"), 0)
+        val previous = previousJiangshiVersion(own.get(), upstream.get())
+        if (upstream.get() < 141) upstream.set(0)
 
-        val preference = preferenceStore.getInt(
-            Preference.appStateKey("last_version_code"),
-            0,
-        )
-        if (preference.get() < 141) preference.set(0)
-
-        Logger.i { "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE}" }
+        Logger.i { "Migration from $previous to ${BuildConfig.VERSION_CODE}, Yokai's from ${upstream.get()} to ${BuildConfig.UPSTREAM_VERSION_CODE}" }
         Migrator.initialize(
-            old = preference.get(),
-            new = BuildConfig.VERSION_CODE,
-            migrations = migrations,
-            onMigrationComplete = {
-                Logger.i { "Updating last version to ${BuildConfig.VERSION_CODE}" }
-                preference.set(BuildConfig.VERSION_CODE)
-            },
+            listOf(
+                Migrator.Stage(upstream.get(), BuildConfig.UPSTREAM_VERSION_CODE, migrations) {
+                    upstream.set(BuildConfig.UPSTREAM_VERSION_CODE)
+                },
+                Migrator.Stage(previous, BuildConfig.VERSION_CODE, jiangshiMigrations) {
+                    own.set(BuildConfig.VERSION_CODE)
+                },
+            ),
         )
     }
 

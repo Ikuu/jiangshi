@@ -1,8 +1,9 @@
 package eu.kanade.tachiyomi.data.track.suwayomi
 
-import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
+import eu.kanade.tachiyomi.data.track.SyncRecords
+import eu.kanade.tachiyomi.data.track.TestSyncRecords
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
 import io.mockk.coEvery
@@ -28,26 +29,14 @@ import yokai.domain.manga.interactor.GetManga
 import yokai.domain.track.interactor.GetTrack
 
 class SuwayomiServerTrackersTest {
-    private val stored = mutableMapOf<String, Set<String>>()
+    private val test = TestSyncRecords()
     private val manga = mockk<Manga>(relaxed = true) {
         every { id } returns 7L
         every { url } returns "/manga/1"
     }
     private val api = mockk<TachideskApi>(relaxed = true)
-    private val preferences = mockk<PreferencesHelper>(relaxed = true) {
-        every { trackingsToAddOnline() } returns set("trackers")
-        every { suwayomiPendingMarks() } returns set("marks")
-        every { suwayomiPendingBookmarks() } returns set("bookmarks")
-        every { updatePendingTracks(any()) } answers {
-            firstArg<(Set<String>) -> Set<String>>()(stored["trackers"].orEmpty()).also { stored["trackers"] = it }
-        }
-    }
+    private val preferences = mockk<PreferencesHelper>(relaxed = true)
     private lateinit var suwayomi: Suwayomi
-
-    private fun set(key: String) = mockk<Preference<Set<String>>> {
-        every { get() } answers { stored[key].orEmpty() }
-        every { set(any()) } answers { stored[key] = firstArg() }
-    }
 
     @BeforeEach
     fun setUp() {
@@ -55,6 +44,7 @@ class SuwayomiServerTrackersTest {
             modules(
                 module {
                     single { preferences }
+                    single { test.records }
                     single { mockk<SourceManager>(relaxed = true) }
                     single { mockk<GetTrack> { coEvery { awaitAllByMangaId(any()) } returns emptyList() } }
                     single { mockk<GetManga> { coEvery { awaitById(7L) } returns manga } }
@@ -72,13 +62,14 @@ class SuwayomiServerTrackersTest {
     fun tearDown() {
         unmockkObject(DelayedTrackingUpdateJob.Companion)
         stopKoin()
+        test.close()
     }
 
     @Test
     fun `a chapter finished offline updates the server's trackers once its mark is through`() = runBlocking {
         coEvery { api.setChaptersRead(any(), any(), any(), any()) } throws IOException("offline")
         suwayomi.updateChaptersRead(manga, listOf(17f), true, updateServerTrackers = true)
-        assertEquals(setOf("7:9:17.0"), stored["trackers"])
+        assertEquals(listOf(SyncRecords.Tracking(7, 9, 17f)), test.records.trackings())
 
         suwayomi.sendAllPendingMarks()
         coVerify(exactly = 0) { api.updateServerTrackers(any()) }
@@ -89,14 +80,13 @@ class SuwayomiServerTrackersTest {
             api.setChaptersRead(any(), setOf(17f), true, false)
             api.updateServerTrackers(any())
         }
-        assertEquals(emptySet<String>(), stored["trackers"])
-        assertEquals(emptySet<String>(), stored["marks"])
+        assertEquals(0, test.records.pendingCount())
     }
 
     @Test
     fun `nothing is queued for the server's trackers when they aren't to be updated`() = runBlocking {
         coEvery { api.setChaptersRead(any(), any(), any(), any()) } throws IOException("offline")
         suwayomi.updateChaptersRead(manga, listOf(17f), true, updateServerTrackers = false)
-        assertEquals(emptySet<String>(), stored["trackers"].orEmpty())
+        assertEquals(emptyList<SyncRecords.Tracking>(), test.records.trackings())
     }
 }

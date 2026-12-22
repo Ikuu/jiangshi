@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.track.kavita
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class KavitaVolumesTest {
@@ -38,6 +40,22 @@ class KavitaVolumesTest {
         )
         assertEquals(1, KavitaApi.totalChapters(volumes))
         assertEquals(0, KavitaApi.totalChapters(emptyList()))
+    }
+
+    @Test
+    fun `volumes read are shown as a whole number`() {
+        assertEquals(3, KavitaApi.chaptersRead(0.0003f, 12))
+        assertEquals(12, KavitaApi.chaptersRead(0.0012f, 12))
+        assertEquals(0, KavitaApi.chaptersRead(0f, 12))
+        assertEquals(0, KavitaApi.chaptersRead(0.5f, 40))
+        assertEquals(18, KavitaApi.chaptersRead(18.5f, 40))
+    }
+
+    @Test
+    fun `only series without numbered chapters go by volume`() {
+        assertTrue(KavitaApi.isWholeVolumes((1..3).map { volume(it, chapter("-100000")) }))
+        assertFalse(KavitaApi.isWholeVolumes(listOf(volume(1, chapter("-100000")), volume(-100_000, chapter("20")))))
+        assertFalse(KavitaApi.isWholeVolumes(emptyList()))
     }
 
     @Test

@@ -12,8 +12,10 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.withIOContext
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
@@ -193,7 +195,13 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
     }
 
     suspend fun updateProgress(track: Track): Track {
-        val requestUrl = "${getApiFromUrl(track.tracking_url)}/Tachiyomi/mark-chapter-until-as-read?seriesId=${getIdFromUrl(track.tracking_url)}&chapterNumber=${track.last_chapter_read}"
+        // A series of whole volumes goes by volume. Kavita takes those as fractions, and drops what's after the volume
+        val position = if (track.last_chapter_read >= 1f && isWholeVolumes(getVolumes(track.tracking_url))) {
+            "%.5f".format(Locale.ROOT, (track.last_chapter_read.toInt() + 0.5) / VOLUME_SCALE)
+        } else {
+            track.last_chapter_read.toString()
+        }
+        val requestUrl = "${getApiFromUrl(track.tracking_url)}/Tachiyomi/mark-chapter-until-as-read?seriesId=${getIdFromUrl(track.tracking_url)}&chapterNumber=$position"
         authClient.newCall(POST(requestUrl, body = "{}".toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())))
             .awaitSuccess()
         return getTrackSearch(track.tracking_url)
@@ -335,7 +343,24 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
 
     companion object {
         /** The highest chapter number, or how many whole volumes there are if that's more. Specials aren't counted. */
-        internal fun totalChapters(volumes: List<VolumeDto>): Long {
+        internal fun totalChapters(volumes: List<VolumeDto>): Long =
+            countChapters(volumes).let { (highest, wholeVolumes) -> maxOf(highest, wholeVolumes) }
+
+        /** Whether there are only whole volumes, and no chapters with a number. */
+        internal fun isWholeVolumes(volumes: List<VolumeDto>): Boolean =
+            countChapters(volumes).let { (highest, wholeVolumes) -> highest == 0L && wholeVolumes > 0 }
+
+        /**
+         * How far a series has been read, to show with [total]. Kavita gives the last volume read as a fraction, such as
+         * 0.0003 for volume 3. That's only ever in a series with at least that many volumes, unlike chapter 0.5.
+         */
+        internal fun chaptersRead(lastRead: Float, total: Long): Int {
+            val volumes = (lastRead * VOLUME_SCALE).roundToInt()
+            return if (lastRead > 0f && lastRead < 1f && volumes <= total) volumes else lastRead.toInt()
+        }
+
+        /** The highest chapter number, and how many whole volumes there are. */
+        private fun countChapters(volumes: List<VolumeDto>): Pair<Long, Long> {
             var wholeVolumes = 0L
             var highest = 0L
             for (volume in volumes) {
@@ -350,7 +375,7 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
                     number == 0f || (number <= UNNUMBERED_NUMBER && volumeNumber > UNNUMBERED_NUMBER) -> wholeVolumes++
                 }
             }
-            return maxOf(highest, wholeVolumes)
+            return highest to wholeVolumes
         }
 
         internal fun readChapterIds(volumes: List<VolumeDto>): Set<Int> = volumes.flatMap { it.chapters }
@@ -364,6 +389,9 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
             chapterUrl.substringAfter("/Chapter/").substringBefore("_").substringBefore("?").toIntOrNull()
 
         private const val SERIES_PAGE_SIZE = 30
+
+        /** Kavita divides volume numbers by this where it takes or gives a chapter number. */
+        private const val VOLUME_SCALE = 10_000
 
         /** How long the list of libraries is kept before it's fetched again. */
         private const val LIBRARIES_CACHE_TIME = 30 * 60 * 1000L

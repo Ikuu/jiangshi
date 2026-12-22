@@ -21,8 +21,13 @@ fun runCommand(command: String): String {
 
 @Suppress("PropertyName")
 val _versionName = "1.10.3"
-// Jiangshi's own version. versionCode stays Yokai's so upstream migrations still run.
+// Yokai's versionCode, which decides which of its migrations run. Update it with _versionName when syncing
+val upstreamVersionCode = 162
+// Jiangshi's own version. Its versionCode comes from it, such as 11500 for 1.15.0, so each number has to stay under 100
 val jiangshiVersion = "1.14.2"
+val jiangshiVersionCode = jiangshiVersion.split(".").map { it.toInt() }.also { parts ->
+    require(parts.size == 3 && parts.drop(1).all { it in 0..99 }) { "jiangshiVersion must be like 1.15.0" }
+}.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 val betaCount by lazy {
     val betaTags = runCommand("git tag -l --sort=refname v${_versionName}-b*")
 
@@ -45,7 +50,7 @@ val supportedAbis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 android {
     defaultConfig {
         applicationId = "eu.kanade.tachiyomi"
-        versionCode = 162
+        versionCode = jiangshiVersionCode
         versionName = jiangshiVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
@@ -55,6 +60,7 @@ android {
         buildConfigField("String", "COMMIT_SHA", "\"${commitHash}\"")
         buildConfigField("String", "BUILD_TIME", "\"${buildTime}\"")
         buildConfigField("String", "UPSTREAM_VERSION", "\"${_versionName}\"")
+        buildConfigField("int", "UPSTREAM_VERSION_CODE", "$upstreamVersionCode")
         buildConfigField("Boolean", "INCLUDE_UPDATER", "false")
         buildConfigField("Boolean", "BETA", "false")
         buildConfigField("Boolean", "NIGHTLY", "false")
@@ -266,6 +272,7 @@ dependencies {
 
     // Tests
     testImplementation(libs.bundles.test)
+    testImplementation(libs.sqldelight.jvm.driver)
     testRuntimeOnly(libs.bundles.test.runtime)
     androidTestImplementation(libs.bundles.test.android)
     testImplementation(kotlinx.coroutines.test)

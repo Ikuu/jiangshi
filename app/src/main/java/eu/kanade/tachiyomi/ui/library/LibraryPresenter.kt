@@ -1,9 +1,10 @@
 package eu.kanade.tachiyomi.ui.library
 
-import yokai.domain.stats.Backlog
-import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.core.preference.minusAssign
 import eu.kanade.tachiyomi.core.preference.plusAssign
+import eu.kanade.tachiyomi.data.track.SetChaptersRead
+import yokai.domain.stats.Backlog
+import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.database.models.Category.Companion.langSplitter
@@ -11,9 +12,7 @@ import eu.kanade.tachiyomi.data.database.models.Category.Companion.sourceSplitte
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Chapter.Companion.copy
 import eu.kanade.tachiyomi.data.database.models.LibraryManga
-import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.database.models.removeCover
-import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.preference.DelayedLibrarySuggestionsJob
@@ -21,9 +20,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.kavita.KavitaLibraryTypes
 import eu.kanade.tachiyomi.domain.manga.models.Manga
-import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.SourceManager
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.ui.library.LibraryGroup.BY_AUTHOR
@@ -34,13 +31,9 @@ import eu.kanade.tachiyomi.ui.library.LibraryGroup.BY_TAG
 import eu.kanade.tachiyomi.ui.library.LibraryGroup.BY_TRACK_STATUS
 import eu.kanade.tachiyomi.ui.library.LibraryGroup.UNGROUPED
 import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet
-import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet.Companion.STATE_EXCLUDE
-import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet.Companion.STATE_IGNORE
-import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet.Companion.STATE_INCLUDE
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
 import eu.kanade.tachiyomi.util.chapter.ChapterFilter
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
-import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.lang.capitalizeWords
 import eu.kanade.tachiyomi.util.lang.chopByWords
 import eu.kanade.tachiyomi.util.lang.removeArticles
@@ -53,7 +46,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -74,15 +66,12 @@ import yokai.domain.category.interactor.UpdateCategories
 import yokai.domain.category.models.CategoryUpdate
 import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.chapter.models.ChapterUpdate
-import yokai.domain.history.interactor.GetHistory
 import yokai.domain.library.LibraryPreferences
 import yokai.domain.manga.interactor.GetLibraryManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.track.interactor.GetTrack
 import yokai.i18n.MR
-import yokai.util.isLewd
 import yokai.util.lang.getString
 
 typealias LibraryMap = Map<Category, List<LibraryItem>>
@@ -107,9 +96,9 @@ class LibraryPresenter(
     private val getLibraryManga: GetLibraryManga by injectLazy()
     private val getChapter: GetChapter by injectLazy()
     private val updateChapter: UpdateChapter by injectLazy()
+    private val setChaptersRead: SetChaptersRead by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
     private val getTrack: GetTrack by injectLazy()
-    private val getHistory: GetHistory by injectLazy()
 
     private val forceUpdateEvent: Channel<Unit> = Channel(Channel.UNLIMITED)
 
@@ -118,6 +107,7 @@ class LibraryPresenter(
         get() = view?.view?.context
 
     private val loggedServices by lazy { trackManager.services.filter { it.isLogged } }
+    private val filters by lazy { LibraryFilters(context, loggedServices, sourceManager, downloadManager, trackManager) }
 
     var groupType = preferences.groupLibraryBy().get()
 
@@ -382,9 +372,10 @@ class LibraryPresenter(
 
             items.filter f@{ item ->
                 if (item is LibraryMangaItem) {
-                    return@f matchesFilters(
+                    return@f filters.matches(
                         item,
                         filterPrefs,
+                        view as? FilteredLibraryController,
                         filterTrackers,
                     )
                 }
@@ -401,9 +392,10 @@ class LibraryPresenter(
                         return@f filtersOff
                     } else {
                         return@f subItems.any {
-                            matchesFilters(
+                            filters.matches(
                                 it,
                                 filterPrefs,
+                                view as? FilteredLibraryController,
                                 filterTrackers,
                             )
                         }
@@ -432,175 +424,6 @@ class LibraryPresenter(
             }
         }.toMutableMap()
         return filteredItems
-    }
-
-    private suspend fun matchesFilters(
-        item: LibraryMangaItem,
-        filterPrefs: ItemPreferences,
-        filterTrackers: String,
-    ): Boolean {
-        (view as? FilteredLibraryController)?.let {
-            return matchesCustomFilters(item, it, filterTrackers)
-        }
-
-        if (filterPrefs.filterUnread == STATE_INCLUDE && item.manga.unread == 0) return false
-        if (filterPrefs.filterUnread == STATE_EXCLUDE && item.manga.unread > 0) return false
-
-        // Filter for unread chapters
-        if (filterPrefs.filterUnread == 3 && !(item.manga.unread > 0 && !item.manga.hasRead)) return false
-        if (filterPrefs.filterUnread == 4 && !(item.manga.unread > 0 && item.manga.hasRead)) return false
-
-        if (filterPrefs.filterBookmarked == STATE_INCLUDE && item.manga.bookmarkCount == 0) return false
-        if (filterPrefs.filterBookmarked == STATE_EXCLUDE && item.manga.bookmarkCount > 0) return false
-
-        if (filterPrefs.filterMangaType > 0 &&
-            filterPrefs.filterMangaType != item.manga.manga.seriesType(sourceManager = sourceManager)
-        ) {
-            return false
-        }
-
-        // Filter for completed status of manga
-        if (filterPrefs.filterCompleted == STATE_INCLUDE && item.manga.manga.status != SManga.COMPLETED) return false
-        if (filterPrefs.filterCompleted == STATE_EXCLUDE && item.manga.manga.status == SManga.COMPLETED) return false
-
-        if (!matchesFilterTracking(item, filterPrefs.filterTracked, filterTrackers)) return false
-
-        // Filter for downloaded manga
-        if (filterPrefs.filterDownloaded != STATE_IGNORE) {
-            val isDownloaded = when {
-                item.manga.manga.isLocal() -> true
-                item.downloadCount != -1 -> item.downloadCount > 0
-                else -> downloadManager.getDownloadCount(item.manga.manga) > 0
-            }
-            return if (filterPrefs.filterDownloaded == STATE_INCLUDE) isDownloaded else !isDownloaded
-        }
-
-        // Filter for NSFW/SFW contents
-        if (filterPrefs.filterContentType == STATE_INCLUDE) return !item.manga.manga.isLewd()
-        if (filterPrefs.filterContentType == STATE_EXCLUDE) return item.manga.manga.isLewd()
-        return true
-    }
-
-    private suspend fun matchesCustomFilters(
-        item: LibraryMangaItem,
-        customFilters: FilteredLibraryController,
-        filterTrackers: String,
-    ): Boolean {
-        val statuses = customFilters.filterStatus
-        if (statuses.isNotEmpty()) {
-            if (item.manga.manga.status !in statuses) return false
-        }
-        val seriesTypes = customFilters.filterMangaType
-        if (seriesTypes.isNotEmpty()) {
-            if (item.manga.manga.seriesType(sourceManager = sourceManager) !in seriesTypes) return false
-        }
-        val languages = customFilters.filterLanguages
-        if (languages.isNotEmpty()) {
-            if (getLanguage(item.manga.manga) !in languages) return false
-        }
-        val sources = customFilters.filterSources
-        if (sources.isNotEmpty()) {
-            if (item.manga.manga.source !in sources) return false
-        }
-        val trackingScore = customFilters.filterTrackingScore
-        if (trackingScore > 0 || trackingScore == -1) {
-            val tracks = getTrack.awaitAllByMangaId(item.manga.manga.id!!)
-
-            val hasTrack = loggedServices.any { service ->
-                tracks.any { it.sync_id == service.id }
-            }
-            if (trackingScore > 0 && !hasTrack) return false
-
-            if (getMeanScoreToInt(tracks) != trackingScore) return false
-        }
-        if (!matchesFilterTracking(item, customFilters.filterTracked, filterTrackers)) return false
-        val startingYear = customFilters.filterStartYear
-        if (startingYear > 0) {
-            val mangaStartingYear = item.manga.getStartYear()
-            if (mangaStartingYear != startingYear) return false
-        }
-        val mangaLength = customFilters.filterLength
-        if (mangaLength != null) {
-            if (item.manga.totalChapters !in mangaLength) return false
-        }
-        val categories = customFilters.filterCategories
-        if (categories.isNotEmpty()) {
-            if (item.manga.category !in categories) return false
-        }
-        val tags = customFilters.filterTags
-        if (tags.isNotEmpty()) {
-            val genres = item.manga.manga.getGenres() ?: return false
-            if (tags.none { tag -> genres.any { it.equals(tag, true) } }) return false
-        }
-        return true
-    }
-
-    /**
-     * Get mean score rounded to int of a single manga
-     */
-    private fun getMeanScoreToInt(tracks: List<Track>): Int {
-        val scoresList = tracks.filter { it.score > 0 }
-            .mapNotNull { it.get10PointScore() }
-        return if (scoresList.isEmpty()) -1 else scoresList.average().roundToInt().coerceIn(1..10)
-    }
-
-    private suspend fun LibraryManga.getStartYear(): Int {
-        if (getChapter.awaitAll(manga.id!!, false).any { it.read }) {
-            val chapters = getHistory.awaitAllByMangaId(manga.id!!).filter { it.last_read > 0 }
-            val date = chapters.minOfOrNull { it.last_read } ?: return -1
-            val cal = Calendar.getInstance().apply { timeInMillis = date }
-            return if (date <= 0L) -1 else cal.get(Calendar.YEAR)
-        }
-        return -1
-    }
-
-    /**
-     * Convert the score to a 10 point score
-     */
-    private fun Track.get10PointScore(): Float? {
-        val service = trackManager.getService(this.sync_id)
-        return service?.get10PointScore(this.score)
-    }
-
-    private suspend fun matchesFilterTracking(
-        item: LibraryMangaItem,
-        filterTracked: Int,
-        filterTrackers: String,
-    ): Boolean {
-        // Filter for tracked (or per tracked service)
-        if (filterTracked != STATE_IGNORE) {
-            val tracks = getTrack.awaitAllByMangaId(item.manga.manga.id!!)
-
-            val hasTrack = loggedServices.any { service ->
-                tracks.any { it.sync_id == service.id }
-            }
-            val service = if (filterTrackers.isNotEmpty()) {
-                loggedServices.find {
-                    context.getString(it.nameRes()) == filterTrackers
-                }
-            } else {
-                null
-            }
-            if (filterTracked == STATE_INCLUDE) {
-                if (!hasTrack) return false
-                if (filterTrackers.isNotEmpty()) {
-                    if (service != null) {
-                        val hasServiceTrack = tracks.any { it.sync_id == service.id }
-                        if (!hasServiceTrack) return false
-                        if (filterTracked == STATE_EXCLUDE) return false
-                    }
-                }
-            } else if (filterTracked == STATE_EXCLUDE) {
-                if (hasTrack && filterTrackers.isEmpty()) return false
-                if (filterTrackers.isNotEmpty()) {
-                    if (service != null) {
-                        val hasServiceTrack = tracks.any { it.sync_id == service.id }
-                        if (hasServiceTrack) return false
-                    }
-                }
-            }
-        }
-        return true
     }
 
     /**
@@ -636,15 +459,7 @@ class LibraryPresenter(
         val showLanguageBadges = preferences.languageBadge().get()
         for (item in itemList) {
             if (item !is LibraryMangaItem) continue
-            item.sourceLanguage = if (showLanguageBadges) getLanguage(item.manga.manga) else null
-        }
-    }
-
-    private fun getLanguage(manga: Manga): String? {
-        return if (manga.isLocal()) {
-            LocalSource.getMangaLang(manga)
-        } else {
-            sourceManager.get(manga.source)?.lang
+            item.sourceLanguage = if (showLanguageBadges) filters.languageOf(item.manga.manga) else null
         }
     }
 
@@ -1114,7 +929,7 @@ class LibraryPresenter(
                     }
                 }
                 BY_LANGUAGE -> {
-                    val lang = getLanguage(manga.manga)
+                    val lang = filters.languageOf(manga.manga)
                     listOf(
                         LibraryMangaItem(
                             manga,
@@ -1546,11 +1361,8 @@ class LibraryPresenter(
         presenterScope.launchNonCancellableIO {
             mangaList.forEach { manga ->
                 val chapters = getChapter.awaitAll(manga, true)
-                val updates = chapters.copy().mapNotNull {
-                    if (it.id == null) return@mapNotNull null
-                    ChapterUpdate(it.id!!, read = markRead, lastPageRead = 0)
-                }
-                updateChapter.awaitAll(updates)
+                // On copies, as undoing needs them as they were
+                setChaptersRead.saveInApp(chapters.copy(), markRead)
 
                 mapMangaChapters[manga] = chapters
             }
@@ -1563,12 +1375,7 @@ class LibraryPresenter(
         mangaList: HashMap<Manga, List<Chapter>>,
     ) {
         presenterScope.launchNonCancellableIO {
-            val updates = mangaList.values.map { chapters ->
-                chapters.mapNotNull {
-                    if (it.id == null) return@mapNotNull null
-                    ChapterUpdate(it.id!!, read = it.read, lastPageRead = it.last_page_read.toLong())
-                }
-            }.flatten()
+            val updates = mangaList.values.flatten().filter { it.id != null }.map { it.toProgressUpdate() }
             updateChapter.awaitAll(updates)
             updateLibrary()
         }
@@ -1580,9 +1387,9 @@ class LibraryPresenter(
     ) {
         // Sent here rather than when marking, since nothing is final until the undo bar goes away
         presenterScope.launchNonCancellableIO {
-            val trackManager = Injekt.get<TrackManager>()
             mangaList.forEach { (manga, chapters) ->
-                trackManager.updateServerChaptersRead(manga, chapters, markRead)
+                setChaptersRead.sendToServers(manga, chapters, markRead)
+                if (markRead) setChaptersRead.updateTrackers(manga.id, chapters, delay = 0)
             }
         }
         if (preferences.removeAfterMarkedAsRead().get() && markRead) {

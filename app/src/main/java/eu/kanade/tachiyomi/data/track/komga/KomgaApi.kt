@@ -5,9 +5,11 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.system.withIOContext
+import java.io.IOException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -91,6 +93,23 @@ class KomgaApi(private val client: OkHttpClient) {
             id = track.id
             manga_id = track.manga_id
         }
+    }
+
+    /** Marks one book read or unread. One that's no longer on the server counts as done. */
+    suspend fun setBookRead(seriesUrl: String, bookId: String, read: Boolean) = withIOContext {
+        val request = Request.Builder().url("${seriesUrl.substringBefore("/api/v1/")}$BOOKS_API$bookId/read-progress")
+        if (read) request.patch("""{"completed":true}""".toRequestBody("application/json".toMediaType())) else request.delete()
+        client.newCall(request.build()).await().use { response ->
+            if (!response.isSuccessful && response.code != 404) throw IOException("HTTP error ${response.code}")
+        }
+    }
+
+    companion object {
+        private const val BOOKS_API = "/api/v1/books/"
+
+        /** Komga's ID for a book, from the URL the extension gives its chapter. */
+        fun bookId(chapterUrl: String): String? = chapterUrl.substringAfter(BOOKS_API, "")
+            .substringBefore('/').substringBefore('?').takeIf { it.isNotEmpty() }
     }
 
     private fun SeriesDto.toTrack(): TrackSearch = TrackSearch.create(TrackManager.KOMGA).also {

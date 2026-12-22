@@ -168,22 +168,6 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun trackMarkedAsRead() = preferenceStore.getBoolean(Keys.trackMarkedAsRead, false)
 
-    fun trackingsToAddOnline() = preferenceStore.getStringSet(Keys.trackingsToAddOnline, emptySet())
-
-    fun updatePendingTracks(transform: (Set<String>) -> Set<String>): Set<String> = synchronized(preferenceStore) {
-        val pref = trackingsToAddOnline()
-        transform(pref.get()).also { pref.set(it) }
-    }
-
-    /** Read marks for Suwayomi that haven't reached the server yet, as "mangaId:chapterNumber:read" */
-    fun suwayomiPendingMarks() = preferenceStore.getStringSet("suwayomi_pending_marks", emptySet())
-
-    /** Read marks for Kavita that haven't reached the server yet, as "mangaId:kavitaChapterId:read" */
-    fun kavitaPendingMarks() = preferenceStore.getStringSet("kavita_pending_marks", emptySet())
-
-    /** Series whose reads in the app have been sent to Suwayomi once, so the server can decide what's unread */
-    fun suwayomiSyncedSeries() = preferenceStore.getStringSet("suwayomi_synced_series", emptySet())
-
     /** Whether to send a reminder in the evening when a reading streak would end that night */
     fun streakReminder() = preferenceStore.getBoolean("streak_reminder", false)
 
@@ -210,17 +194,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     /** Whether the page between chapters shows progress towards the reading goal and the streak */
     fun chapterEndProgress() = preferenceStore.getBoolean("chapter_end_progress", true)
 
-    /** Bookmarks for Suwayomi that haven't reached the server yet, as "mangaId:chapterNumber:bookmarked" */
-    fun suwayomiPendingBookmarks() = preferenceStore.getStringSet("suwayomi_pending_bookmarks", emptySet())
-
-    /** Series whose bookmarks in the app have been sent to Suwayomi once, so the server can decide what's bookmarked */
-    fun suwayomiBookmarkSyncedSeries() = preferenceStore.getStringSet("suwayomi_bookmark_synced_series", emptySet())
-
     /** How many unread chapters after one just finished to have the Suwayomi server download, or 0 for none */
     fun suwayomiDownloadAhead() = preferenceStore.getInt("suwayomi_download_ahead", 0)
-
-    /** Series that are the same on Kavita and Suwayomi, as "mangaId:mangaId", so reading one marks the other */
-    fun linkedSeries() = preferenceStore.getStringSet("linked_series", emptySet())
 
     // TODO: SourcePref
     fun lastUsedCatalogueSource() = preferenceStore.getLong(Keys.lastUsedCatalogueSource, -1)

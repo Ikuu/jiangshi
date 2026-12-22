@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import eu.kanade.tachiyomi.data.track.SetChaptersRead
 import yokai.domain.stats.Pace
 import yokai.domain.stats.ReadingCategory
 import yokai.domain.stats.ReadingPace
@@ -45,11 +46,9 @@ import eu.kanade.tachiyomi.ui.reader.settings.OrientationType
 import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.util.chapter.ChapterFilter
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
-import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterRead
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.storage.DiskUtil
-import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.localeContext
@@ -59,9 +58,6 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,10 +73,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import okio.Buffer
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -131,6 +125,7 @@ class ReaderViewModel(
     private val getCategories: GetCategories by injectLazy()
     private val getChapter: GetChapter by injectLazy()
     private val updateChapter: UpdateChapter by injectLazy()
+    private val setChaptersRead: SetChaptersRead by injectLazy()
     private val getManga: GetManga by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
     private val upsertHistory: UpsertHistory by injectLazy()
@@ -216,12 +211,9 @@ class ReaderViewModel(
 
     private var chapterItems = emptyList<ReaderChapterItem>()
 
-    private var suwayomiPageSync: Job? = null
-    private var kavitaSync: Job? = null
-    private var kavitaSyncIsPage = false
-    private val kavitaSyncLock = Any()
-    /** Chapters finished in this reader, so going back and forth on the last page doesn't mark them read again */
-    private val serverFinishedChapterIds = ConcurrentHashMap.newKeySet<Long>()
+    private val serverSync = ReaderServerSync()
+
+    private val pageSaver = ReaderPageSaver(preferences, downloadPreferences)
 
     init {
         var secondRun = false
@@ -471,23 +463,17 @@ class ReaderViewModel(
     }
 
     fun toggleRead(chapter: Chapter) {
-        chapter.read = !chapter.read
-        if (!chapter.read) chapter.id?.let(serverFinishedChapterIds::remove)
-        val lastPageToSave = if (chapter.read) chapter.last_page_read.toLong() else 0L
+        val read = !chapter.read
+        chapter.read = read
+        if (!read) serverSync.onMarkedUnread(chapter)
         viewModelScope.launchNonCancellableIO {
-            updateChapter.await(
-                ChapterUpdate(
-                    id = chapter.id!!,
-                    read = chapter.read,
-                    bookmark = chapter.bookmark,
-                    lastPageRead = lastPageToSave,
-                    pagesLeft = if (chapter.read) 0 else chapter.pages_left.toLong()
-                )
-            )
+            setChaptersRead.saveInApp(listOf(chapter), read)
             val manga = manga ?: return@launchNonCancellableIO
-            Injekt.get<TrackManager>().updateServerChaptersRead(manga, listOf(chapter), chapter.read)
+            setChaptersRead.sendToServers(manga, listOf(chapter), read)
+            if (read) setChaptersRead.updateTrackers(manga.id, listOf(chapter))
         }
     }
+
     fun toggleBookmark(chapter: Chapter) {
         chapter.bookmark = !chapter.bookmark
         viewModelScope.launchNonCancellableIO {
@@ -686,80 +672,7 @@ class ReaderViewModel(
                     pagesLeft = readerChapter.chapter.pages_left.toLong(),
                 )
             )
-            val newlyFinished = finished && readerChapter.chapter.id?.let(serverFinishedChapterIds::add) == true
-            scheduleSuwayomiPageSync(readerChapter.chapter, newlyFinished)
-            scheduleKavitaSync(readerChapter.chapter, page.index, newlyFinished)
-            if (newlyFinished) {
-                val manga = manga
-                if (manga != null) {
-                    launchIO { Injekt.get<TrackManager>().linkedSeries.markLinked(manga, listOf(readerChapter.chapter), true) }
-                }
-            }
-        }
-    }
-
-    /**
-     * Sends the page reached to Kavita once page turns settle, or that the chapter's finished straight away.
-     * Page turns are saved in parallel, so a page can be scheduled after the chapter's finished. Updates go one
-     * after another and a page is only sent while the chapter's still unread, so a page can't undo the read mark.
-     */
-    private fun scheduleKavitaSync(chapter: Chapter, page: Int, finished: Boolean) {
-        val manga = manga ?: return
-        val kavita = Injekt.get<TrackManager>().kavita
-        if (preferences.incognitoMode().get() || source?.let(kavita::accept) != true) return
-        if (!finished && (chapter.read || page <= 0)) return
-
-        synchronized(kavitaSyncLock) {
-            val previous = kavitaSync
-            val cancelPrevious = kavitaSyncIsPage
-            kavitaSyncIsPage = !finished
-            kavitaSync = launchIO {
-                // A page still waiting to be sent is dropped. Anything already sending is let finish
-                if (cancelPrevious) previous?.cancelAndJoin() else previous?.join()
-                if (!finished) delay(SERVER_PAGE_SYNC_DELAY)
-                withContext(NonCancellable) {
-                    when {
-                        finished -> kavita.updateChaptersRead(manga, listOf(chapter), true)
-                        !chapter.read -> kavita.updatePageProgress(manga, chapter, page)
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Sends a finished chapter to Suwayomi straight away, or the page reached once page turns settle, so reading
-     * doesn't send a request for every page. Suwayomi is where the chapters come from, so this doesn't depend on
-     * the tracking settings. Setting the page doesn't change whether a chapter's read there. Finishing a chapter
-     * also has the server download the next ones, if that's on.
-     */
-    private fun scheduleSuwayomiPageSync(chapter: Chapter, finished: Boolean) {
-        val manga = manga ?: return
-        val suwayomi = Injekt.get<TrackManager>().suwayomi
-        val page = chapter.last_page_read
-        val chapterNumber = chapter.chapter_number
-        if (preferences.incognitoMode().get() || chapterNumber < 0f || source?.let(suwayomi::accept) != true) return
-
-        if (finished) {
-            suwayomiPageSync?.cancel()
-            launchIO {
-                suwayomi.updateChaptersRead(manga, listOf(chapterNumber), true, preferences.autoUpdateTrack().get())
-                suwayomi.downloadAheadOnServer(manga, chapterNumber)
-            }
-            return
-        }
-        if (chapter.read || page <= 0) return
-
-        suwayomiPageSync?.cancel()
-        suwayomiPageSync = launchIO {
-            delay(SERVER_PAGE_SYNC_DELAY)
-            try {
-                val url = suwayomi.seriesUrl(manga, getTrack.awaitAllByMangaId(manga.id))
-                suwayomi.api.setPageProgress(url, chapterNumber, page)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Logger.w(e) { "Could not update page progress on Suwayomi for ${manga.url}" }
-            }
+            manga?.let { serverSync.onProgress(it, readerChapter.chapter, page.index, finished) }
         }
     }
 
@@ -1018,64 +931,6 @@ class ReaderViewModel(
     }
 
     /**
-     * Saves the image of this [page] in the given [directory] and returns the file location.
-     */
-    private fun saveImage(page: ReaderPage, directory: UniFile, manga: Manga): UniFile {
-        val stream = page.stream!!
-        val type = ImageUtil.findImageType(stream) ?: throw Exception("Not an image")
-        val context = Injekt.get<Application>()
-
-        val chapter = page.chapter.chapter
-
-        // Build destination file.
-        val filename = DiskUtil.buildValidFilename(
-            "${manga.title} - ${chapter.preferredChapterName(context, manga, preferences)}".take(225),
-        ) + (if (downloadPreferences.downloadWithId().get()) " (${chapter.id})" else "") + " - ${page.number}.${type.extension}"
-
-        val destFile = directory.createFile(filename)!!
-        stream().use { input ->
-            destFile.openOutputStream().use { output ->
-                input.copyTo(output)
-            }
-        }
-        return destFile
-    }
-
-    /**
-     * Saves the image of [page1] and [page2] in the given [directory] and returns the file location.
-     */
-    private fun saveImages(page1: ReaderPage, page2: ReaderPage, isLTR: Boolean, @ColorInt bg: Int, directory: UniFile, manga: Manga): UniFile {
-        val stream1 = page1.stream!!
-        ImageUtil.findImageType(stream1) ?: throw Exception("Not an image")
-        val stream2 = page2.stream!!
-        ImageUtil.findImageType(stream2) ?: throw Exception("Not an image")
-        val imageBytes = stream1().readBytes()
-        val imageBitmap = ImageUtil.decodeBitmap(Buffer().write(imageBytes))
-
-        val imageBytes2 = stream2().readBytes()
-        val imageBitmap2 = ImageUtil.decodeBitmap(Buffer().write(imageBytes2))
-
-        val stream = ImageUtil.mergeBitmaps(imageBitmap, imageBitmap2, isLTR, bg).inputStream()
-
-        val chapter = page1.chapter.chapter
-        val context = Injekt.get<Application>()
-
-        // Build destination file.
-        val filename = DiskUtil.buildValidFilename(
-            "${manga.title} - ${chapter.preferredChapterName(context, manga, preferences)}".take(225),
-        ) + (if (downloadPreferences.downloadWithId().get()) " (${chapter.id})" else "") + " - ${page1.number}-${page2.number}.jpg"
-
-        val destFile = directory.createFile(filename)!!
-        stream.use { input ->
-            destFile.openOutputStream().use { output ->
-                input.copyTo(output)
-            }
-        }
-        stream.close()
-        return destFile
-    }
-
-    /**
      * Saves the image of this [page] on the pictures directory and notifies the UI of the result.
      * There's also a notification to allow sharing the image somewhere else or deleting it.
      */
@@ -1098,7 +953,7 @@ class ReaderViewModel(
         // Copy file in background.
         viewModelScope.launchNonCancellableIO {
             try {
-                val file = saveImage(page, destDir, manga)
+                val file = pageSaver.save(page, destDir, manga)
                 DiskUtil.scanMedia(context, file)
                 notifier.onComplete(file)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Success(file)))
@@ -1128,7 +983,7 @@ class ReaderViewModel(
             notifier.onClear()
 
             try {
-                val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
+                val file = pageSaver.saveSpread(firstPage, secondPage, isLTR, bg, destDir, manga)
                 DiskUtil.scanMedia(context, file)
                 notifier.onComplete(file)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Success(file)))
@@ -1154,7 +1009,7 @@ class ReaderViewModel(
         val destDir = UniFile.fromFile(context.cacheDir)!!.createDirectory("shared_image")!!
 
         viewModelScope.launchNonCancellableIO {
-            val file = saveImage(page, destDir, manga)
+            val file = pageSaver.save(page, destDir, manga)
             eventChannel.send(Event.ShareImage(file, page))
         }
     }
@@ -1168,7 +1023,7 @@ class ReaderViewModel(
 
             try {
                 val destDir = UniFile.fromFile(context.cacheDir)!!.createDirectory("shared_image")!!
-                val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
+                val file = pageSaver.saveSpread(firstPage, secondPage, isLTR, bg, destDir, manga)
                 eventChannel.send(Event.ShareImage(file, firstPage, secondPage))
             } catch (e: Exception) {
                 Logger.e(e) { "Could not share both pages" }
@@ -1279,9 +1134,5 @@ class ReaderViewModel(
         data class SavedImage(val result: SaveImageResult) : Event()
         data class ShareImage(val file: UniFile, val page: ReaderPage, val extraPage: ReaderPage? = null) : Event()
         data class ShareTrackingError(val errors: List<Pair<TrackService, String?>>) : Event()
-    }
-
-    companion object {
-        private const val SERVER_PAGE_SYNC_DELAY = 5000L
     }
 }

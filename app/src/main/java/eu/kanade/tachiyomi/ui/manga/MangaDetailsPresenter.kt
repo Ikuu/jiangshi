@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
 import eu.kanade.tachiyomi.data.track.LinkedSeries
+import eu.kanade.tachiyomi.data.track.SetChaptersRead
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.data.track.kavita.KavitaApi
@@ -66,7 +67,6 @@ import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.EntryKind
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithTrackServiceTwoWay
-import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.lang.trimOrNull
 import eu.kanade.tachiyomi.util.manga.MangaShortcutManager
@@ -99,7 +99,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -144,6 +146,7 @@ class MangaDetailsPresenter(
     private val getChapter: GetChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
     private val updateChapter: UpdateChapter by injectLazy()
+    private val setChaptersRead: SetChaptersRead by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
     private val deleteTrack: DeleteTrack by injectLazy()
     private val getTrack: GetTrack by injectLazy()
@@ -300,8 +303,21 @@ class MangaDetailsPresenter(
         return context.getString(other.nameRes())
     }
 
-    val hasLinkedSeries: Boolean
-        get() = manga.id?.let(Injekt.get<TrackManager>().linkedSeries::linkedTo) != null
+    var hasLinkedSeries = false
+        private set
+
+    /** Keeps [hasLinkedSeries], and the menu item that needs it, up to date. */
+    private fun watchLinkedSeries() {
+        Injekt.get<TrackManager>().linkedSeries.subscribeLinkedTo(mangaId)
+            .map { it != null }
+            .distinctUntilChanged()
+            .onEach { linked ->
+                hasLinkedSeries = linked
+                withUIContext { view?.activity?.invalidateOptionsMenu() }
+            }
+            .flowOn(Dispatchers.IO)
+            .launchIn(presenterScope)
+    }
 
     /** The series this one is linked with on the other server, if any. */
     suspend fun linkedSeries(): Manga? =
@@ -414,6 +430,7 @@ class MangaDetailsPresenter(
         val controller = view ?: return
 
         observeChanges(controller)
+        watchLinkedSeries()
         LibraryUpdateJob.updateFlow
             .filter { it == mangaId }
             .onEach { onUpdateManga() }
@@ -1035,31 +1052,21 @@ class MangaDetailsPresenter(
         pagesLeft: Int? = null,
     ) {
         presenterScope.launchNonCancellableIO {
-            val updates = selectedChapters.map {
-                it.read = read
-                if (!read) {
-                    it.last_page_read = lastRead ?: 0
-                    it.pages_left = pagesLeft ?: 0
-                }
-                it.toProgressUpdate()
-            }
-            updateChapter.awaitAll(updates)
-            presenterScope.launchNonCancellableIO {
-                Injekt.get<TrackManager>().updateServerChaptersRead(manga, selectedChapters.map { it.chapter }, read)
-            }
+            val chapters = selectedChapters.map { it.chapter }
+            setChaptersRead.saveInApp(chapters, read, lastRead ?: 0, pagesLeft ?: 0)
+            presenterScope.launchNonCancellableIO { setChaptersRead.sendToServers(manga, chapters, read) }
             if (read && deleteNow && preferences.removeAfterMarkedAsRead().get()) {
                 deleteChapters(selectedChapters, false)
             }
             getChapters()
             withUIContext { view?.updateChapters() }
             if (read && deleteNow) {
-                val latestReadChapter = selectedChapters.maxByOrNull { it.chapter_number.toInt() }?.chapter
-                updateTrackChapterMarkedAsRead(preferences, latestReadChapter, manga.id) {
-                    fetchTracks()
-                }
+                updateTrackersMarkedRead(chapters)
             }
         }
     }
+
+    fun updateTrackersMarkedRead(chapters: List<Chapter>) = setChaptersRead.updateTrackers(manga.id, chapters) { fetchTracks() }
 
     /**
      * Sets the sorting order and requests an UI update.

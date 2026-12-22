@@ -7,8 +7,6 @@ import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.withUIContext
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.data.DatabaseHandler
@@ -39,20 +37,14 @@ class ClearDatabasePresenter : BaseCoroutinePresenter<ClearDatabaseController>()
     fun clearDatabaseForSourceIds(sources: List<Long>, keepReadManga: Boolean) {
         presenterScope.launchIO {
             // Series linked across Kavita and Suwayomi are kept, as a link needs both in the database
-            val trackManager = Injekt.get<TrackManager>()
-            val linked = trackManager.linkedSeries.linkedIds()
-            // Finishes even if the screen is closed, so nothing's left behind for the series just deleted
-            withContext(NonCancellable) {
-                handler.await(true) {
-                    if (keepReadManga) {
-                        mangasQueries.deleteNotInLibraryAndNotReadBySourceIds(sources, linked)
-                    } else {
-                        mangasQueries.deleteNotInLibraryBySourceIds(sources, linked)
-                    }
-                    historyQueries.deleteAllUnread()
+            val linked = Injekt.get<TrackManager>().linkedSeries.linkedIds()
+            handler.await(true) {
+                if (keepReadManga) {
+                    mangasQueries.deleteNotInLibraryAndNotReadBySourceIds(sources, linked)
+                } else {
+                    mangasQueries.deleteNotInLibraryBySourceIds(sources, linked)
                 }
-                val remaining = handler.awaitList { mangasQueries.findAllIds() }.toSet()
-                trackManager.forgetMissingSeries { it in remaining }
+                historyQueries.deleteAllUnread()
             }
             getDatabaseSources()
         }

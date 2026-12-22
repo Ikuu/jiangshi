@@ -1,5 +1,6 @@
 package yokai.core.di
 
+import eu.kanade.tachiyomi.data.track.SetChaptersRead
 import org.koin.dsl.module
 import yokai.data.category.CategoryRepositoryImpl
 import yokai.data.chapter.ChapterRepositoryImpl
@@ -106,6 +107,7 @@ fun domainModule() = module {
     factory { GetChapter(get()) }
     factory { InsertChapter(get()) }
     factory { UpdateChapter(get()) }
+    factory { SetChaptersRead(get(), get(), get()) }
 
     single<HistoryRepository> { HistoryRepositoryImpl(get()) }
     factory { GetHistory(get()) }

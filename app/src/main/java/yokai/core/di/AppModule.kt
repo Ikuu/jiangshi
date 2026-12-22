@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.library.CustomMangaManager
+import eu.kanade.tachiyomi.data.track.SyncRecords
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.network.JavaScriptEngine
@@ -93,6 +94,8 @@ fun appModule(app: Application) = module {
         )
     }
     single<DatabaseHandler> { AndroidDatabaseHandler(get(), get()) }
+
+    single { SyncRecords(get(), get()) }
 
     single { ChapterCache(app) }
 

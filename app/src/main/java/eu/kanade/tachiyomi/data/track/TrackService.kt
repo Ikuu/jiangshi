@@ -64,6 +64,9 @@ abstract class TrackService(val id: Long) {
 
     abstract fun displayScore(track: Track): String
 
+    /** How many chapters to show as read. */
+    open fun chaptersRead(track: Track): Int = track.last_chapter_read.toInt()
+
     abstract suspend fun add(track: Track): Track
 
     abstract suspend fun update(track: Track, setToRead: Boolean = false): Track

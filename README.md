@@ -90,7 +90,7 @@ The R8 mapping is kept as a workflow artifact for deobfuscating stack traces. Pu
 
 ## Versioning
 
-`versionName` is Jiangshi's own version (`jiangshiVersion` in `app/build.gradle.kts`). `versionCode` follows Yōkai so its migrations keep running after an upgrade.
+`versionName` is Jiangshi's own version (`jiangshiVersion` in `app/build.gradle.kts`). `versionCode` comes from it, such as 11500 for 1.15.0, so Android won't install an older release over a newer one. `upstreamVersionCode` is Yōkai's own, which decides which of its migrations run: update it with `_versionName` when syncing. Jiangshi's migrations go in `jiangshiMigrations`, numbered by its `versionCode`.
 
 ## Syncing with Yōkai
 

@@ -490,7 +490,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
 
         val np = binding.chaptersPicker
         // Set initial value
-        np.value = item.track.last_chapter_read.toInt()
+        np.value = item.service.chaptersRead(item.track)
         if (item.track.total_chapters > 0L) {
             np.wrapSelectorWheel = true
             np.maxValue = item.track.total_chapters.toInt()

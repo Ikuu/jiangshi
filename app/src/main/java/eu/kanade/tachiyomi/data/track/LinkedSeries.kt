@@ -4,7 +4,6 @@ import co.touchlab.kermit.Logger
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.create
-import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.SManga
@@ -19,8 +18,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.chapter.interactor.UpdateChapter
@@ -39,33 +36,26 @@ import yokai.util.normalizedLevenshteinSimilarity
  * clearing the database leaves alone while it's linked. Its chapters aren't kept up to date by library
  * updates, so they're fetched from its server when linking, and again when a chapter to mark isn't there.
  *
- * Links are kept as "mangaId:mangaId" in [PreferencesHelper.linkedSeries].
+ * Links are kept in [SyncRecords].
  */
 class LinkedSeries(private val trackManager: TrackManager) {
-    private val preferences: PreferencesHelper by injectLazy()
+    private val records: SyncRecords by injectLazy()
     private val getManga: GetManga by injectLazy()
     private val getChapter: GetChapter by injectLazy()
     private val updateChapter: UpdateChapter by injectLazy()
     private val insertManga: InsertManga by injectLazy()
     private val getLibraryManga: GetLibraryManga by injectLazy()
-    private val lock = Mutex()
 
     /** When each linked series last had its chapters fetched for a missing chapter, so it isn't done every mark. */
     private val lastRefreshed = mutableMapOf<Long, Long>()
 
-    private fun links(): Map<Long, Long> = preferences.linkedSeries().get()
-        .mapNotNull { entry ->
-            val (a, b) = entry.split(":").mapNotNull { it.toLongOrNull() }.takeIf { it.size == 2 } ?: return@mapNotNull null
-            a to b
-        }
-        .flatMap { (a, b) -> listOf(a to b, b to a) }
-        .toMap()
-
     /** The ID of the series [mangaId] is linked with, if any. */
-    fun linkedTo(mangaId: Long): Long? = links()[mangaId]
+    suspend fun linkedTo(mangaId: Long): Long? = records.linkedTo(mangaId)
+
+    fun subscribeLinkedTo(mangaId: Long): Flow<Long?> = records.subscribeLinkedTo(mangaId)
 
     /** Every series in a link, which clearing the database has to keep. */
-    fun linkedIds(): Set<Long> = links().keys
+    suspend fun linkedIds(): Set<Long> = records.linkedIds()
 
     /** Whether [manga] comes from one of the servers series can be linked across. */
     fun canLink(manga: Manga): Boolean = serverOf(manga) != null
@@ -156,12 +146,7 @@ class LinkedSeries(private val trackManager: TrackManager) {
     suspend fun link(manga: Manga, other: Manga): Int {
         val mangaId = manga.id ?: return 0
         val otherId = other.id ?: return 0
-        lock.withLock {
-            val kept = preferences.linkedSeries().get().filterNot { entry ->
-                entry.split(":").any { it == mangaId.toString() || it == otherId.toString() }
-            }
-            preferences.linkedSeries().set(kept.toSet() + "$mangaId:$otherId")
-        }
+        records.link(mangaId, otherId)
         refreshChapters(other)
         val readHere = getChapter.awaitAll(mangaId, false).filter { it.read }
         val readThere = getChapter.awaitAll(otherId, false).filter { it.read }
@@ -169,18 +154,14 @@ class LinkedSeries(private val trackManager: TrackManager) {
     }
 
     /** Takes off the link [mangaId] has, if any. */
-    suspend fun unlink(mangaId: Long) = lock.withLock {
-        preferences.linkedSeries().set(
-            preferences.linkedSeries().get().filterNot { entry -> entry.split(":").any { it == mangaId.toString() } }.toSet(),
-        )
-    }
+    suspend fun unlink(mangaId: Long) = records.unlink(mangaId)
 
     /**
      * Marks the chapters matching [chapters] read or unread in the series [manga] is linked with, and sends
      * that to its server. Doesn't go any further, so it can't come back round to [manga].
      */
     suspend fun markLinked(manga: Manga, chapters: List<Chapter>, read: Boolean) {
-        val otherId = manga.id?.let(::linkedTo) ?: return
+        val otherId = manga.id?.let { linkedTo(it) } ?: return
         try {
             val other = getManga.awaitById(otherId) ?: return
             copyMarks(manga, chapters, other, read)
@@ -253,7 +234,7 @@ class LinkedSeries(private val trackManager: TrackManager) {
      * library has its chapters fetched again when nothing further is found, at most once an hour.
      */
     suspend fun nextChapter(manga: Manga, after: Chapter): Next? {
-        val otherId = manga.id?.let(::linkedTo) ?: return null
+        val otherId = manga.id?.let { linkedTo(it) } ?: return null
         return try {
             val other = getManga.awaitById(otherId) ?: return null
             val server = serverOf(other) ?: return null

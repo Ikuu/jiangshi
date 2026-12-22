@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.data.backup.models
 
-import eu.kanade.tachiyomi.data.preference.PreferenceKeys
+import eu.kanade.tachiyomi.data.track.SyncRecords
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
 
@@ -16,19 +16,23 @@ data class BackupSync(
     @ProtoNumber(4) val value: String = "",
 ) {
     companion object {
-        const val LINKS = "linked_series"
-        const val READS = "suwayomi_pending_marks"
-        const val BOOKMARKS = "suwayomi_pending_bookmarks"
-        const val KAVITA = "kavita_pending_marks"
-        private const val TRACKS = PreferenceKeys.trackingsToAddOnline
-        private val portable = setOf(LINKS, READS, BOOKMARKS, KAVITA, TRACKS)
+        const val LINKS = SyncRecords.LINKS
+        const val READS = SyncRecords.SUWAYOMI_READ
+        const val BOOKMARKS = SyncRecords.SUWAYOMI_BOOKMARKS
+        const val KAVITA = SyncRecords.KAVITA_READ
+        const val KOMGA = SyncRecords.KOMGA_READ
+        const val TRACKS = SyncRecords.TRACKINGS
 
-        // Initial-sync flags belong to this installation. A new device must reconcile its own library.
-        val localKeys = portable + setOf("suwayomi_synced_series", "suwayomi_bookmark_synced_series")
+        // Which series have synced belongs to this installation. A new device must reconcile its own library.
+        private val portable = setOf(LINKS, READS, BOOKMARKS, KAVITA, KOMGA, TRACKS)
 
-        fun capture(settings: Map<String, *>, series: Map<Long, BackupSeries>): List<BackupSync> =
-            portable.flatMap { key ->
-                (settings[key] as? Set<*>).orEmpty().filterIsInstance<String>().mapNotNull { entry ->
+        /** Preferences older versions kept these in, which backups made with them can have. */
+        val localKeys = SyncRecords.preferenceKeys
+
+        /** Takes the records as [SyncRecords.export] gives them. */
+        fun capture(records: Map<String, Set<String>>, series: Map<Long, BackupSeries>): List<BackupSync> =
+            records.filterKeys { it in portable }.flatMap { (key, entries) ->
+                entries.mapNotNull { entry ->
                     val id = entry.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
                     val here = series[id] ?: return@mapNotNull null
                     val tail = entry.substringAfter(':', "")
@@ -76,6 +80,7 @@ data class BackupSync(
         return when (key) {
             READS, BOOKMARKS -> item.chapter() && mark
             KAVITA -> item.toIntOrNull() != null && mark
+            KOMGA -> item.isNotEmpty() && item.all(Char::isLetterOrDigit) && mark
             TRACKS -> item.toLongOrNull() != null && state.chapter()
             else -> false
         }

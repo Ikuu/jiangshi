@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
+import eu.kanade.tachiyomi.data.track.SyncRecords
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.util.system.isOnline
@@ -156,18 +157,12 @@ suspend fun updateTrackChapterRead(
     return failures
 }
 
-private fun delayTrackingUpdate(
+private suspend fun delayTrackingUpdate(
     preferences: PreferencesHelper,
     mangaId: Long?,
     newChapterRead: Float,
     track: Track,
 ) {
-    mangaId ?: return
-    val prefix = "$mangaId:${track.sync_id}:"
-    preferences.updatePendingTracks { pending ->
-        val earlier = pending.filter { it.startsWith(prefix) }
-        val furthest = earlier.mapNotNull { it.substringAfterLast(':').toFloatOrNull() }.maxOrNull() ?: 0f
-        pending - earlier.toSet() + "$prefix${maxOf(newChapterRead, furthest)}"
-    }
+    Injekt.get<SyncRecords>().addTracking(mangaId ?: return, track.sync_id, newChapterRead)
     DelayedTrackingUpdateJob.setupTask(preferences.context)
 }

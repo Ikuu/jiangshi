@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.track
 import androidx.annotation.CallSuper
 import androidx.annotation.DrawableRes
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.database.models.isOneShotOrCompleted
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -67,8 +68,20 @@ abstract class TrackService(val id: Long) {
 
     abstract suspend fun update(track: Track, setToRead: Boolean = false): Track
 
-    /** Whether refreshing should mark chapters read from the tracker's last read chapter, and send that back. */
+    /** Whether refreshing or adding the tracker should mark chapters read from the tracker's last read chapter, and send that back. */
     open val syncsChaptersOnRefresh: Boolean = true
+
+    /**
+     * Whether [TrackManager.updateServerChaptersRead] already tells this service exactly which chapters were read.
+     * Updating its last chapter read as well would mark any chapters skipped before it read.
+     */
+    open val syncsEachChapter: Boolean = false
+
+    /**
+     * The [chapters] that have been read on the service, out of ones up to its last chapter read. Services that only
+     * keep that one position count them all.
+     */
+    open suspend fun <T : Chapter> confirmRead(track: Track, chapters: List<T>): List<T> = chapters
 
     abstract suspend fun bind(track: Track): Track
 

@@ -57,12 +57,14 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.settings.PageLayout
 import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
+import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tachiyomi.decoder.ImageDecoder
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.chapter.interactor.GetChapter
@@ -149,17 +151,28 @@ class PreviouslyOnController(bundle: Bundle) : BaseComposeController(bundle) {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             stream().use { BitmapFactory.decodeStream(it, null, options) }
             options.inJustDecodeBounds = false
-            options.inSampleSize = 1
-            // Up to three images share the preview. Bound both the longest edge and total pixels per image.
-            while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 4096 ||
-                (options.outWidth / options.inSampleSize).toLong() * (options.outHeight / options.inSampleSize) > 3_000_000
-            ) {
-                options.inSampleSize *= 2
-            }
-            checkNotNull(stream().use { BitmapFactory.decodeStream(it, null, options) })
+            options.inSampleSize = sampleSize(options.outWidth, options.outHeight)
+            stream().use { BitmapFactory.decodeStream(it, null, options) } ?: decodeUnsupported(stream)
         } finally {
             job.cancel()
         }
+    }
+
+    /** Formats Android can't open itself, such as JPEG XL, using the reader's decoder. */
+    private fun decodeUnsupported(stream: () -> InputStream): Bitmap {
+        val decoder = checkNotNull(stream().use { ImageDecoder.newInstance(it) })
+        return try {
+            checkNotNull(decoder.decode(sampleSize = sampleSize(decoder.width, decoder.height)))
+        } finally {
+            decoder.recycle()
+        }
+    }
+
+    /** Up to three images share the preview, so this bounds both the longest edge and total pixels of each. */
+    private fun sampleSize(width: Int, height: Int): Int {
+        var size = 1
+        while (maxOf(width, height) / size > 4096 || (width / size).toLong() * (height / size) > 3_000_000) size *= 2
+        return size
     }
 }
 

@@ -116,6 +116,12 @@ class TachideskApi {
         }
     }
 
+    /** Asks the server to update its own trackers with the last chapter read there. */
+    suspend fun updateServerTrackers(trackUrl: String) = withIOContext {
+        val url = resolveMangaUrl(trackUrl)
+        graphql<JsonObject>(url, TRACK_PROGRESS_MUTATION, mangaIdVariables(url))
+    }
+
     /** Marks chapters read or unread, and asks the server to update its own trackers if [updateServerTrackers]. */
     suspend fun setChaptersRead(
         trackUrl: String,

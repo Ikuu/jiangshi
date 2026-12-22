@@ -2,12 +2,13 @@ package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.R
 import yokai.i18n.MR
@@ -45,24 +46,20 @@ class SaveImageNotifier(private val context: Context) {
         val request = ImageRequest.Builder(context).memoryCachePolicy(CachePolicy.DISABLED).diskCachePolicy(CachePolicy.DISABLED)
             .data(file.uri)
             .size(720, 1280)
+            .allowHardware(false)
             .target(
-                onSuccess = {
-                    val bitmap = (it as BitmapDrawable).bitmap
-                    if (bitmap != null) {
-                        showCompleteNotification(file, bitmap)
-                    } else {
-                        onError(null)
-                    }
-                },
+                onSuccess = { showCompleteNotification(file, it.toBitmap()) },
+                // Only the preview failed, as the image is already saved
+                onError = { showCompleteNotification(file, null) },
             ).build()
         context.imageLoader.enqueue(request)
     }
 
-    private fun showCompleteNotification(file: UniFile, image: Bitmap) {
+    private fun showCompleteNotification(file: UniFile, image: Bitmap?) {
         with(notificationBuilder) {
             setContentTitle(context.getString(MR.strings.picture_saved))
             setSmallIcon(R.drawable.ic_photo_24dp)
-            setStyle(NotificationCompat.BigPictureStyle().bigPicture(image))
+            setStyle(image?.let { NotificationCompat.BigPictureStyle().bigPicture(it) })
             setLargeIcon(image)
             setAutoCancel(true)
             color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
@@ -74,13 +71,13 @@ class SaveImageNotifier(private val context: Context) {
             addAction(
                 R.drawable.ic_share_24dp,
                 context.getString(MR.strings.share),
-                NotificationReceiver.shareImagePendingBroadcast(context, file.filePath!!, notificationId),
+                NotificationReceiver.shareImagePendingBroadcast(context, file, notificationId),
             )
             // Delete action
             addAction(
                 R.drawable.ic_delete_24dp,
                 context.getString(MR.strings.delete),
-                NotificationReceiver.deleteImagePendingBroadcast(context, file.filePath!!, notificationId),
+                NotificationReceiver.deleteImagePendingBroadcast(context, file, notificationId),
             )
 
             updateNotification()

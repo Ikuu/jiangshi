@@ -216,14 +216,12 @@ class ReaderViewModel(
 
     private var chapterItems = emptyList<ReaderChapterItem>()
 
-    private var hasTrackers: Boolean = false
     private var suwayomiPageSync: Job? = null
     private var kavitaSync: Job? = null
     private var kavitaSyncIsPage = false
     private val kavitaSyncLock = Any()
     /** Chapters finished in this reader, so going back and forth on the last page doesn't mark them read again */
     private val serverFinishedChapterIds = ConcurrentHashMap.newKeySet<Long>()
-    private suspend fun checkTrackers(manga: Manga) = getTrack.awaitAllByMangaId(manga.id).isNotEmpty()
 
     init {
         var secondRun = false
@@ -283,7 +281,6 @@ class ReaderViewModel(
                         chapterId = initialChapterId
                     }
 
-                    hasTrackers = checkTrackers(manga)
                     if (!preferences.incognitoMode().get()) loadPace(manga)
 
                     NotificationReceiver.dismissNotification(
@@ -663,15 +660,14 @@ class ReaderViewModel(
 
     /**
      * Saves this [readerChapter]'s progress (last read page and whether it's read).
-     * If incognito mode isn't on or has at least 1 tracker
+     * Nothing is saved in incognito mode, as it would reach trackers and servers the next time they sync.
      */
     private suspend fun saveChapterProgress(readerChapter: ReaderChapter, page: ReaderPage, hasExtraPage: Boolean) {
         getChapter.awaitById(readerChapter.chapter.id!!)?.let { dbChapter ->
             readerChapter.chapter.bookmark = dbChapter.bookmark
         }
 
-        val shouldTrack = !preferences.incognitoMode().get() || hasTrackers
-        if (shouldTrack && page.status !is Page.State.Error) {
+        if (!preferences.incognitoMode().get() && page.status !is Page.State.Error) {
             readerChapter.chapter.last_page_read = page.index
             readerChapter.chapter.pages_left = (readerChapter.pages?.size ?: page.index) - page.index
             // For double pages, check if the second to last page is doubled up
@@ -693,7 +689,7 @@ class ReaderViewModel(
             val newlyFinished = finished && readerChapter.chapter.id?.let(serverFinishedChapterIds::add) == true
             scheduleSuwayomiPageSync(readerChapter.chapter, newlyFinished)
             scheduleKavitaSync(readerChapter.chapter, page.index, newlyFinished)
-            if (newlyFinished && !preferences.incognitoMode().get()) {
+            if (newlyFinished) {
                 val manga = manga
                 if (manga != null) {
                     launchIO { Injekt.get<TrackManager>().linkedSeries.markLinked(manga, listOf(readerChapter.chapter), true) }
@@ -1114,19 +1110,19 @@ class ReaderViewModel(
     }
 
     fun saveImages(firstPage: ReaderPage, secondPage: ReaderPage, isLTR: Boolean, @ColorInt bg: Int) {
-        viewModelScope.launch {
-            if (firstPage.status !is Page.State.Ready) return@launch
-            if (secondPage.status !is Page.State.Ready) return@launch
-            val manga = manga ?: return@launch
+        viewModelScope.launchNonCancellableIO {
+            if (firstPage.status !is Page.State.Ready) return@launchNonCancellableIO
+            if (secondPage.status !is Page.State.Ready) return@launchNonCancellableIO
+            val manga = manga ?: return@launchNonCancellableIO
             val context = Injekt.get<Application>()
 
             // Pictures directory.
-            val baseDir = storageManager.getPagesDirectory() ?: return@launch
+            val baseDir = storageManager.getPagesDirectory() ?: return@launchNonCancellableIO
             val destDir = if (preferences.folderPerManga().get()) {
-                baseDir.findFile(DiskUtil.buildValidFilename(manga.title))
+                baseDir.createDirectory(DiskUtil.buildValidFilename(manga.title))
             } else {
                 baseDir
-            } ?: return@launch
+            } ?: return@launchNonCancellableIO
 
             val notifier = SaveImageNotifier(context.localeContext)
             notifier.onClear()
@@ -1137,6 +1133,7 @@ class ReaderViewModel(
                 notifier.onComplete(file)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Success(file)))
             } catch (e: Exception) {
+                notifier.onError(e.message)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Error(e)))
             }
         }
@@ -1163,17 +1160,18 @@ class ReaderViewModel(
     }
 
     fun shareImages(firstPage: ReaderPage, secondPage: ReaderPage, isLTR: Boolean, @ColorInt bg: Int) {
-        viewModelScope.launch {
-            if (firstPage.status !is Page.State.Ready) return@launch
-            if (secondPage.status !is Page.State.Ready) return@launch
-            val manga = manga ?: return@launch
+        viewModelScope.launchNonCancellableIO {
+            if (firstPage.status !is Page.State.Ready) return@launchNonCancellableIO
+            if (secondPage.status !is Page.State.Ready) return@launchNonCancellableIO
+            val manga = manga ?: return@launchNonCancellableIO
             val context = Injekt.get<Application>()
 
             try {
-                val destDir = UniFile.fromFile(context.cacheDir)!!.findFile("shared_image")!!
+                val destDir = UniFile.fromFile(context.cacheDir)!!.createDirectory("shared_image")!!
                 val file = saveImages(firstPage, secondPage, isLTR, bg, destDir, manga)
                 eventChannel.send(Event.ShareImage(file, firstPage, secondPage))
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Logger.e(e) { "Could not share both pages" }
             }
         }
     }
@@ -1230,7 +1228,7 @@ class ReaderViewModel(
      * will run in a background thread and errors are ignored.
      */
     private fun updateTrackChapterAfterReading(readerChapter: ReaderChapter) {
-        if (!preferences.autoUpdateTrack().get()) return
+        if (!preferences.autoUpdateTrack().get() || preferences.incognitoMode().get()) return
 
         launchIO {
             val newChapterRead = readerChapter.chapter.chapter_number

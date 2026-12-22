@@ -48,21 +48,23 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
         suspend fun sendQueued(): Int = withContext(Dispatchers.IO) {
             sending.withLock {
                 val manager = Injekt.get<TrackManager>()
-                val remaining = sendTrackers()
+                sendTrackers()
                 manager.suwayomi.sendAllPendingMarks()
                 manager.kavita.sendAllPendingMarks()
-                remaining + manager.suwayomi.allPendingMarks().size +
+                Injekt.get<PreferencesHelper>().trackingsToAddOnline().get().size + manager.suwayomi.allPendingMarks().size +
                     manager.suwayomi.allPendingBookmarks().size + manager.kavita.allPendingMarks().size
             }
         }
 
-        private suspend fun sendTrackers(): Int {
+        private suspend fun sendTrackers() {
             val preferences = Injekt.get<PreferencesHelper>()
             val trackManager = Injekt.get<TrackManager>()
             val getManga = Injekt.get<GetManga>()
             val getTrack = Injekt.get<GetTrack>()
             val insertTrack = Injekt.get<InsertTrack>()
+            // Suwayomi's are sent with its read marks
             val queued = preferences.trackingsToAddOnline().get()
+                .filterTo(mutableSetOf()) { it.split(":").getOrNull(1) != TrackManager.SUWAYOMI.toString() }
             // Entries that were sent or can't ever be sent, and so can leave the queue
             val handled = queued.toMutableSet()
             val trackings = queued.mapNotNull {
@@ -84,7 +86,8 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
                     val trackChapter = tC.second
                     val service = trackManager.getService(trackChapter.first)
                     val track = trackList.find { track -> track.sync_id == trackChapter.first }
-                    if (service != null && track != null && trackChapter.second >= track.last_chapter_read) {
+                    // Older versions queued updates for Kavita, which is sent each chapter instead
+                    if (service != null && !service.syncsEachChapter && track != null && trackChapter.second >= track.last_chapter_read) {
                         try {
                             track.last_chapter_read = trackChapter.second
                             service.update(track, true)
@@ -100,7 +103,7 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
                 }
             }
             // Re-read so entries queued while this ran aren't lost
-            return preferences.updatePendingTracks { it - handled }.size
+            preferences.updatePendingTracks { it - handled }
         }
 
         fun setupTask(context: Context) {

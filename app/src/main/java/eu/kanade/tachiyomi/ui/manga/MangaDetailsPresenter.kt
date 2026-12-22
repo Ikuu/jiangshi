@@ -1463,9 +1463,7 @@ class MangaDetailsPresenter(
                             }
                             if (trackItem != null) {
                                 insertTrack.await(trackItem)
-                                if (item.service.syncsChaptersOnRefresh) {
-                                    syncChaptersWithTrackServiceTwoWay(chapters, trackItem, item.service)
-                                }
+                                syncChaptersWithTracker(trackItem, item.service)
                                 trackItem
                             } else {
                                 item.track
@@ -1476,6 +1474,13 @@ class MangaDetailsPresenter(
                 fetchTracks()
             }
         }
+    }
+
+    /** Goes by every chapter, as the ones showing can leave out read or unread ones. */
+    private suspend fun syncChaptersWithTracker(track: Track, service: TrackService) {
+        if (syncChaptersWithTrackServiceTwoWay(allChapters, track, service).isEmpty()) return
+        getChapters()
+        withUIContext { view?.updateChapters() }
     }
 
     fun trackSearch(query: String, service: TrackService) {
@@ -1508,7 +1513,7 @@ class MangaDetailsPresenter(
                         insertTrack.await(binding)
                     }
 
-                    syncChaptersWithTrackServiceTwoWay(chapters, item, service)
+                    syncChaptersWithTracker(item, service)
                 }
                 fetchTracks()
             }

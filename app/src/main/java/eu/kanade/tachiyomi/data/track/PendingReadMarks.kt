@@ -56,6 +56,12 @@ class PendingReadMarks(private val preference: Preference<Set<String>>) {
         preference.set(preference.get() - chapters.map { Mark(mangaId, it, read).entry }.toSet())
     }
 
+    /** Drops marks for series that are gone. */
+    suspend fun keepSeries(exists: (Long) -> Boolean) = lock.withLock {
+        val gone = all().filterNot { exists(it.mangaId) }
+        if (gone.isNotEmpty()) preference.set(preference.get() - gone.map { it.entry }.toSet())
+    }
+
     /** Drops marks that will never go through. */
     suspend fun discard(marks: Collection<Mark>) = lock.withLock {
         preference.set(preference.get() - marks.map { it.entry }.toSet())

@@ -12,7 +12,6 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.withIOContext
 import java.io.IOException
-import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
@@ -22,12 +21,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.Dns
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import uy.kohesive.injekt.injectLazy
 
-class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor) {
+class KavitaApi internal constructor(private val client: OkHttpClient, interceptor: Interceptor) {
 
     private val json: Json by injectLazy()
 
@@ -39,50 +39,24 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
         .addInterceptor(interceptor)
         .build()
 
-    fun getApiFromUrl(url: String): String {
-        return url.split("/api/").first() + "/api"
-    }
-
-    /*
-     * Uses url to compare against each source APIURL's to get the correct custom source preference.
-     * Now having source preference we can do getString("APIKEY")
-     * Authenticates to get the token
-     * Saves the token in the var jwtToken
-     */
-    fun getNewToken(apiUrl: String, apiKey: String): String? {
+    /** Signs in to a server with its API key. Sent without a token, as this is what gets one. */
+    fun getNewToken(server: Kavita.Server): String {
         val request = POST(
-            "$apiUrl/Plugin/authenticate?apiKey=$apiKey&pluginName=Tachiyomi-Kavita",
-            body = "{}".toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull()),
+            "${server.apiUrl}/Plugin/authenticate?apiKey=${server.apiKey}&pluginName=Tachiyomi-Kavita",
+            body = jsonBody("{}"),
         )
         try {
-            client.newCall(request).execute().use {
+            return client.newCall(request).execute().use {
                 when (it.code) {
-                    200 -> return it.parseAs<AuthenticationDto>().token
-                    401 -> {
-                        Logger.w { "Unauthorized / api key not valid: Cleaned api URL: $apiUrl, Api key is empty: ${apiKey.isEmpty()}" }
-                        throw IOException("Unauthorized / api key not valid")
-                    }
-                    500 -> {
-                        Logger.w { "Error fetching JWT token. Cleaned api URL: $apiUrl, Api key is empty: ${apiKey.isEmpty()}" }
-                        throw IOException("Error fetching JWT token")
-                    }
-                    else -> {}
+                    200 -> it.parseAs<AuthenticationDto>().token
+                    401 -> throw IOException("Unauthorized / api key not valid")
+                    else -> throw IOException("Error fetching JWT token: HTTP ${it.code}")
                 }
             }
-            // Not sure which one to catch
-        } catch (e: SocketTimeoutException) {
-            Logger.w {
-                "Could not fetch JWT token. Probably due to connectivity issue or the url '$apiUrl' is not available, skipping"
-            }
-            return null
         } catch (e: Exception) {
-            Logger.e {
-                "Unhandled exception fetching JWT token for url: '$apiUrl'"
-            }
-            throw IOException(e)
+            Logger.w(e) { "Could not sign in to Kavita at ${server.apiUrl}" }
+            throw e as? IOException ?: IOException("Could not read Kavita's sign-in response", e)
         }
-
-        return null
     }
 
     private fun getApiVolumesUrl(url: String): String {
@@ -94,34 +68,11 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
         return url.substringAfterLast("/").toInt()
     }
 
-    /*
-     * Returns total chapters in the series.
-     * Ignores volumes.
-     * Volumes consisting of 1 file treated as chapter
-     */
-    private fun getTotalChapters(url: String): Long {
-        val requestUrl = getApiVolumesUrl(url)
-        try {
-            val listVolumeDto =
-                authClient.newCall(GET(requestUrl))
-                    .execute()
-                    .parseAs<List<VolumeDto>>()
-            var volumeNumber = 0L
-            var maxChapterNumber = 0L
-            for (volume in listVolumeDto) {
-                if (volume.chapters.maxOf { it.number!!.toFloat() } == 0f) {
-                    volumeNumber++
-                } else if (maxChapterNumber < volume.chapters.maxOf { it.number!!.toFloat() }) {
-                    maxChapterNumber = volume.chapters.maxOf { it.number!!.toFloat().toLong() }
-                }
-            }
+    private suspend fun getVolumes(url: String): List<VolumeDto> =
+        authClient.newCall(GET(getApiVolumesUrl(url))).awaitSuccess().parseAs()
 
-            return if (maxChapterNumber > volumeNumber) maxChapterNumber else volumeNumber
-        } catch (e: Exception) {
-            Logger.w(e) { "Exception fetching Total Chapters. Request:$requestUrl" }
-            throw e
-        }
-    }
+    /** Kavita IDs of the chapters read to the end on the server. */
+    suspend fun getReadChapterIds(url: String): Set<Int> = withIOContext { readChapterIds(getVolumes(url)) }
 
     private fun getLatestChapterRead(url: String): Float {
         val serieId = getIdFromUrl(url)
@@ -153,7 +104,7 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
             track.apply {
                 cover_url = serieDto.thumbnail_url.toString()
                 tracking_url = url
-                total_chapters = getTotalChapters(url)
+                total_chapters = totalChapters(getVolumes(url))
 
                 title = serieDto.name
                 status = when (serieDto.pagesRead) {
@@ -208,7 +159,7 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
 
     suspend fun getSeriesLayout(url: String): KavitaSeriesLayout = withIOContext {
         val (libraryType, volumes) = coroutineScope {
-            val volumes = async { authClient.newCall(GET(getApiVolumesUrl(url))).awaitSuccess().parseAs<List<VolumeDto>>() }
+            val volumes = async { getVolumes(url) }
             val series = authClient.newCall(GET(url)).awaitSuccess().parseAs<SeriesDto>()
             getLibraryType(getApiFromUrl(url), series.libraryId) to volumes.await()
         }
@@ -383,6 +334,31 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
     private fun jsonBody(body: String) = body.toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())
 
     companion object {
+        /** The highest chapter number, or how many whole volumes there are if that's more. Specials aren't counted. */
+        internal fun totalChapters(volumes: List<VolumeDto>): Long {
+            var wholeVolumes = 0L
+            var highest = 0L
+            for (volume in volumes) {
+                val volumeNumber = volume.minNumber ?: volume.number.toFloat()
+                if (volumeNumber >= SPECIAL_NUMBER) continue
+                val number = volume.chapters.filter { it.isSpecial != true }
+                    .mapNotNull { it.number?.replace(",", ".")?.toFloatOrNull() }
+                    .maxOrNull() ?: continue
+                when {
+                    number > 0f -> highest = maxOf(highest, number.toLong())
+                    // Whole volumes have chapter number -100000, or 0 on older servers
+                    number == 0f || (number <= UNNUMBERED_NUMBER && volumeNumber > UNNUMBERED_NUMBER) -> wholeVolumes++
+                }
+            }
+            return maxOf(highest, wholeVolumes)
+        }
+
+        internal fun readChapterIds(volumes: List<VolumeDto>): Set<Int> = volumes.flatMap { it.chapters }
+            .filter { (it.pages ?: 0) > 0 && (it.pagesRead ?: 0) >= (it.pages ?: 0) }
+            .mapNotNullTo(mutableSetOf()) { it.id }
+
+        fun getApiFromUrl(url: String): String = url.substringBefore("/api/") + "/api"
+
         /** Kavita's ID for a chapter, from the URL the extension gives it */
         fun chapterId(chapterUrl: String): Int? =
             chapterUrl.substringAfter("/Chapter/").substringBefore("_").substringBefore("?").toIntOrNull()

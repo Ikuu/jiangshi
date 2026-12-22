@@ -34,10 +34,8 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
         const val COMPLETED = 3
     }
 
-    var authentications: OAuth? = null
-
-    private val interceptor by lazy { KavitaInterceptor(this) }
-    val api by lazy { KavitaApi(client, interceptor) }
+    private val tokens = KavitaTokens(::servers) { api.getNewToken(it) }
+    val api: KavitaApi by lazy { KavitaApi(client, KavitaInterceptor(tokens)) }
 
     private val sourceManager: SourceManager by injectLazy()
     private val preferences: PreferencesHelper by injectLazy()
@@ -91,7 +89,21 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
         return api.updateProgress(track)
     }
 
+    override val syncsEachChapter = true
+
+    /**
+     * Kavita gives the chapter before the one being read as the last one read, even when that or earlier ones were
+     * skipped, so they're checked one by one.
+     */
+    override suspend fun <T : Chapter> confirmRead(track: Track, chapters: List<T>): List<T> {
+        val read = api.getReadChapterIds(track.tracking_url) - pendingChapterIds(track.manga_id)
+        return chapters.filter { KavitaApi.chapterId(it.url) in read }
+    }
+
     private val pending by lazy { PendingReadMarks(preferences.kavitaPendingMarks()) }
+
+    /** Forgets marks for series that are no longer in the app, as their IDs can be given to new ones. */
+    suspend fun forgetMissingSeries(exists: (Long) -> Boolean) = pending.keepSeries(exists)
 
     /**
      * Sends chapters marked read or unread in the app to the server. Opening a series brings in what's read on
@@ -224,31 +236,5 @@ class Kavita(private val context: Context, id: Long) : TrackService(id), Enhance
             Server(source.name, preferences.getString("APIURL", "").orEmpty(), preferences.getString("APIKEY", "").orEmpty())
         }
         return servers.filter { it.isSetUp }.ifEmpty { servers.take(1) }
-    }
-
-    fun loadOAuth() {
-        val oauth = OAuth()
-        for (id in 1..3) {
-            val authentication = oauth.authentications[id - 1]
-            val sourceId by lazy { sourceId(id) }
-            val preferences = (sourceManager.get(sourceId) as ConfigurableSource).sourcePreferences()
-
-            val prefApiUrl = preferences.getString("APIURL", "")
-            val prefApiKey = preferences.getString("APIKEY", "")
-            if (prefApiUrl.isNullOrEmpty() || prefApiKey.isNullOrEmpty()) {
-                // Source not configured. Skip
-                continue
-            }
-
-            val token = api.getNewToken(apiUrl = prefApiUrl, apiKey = prefApiKey)
-            if (token.isNullOrEmpty()) {
-                // Source is not accessible. Skip
-                continue
-            }
-
-            authentication.apiUrl = prefApiUrl
-            authentication.jwtToken = token.toString()
-        }
-        authentications = oauth
     }
 }

@@ -4,6 +4,23 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Fixes
+- Filtering a series’ chapters no longer changes the progress sent to Kavita or Komga. Before, showing only read chapters could mark skipped ones read, and showing only unread chapters could reset the tracker’s progress in the app.
+- Syncing with Kavita or Komga no longer moves the tracker’s progress back or marks chapters without a number read. It also skips the update when nothing has changed.
+- Adding a Suwayomi series to the library or its tracker no longer marks every chapter before the last one opened on the server read.
+- Finishing a chapter after skipping some, or marking one read, no longer marks the skipped chapters read on Kavita or Suwayomi. Refreshing a series no longer marks them read in the app either.
+- Incognito mode no longer saves reading progress or updates trackers for series with a tracker. It already left other series alone.
+- Saving or sharing two pages at once works the first time, instead of doing nothing until a single page had been saved or shared.
+- Library updates no longer miss series or results when several sources update at once or a category is added partway through.
+- Clearing the database also clears what was waiting to sync for the series it removes, so it can’t end up on a different series.
+- **Previously on…** shows JPEG XL pages, and AVIF pages on older versions of Android.
+- Kavita series made up of whole volumes show how many there are in tracking, instead of none.
+- Other apps can no longer turn off incognito mode.
+- Verbose logging no longer writes API keys from cover addresses, such as Kavita’s, to the system log.
+- The **Picture saved** notification appears again after saving a page.
+- **Mark as read** in a new chapters notification now reaches Suwayomi and Kavita, so the next sync doesn’t undo it.
+- Kavita signs in again after a timeout, an expired sign-in or a new API key, without restarting the app. A server that’s down no longer stops your other Kavita servers syncing.
+
 ## [1.14.1] - 2026-12-21
 
 ### Fixes

@@ -39,6 +39,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
     // Chapters sync one by one when a series opens. The server's last read chapter is the most
     // recently opened one, so going by it would undo chapters marked unread on the server.
     override val syncsChaptersOnRefresh = false
+    override val syncsEachChapter = true
 
     override fun nameRes() = MR.strings.suwayomi
 
@@ -131,12 +132,13 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
      * chapters come from, so this doesn't depend on the tracking settings. A change that can't be sent is kept
      * and tried again on the next sync, which leaves those chapters alone until it's through.
      * The server's own trackers are only updated when [updateServerTrackers], following the app's tracking settings.
+     * If that can't be sent, it's queued with the other trackers' updates until the marks are through.
      */
     suspend fun updateChaptersRead(
         manga: Manga,
         chapterNumbers: List<Float>,
         read: Boolean,
-        updateServerTrackers: Boolean = preferences.trackMarkedAsRead().get(),
+        updateServerTrackers: Boolean = preferences.trackMarkedAsRead().get() && !preferences.incognitoMode().get(),
     ) {
         if (!accept(sourceManager.getOrStub(manga.source))) return
         val mangaId = manga.id ?: return
@@ -149,6 +151,9 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logger.w(e) { "Could not update read chapters on Suwayomi for ${manga.url}, will try again" }
+            if (read && updateServerTrackers) {
+                preferences.updatePendingTracks { it - serverTrackerUpdates(mangaId, it) + "$mangaId:$id:${numbers.max()}" }
+            }
         } finally {
             if (pending.forManga(mangaId).isNotEmpty()) DelayedTrackingUpdateJob.setupTask(context)
         }
@@ -243,6 +248,17 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
     private fun pendingMarks(mangaId: Long): Map<Float, Boolean> =
         pending.forManga(mangaId).mapNotNull { (chapter, read) -> chapter.toFloatOrNull()?.let { it to read } }.toMap()
 
+    /** Forgets what's kept for series that are no longer in the app, as their IDs can be given to new ones. */
+    suspend fun forgetMissingSeries(exists: (Long) -> Boolean) {
+        pending.keepSeries(exists)
+        pendingBookmarks.keepSeries(exists)
+        pendingLock.withLock {
+            listOf(preferences.suwayomiSyncedSeries(), preferences.suwayomiBookmarkSyncedSeries()).forEach { synced ->
+                synced.set(synced.get().filterTo(mutableSetOf()) { id -> id.toLongOrNull()?.let(exists) == true })
+            }
+        }
+    }
+
     /** Drops marks that can't be sent, such as for a series no longer on the server. */
     suspend fun discardPendingMarks(marks: Collection<PendingMark>) =
         pending.discard(marks.map { PendingReadMarks.Mark(it.mangaId, it.chapterNumber.toString(), it.read) })
@@ -260,13 +276,35 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         }
     }
 
+    /** Queued updates for the server's own trackers for a series, out of all the tracker updates [waiting]. */
+    private fun serverTrackerUpdates(mangaId: Long, waiting: Set<String>): Set<String> =
+        waiting.filterTo(mutableSetOf()) { it.startsWith("$mangaId:$id:") }
+
+    /** The server goes by the chapters read there, so its trackers wait until every read mark is through. */
+    private suspend fun sendPendingServerTrackers(manga: Manga, url: String) {
+        val mangaId = manga.id ?: return
+        val updates = serverTrackerUpdates(mangaId, preferences.trackingsToAddOnline().get())
+        if (updates.isEmpty() || pendingMarks(mangaId).containsValue(true)) return
+        try {
+            api.updateServerTrackers(url)
+            preferences.updatePendingTracks { it - updates }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logger.w(e) { "Could not update the trackers linked on Suwayomi for ${manga.url}" }
+        }
+    }
+
     /** Tries to send every waiting mark and bookmark now, rather than on each series' next sync. */
     suspend fun sendAllPendingMarks() {
-        (allPendingMarks() + allPendingBookmarks()).map { it.mangaId }.distinct().forEach { mangaId ->
+        val waitingForTrackers = preferences.trackingsToAddOnline().get().map { it.split(":") }
+            .filter { it.getOrNull(1) == id.toString() }
+            .mapNotNull { it.first().toLongOrNull() }
+        ((allPendingMarks() + allPendingBookmarks()).map { it.mangaId } + waitingForTrackers).distinct().forEach { mangaId ->
             val manga = getManga.awaitById(mangaId) ?: return@forEach
             if (!accept(sourceManager.getOrStub(manga.source))) return@forEach
             val url = seriesUrl(manga, getTrack.awaitAllByMangaId(mangaId))
             sendPendingMarks(manga, url)
+            sendPendingServerTrackers(manga, url)
             sendPendingBookmarks(manga, url)
         }
     }
@@ -298,7 +336,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
      *
      * The first time a series syncs, chapters read in the app but not on the server are sent to it, since
      * earlier versions only sent marks with "Update tracking when marked as read" on. After that, a chapter
-     * unread on the server goes back to unread in the app, unless a tracker update is still waiting to be sent.
+     * unread on the server goes back to unread in the app, unless its mark is still waiting to be sent.
      *
      * Bookmarks sync the same way: the first time, a chapter bookmarked on either side ends up bookmarked on
      * both, and after that the server decides, apart from bookmarks still waiting to be sent.
@@ -313,6 +351,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         val mangaId = manga.id ?: return false
         val url = seriesUrl(manga, tracks)
         sendPendingMarks(manga, url)
+        sendPendingServerTrackers(manga, url)
         sendPendingBookmarks(manga, url)
         val stillPending = pendingMarks(mangaId).keys
         val bookmarksPending = pendingBookmarkNumbers(mangaId)
@@ -346,10 +385,6 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
             }
         }
 
-        val hasPendingTrackerUpdates = preferences.trackingsToAddOnline().get()
-            .any { it.startsWith("$mangaId:$id:") }
-        val serverDecidesUnread = syncedBefore && !hasPendingTrackerUpdates
-
         val bookmarksSyncedBefore = mangaId.toString() in preferences.suwayomiBookmarkSyncedSeries().get()
         if (!bookmarksSyncedBefore) {
             val bookmarkedOnlyHere = chapters
@@ -373,7 +408,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
         }
 
         val (updates, newlyRead) = applyServerProgress(
-            chapters, remote, stillPending, bookmarksPending, serverDecidesUnread, bookmarksSyncedBefore,
+            chapters, remote, stillPending, bookmarksPending, serverDecidesUnread = syncedBefore, bookmarksSyncedBefore,
         )
         if (updates.isEmpty()) return false
         if (!updateChapter.awaitAll(updates.map { it.toProgressUpdate() })) return false
@@ -382,6 +417,7 @@ class Suwayomi(private val context: Context, id: Long) : TrackService(id), Enhan
     }
 
     override suspend fun bind(track: Track): Track {
+        loadServerTrackers(track)
         return track
     }
 

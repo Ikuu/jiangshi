@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
+import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.download.DownloadJob
@@ -24,11 +26,10 @@ import eu.kanade.tachiyomi.ui.more.AboutController
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.storage.DiskUtil
-import eu.kanade.tachiyomi.util.storage.getUriCompat
+import eu.kanade.tachiyomi.util.storage.getShareableUri
 import eu.kanade.tachiyomi.util.system.getParcelableCompat
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.notificationManager
-import java.io.File
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -161,18 +162,19 @@ class NotificationReceiver : BroadcastReceiver() {
     /**
      * Called to delete image
      *
-     * @param path path of file
+     * @param uri location of the file
      * @param notificationId id of notification
      */
-    private fun deleteImage(context: Context, path: String, notificationId: Int) {
+    private fun deleteImage(context: Context, uri: String, notificationId: Int) {
         // Dismiss notification
         dismissNotification(context, notificationId)
 
         // Delete file
-        val file = File(path)
+        val file = UniFile.fromUri(context, uri.toUri()) ?: return
+        val path = file.filePath
         file.delete()
 
-        DiskUtil.scanMedia(context, file)
+        DiskUtil.scanMedia(context, path)
     }
 
     /**
@@ -215,20 +217,13 @@ class NotificationReceiver : BroadcastReceiver() {
 
         launchIO {
             val manga = getManga.awaitById(mangaId) ?: return@launchIO
-            val chapters = chapterUrls.map {
-                val chapter = getChapter.awaitByUrlAndMangaId(it, mangaId, false) ?: return@launchIO
-                chapter.read = true
-                updateChapter.await(chapter.toProgressUpdate())
+            MarkNotifiedChaptersRead(getChapter, updateChapter, Injekt.get()).await(manga, chapterUrls.toList()) { chapters ->
                 if (preferences.removeAfterMarkedAsRead().get()) {
-                    val sourceManager: SourceManager = Injekt.get()
-                    val source = sourceManager.get(manga.source) ?: return@launchIO
-                    downloadManager.deleteChapters(listOf(chapter), manga, source)
+                    Injekt.get<SourceManager>().get(manga.source)?.let { downloadManager.deleteChapters(chapters, manga, it) }
                 }
-                return@map chapter
+                LibraryUpdateJob.updateMutableFlow.tryEmit(manga.id)
+                updateTrackChapterMarkedAsRead(preferences, chapters.maxByOrNull { it.chapter_number }, mangaId, 0)
             }
-            val newLastChapter = chapters.maxByOrNull { it.chapter_number.toInt() }
-            LibraryUpdateJob.updateMutableFlow.tryEmit(manga.id)
-            updateTrackChapterMarkedAsRead(preferences, newLastChapter, mangaId, 0)
         }
     }
 
@@ -400,13 +395,13 @@ class NotificationReceiver : BroadcastReceiver() {
          * Returns [PendingIntent] that starts a service which cancels the notification and starts a share activity
          *
          * @param context context of application
-         * @param path location path of file
+         * @param file the saved image
          * @param notificationId id of notification
          * @return [PendingIntent]
          */
-        internal fun shareImagePendingBroadcast(context: Context, path: String, notificationId: Int): PendingIntent {
+        internal fun shareImagePendingBroadcast(context: Context, file: UniFile, notificationId: Int): PendingIntent {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                val uri = File(path).getUriCompat(context)
+                val uri = file.getShareableUri(context)
                 putExtra(Intent.EXTRA_STREAM, uri)
                 flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 clipData = ClipData.newRawUri(null, uri)
@@ -424,14 +419,14 @@ class NotificationReceiver : BroadcastReceiver() {
          * Returns [PendingIntent] that starts a service which removes an image from disk
          *
          * @param context context of application
-         * @param path location path of file
+         * @param file the saved image
          * @param notificationId id of notification
          * @return [PendingIntent]
          */
-        internal fun deleteImagePendingBroadcast(context: Context, path: String, notificationId: Int): PendingIntent {
+        internal fun deleteImagePendingBroadcast(context: Context, file: UniFile, notificationId: Int): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
                 action = ACTION_DELETE_IMAGE
-                putExtra(EXTRA_FILE_LOCATION, path)
+                putExtra(EXTRA_FILE_LOCATION, file.uri.toString())
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
             return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

@@ -44,4 +44,13 @@ class PendingReadMarksTest {
         queue.send(1, listOf("12"), true) { error("stale request") }
         assertEquals(mapOf("13" to true), queue.forManga(1))
     }
+
+    @Test
+    fun `marks for series that are gone are dropped`() = runBlocking {
+        val queue = PendingReadMarks(Entries())
+        queue.add(1, listOf("12"), true)
+        queue.add(2, listOf("12", "13"), false)
+        queue.keepSeries { it == 1L }
+        assertEquals(listOf(PendingReadMarks.Mark(1, "12", true)), queue.all())
+    }
 }

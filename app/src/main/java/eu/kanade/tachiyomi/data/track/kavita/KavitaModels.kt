@@ -198,26 +198,3 @@ data class AuthenticationDto(
     val token: String,
     val apiKey: String,
 )
-
-class OAuth(
-    val authentications: List<SourceAuth> = listOf(
-        SourceAuth(1),
-        SourceAuth(2),
-        SourceAuth(3),
-    ),
-) {
-    fun getToken(apiUrl: String): String? {
-        for (authentication in authentications) {
-            if (authentication.apiUrl == apiUrl) {
-                return authentication.jwtToken
-            }
-        }
-        return null
-    }
-}
-
-data class SourceAuth(
-    var sourceId: Int,
-    var apiUrl: String = "",
-    var jwtToken: String = "",
-)

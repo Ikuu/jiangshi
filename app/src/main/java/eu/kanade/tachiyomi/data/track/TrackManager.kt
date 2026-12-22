@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.track
 import android.content.Context
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.bangumi.Bangumi
 import eu.kanade.tachiyomi.data.track.kavita.Kavita
@@ -44,6 +45,7 @@ class TrackManager(context: Context) {
     val services = listOf(myAnimeList, aniList, kitsu, shikimori, bangumi, komga, mangaUpdates, kavita, suwayomi)
 
     internal val sourceManager: SourceManager by injectLazy()
+    private val preferences: PreferencesHelper by injectLazy()
 
     /** Series linked across Kavita and Suwayomi, so reading one marks the other. */
     val linkedSeries = LinkedSeries(this)
@@ -65,6 +67,18 @@ class TrackManager(context: Context) {
     /** Sends chapters bookmarked or unbookmarked in the app to the Suwayomi server they came from. */
     suspend fun updateServerChaptersBookmarked(manga: Manga, chapters: List<Chapter>, bookmarked: Boolean) {
         suwayomi.updateChaptersBookmarked(manga, chapters.map { it.chapter_number }, bookmarked)
+    }
+
+    /**
+     * Forgets sync state kept for series that are no longer in the database. Their IDs can be given to new series,
+     * which would then be taken as already synced, or have marks sent that were never made on them.
+     */
+    suspend fun forgetMissingSeries(exists: (Long) -> Boolean) {
+        suwayomi.forgetMissingSeries(exists)
+        kavita.forgetMissingSeries(exists)
+        preferences.updatePendingTracks { waiting ->
+            waiting.filterTo(mutableSetOf()) { it.substringBefore(':').toLongOrNull()?.let(exists) == true }
+        }
     }
 
     /** Library updates and series screens must forward the same newly read chapters. */

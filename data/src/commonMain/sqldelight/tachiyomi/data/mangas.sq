@@ -30,6 +30,10 @@ findAll:
 SELECT *
 FROM mangas;
 
+findAllIds:
+SELECT _id
+FROM mangas;
+
 findByUrlAndSource:
 SELECT *
 FROM mangas

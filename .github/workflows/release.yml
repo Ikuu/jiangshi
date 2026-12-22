@@ -50,6 +50,10 @@ jobs:
           mkdir -p ~/.gradle
           cp .github/runner-files/ci-gradle.properties ~/.gradle/gradle.properties
 
+      # Nothing is built or published if these fail. Pushes to main don't run them, only pull requests do
+      - name: Run unit tests
+        run: ./gradlew testReleaseUnitTest testStandardReleaseUnitTest
+
       - name: Decode signing key
         env:
           STORE_BASE64: ${{ secrets.JIANGSHI_STORE_BASE64 }}

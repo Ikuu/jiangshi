@@ -44,6 +44,7 @@ import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
 import eu.kanade.tachiyomi.data.coil.MangaKeyer
+import eu.kanade.tachiyomi.data.coil.RedactingLogger
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.stats.ReminderReceiver
@@ -162,7 +163,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
                         val pendingIntent = PendingIntent.getBroadcast(
                             this@App,
                             0,
-                            Intent(ACTION_DISABLE_INCOGNITO_MODE),
+                            Intent(ACTION_DISABLE_INCOGNITO_MODE).setPackage(BuildConfig.APPLICATION_ID),
                             PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
                         )
                         setContentIntent(pendingIntent)
@@ -257,7 +258,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
                     this@App,
                     this,
                     IntentFilter(ACTION_DISABLE_INCOGNITO_MODE),
-                    ContextCompat.RECEIVER_EXPORTED,
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 registered = true
             }
@@ -305,7 +306,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
             allowRgb565(this@App.getSystemService<ActivityManager>()!!.isLowRamDevice)
             // allowHardware(true)
             if (networkPreferences.verboseLogging().get()) {
-                logger(DebugLogger())
+                logger(RedactingLogger(DebugLogger()))
             }
 
             fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))

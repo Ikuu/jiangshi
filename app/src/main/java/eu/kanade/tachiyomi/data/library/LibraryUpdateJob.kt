@@ -57,9 +57,11 @@ import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.tryToSetForeground
 import eu.kanade.tachiyomi.util.system.withIOContext
 import java.io.File
+import java.util.Collections
 import java.util.Date
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -110,25 +112,24 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private val getTrack: GetTrack = Injekt.get()
     private val insertTrack: InsertTrack by injectLazy()
 
-    private var extraDeferredJobs = mutableListOf<Deferred<Any>>()
+    // Updates run for several sources at once, and more can be added from other threads meanwhile
+    private val extraDeferredJobs = ConcurrentLinkedQueue<Deferred<Any>>()
 
     private val extraScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val emitScope = MainScope()
 
-    private val mangaToUpdate = mutableListOf<LibraryManga>()
-
-    private val mangaToUpdateMap = mutableMapOf<Long, List<LibraryManga>>()
+    private val queue = LibraryUpdateQueue<LibraryManga> { it.manga.source }
 
     private val categoryIds = ConcurrentHashMap.newKeySet<Int>()
 
     // List containing new updates
-    private val newUpdates = mutableMapOf<LibraryManga, Array<Chapter>>()
+    private val newUpdates = Collections.synchronizedMap(mutableMapOf<LibraryManga, Array<Chapter>>())
 
     // List containing failed updates
-    private val failedUpdates = mutableMapOf<Manga, String?>()
+    private val failedUpdates = Collections.synchronizedMap(mutableMapOf<Manga, String?>())
 
     // List containing skipped updates
-    private val skippedUpdates = mutableMapOf<Manga, String?>()
+    private val skippedUpdates = Collections.synchronizedMap(mutableMapOf<Manga, String?>())
 
     val count = AtomicInteger(0)
 
@@ -136,6 +137,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private val downloadNew: Boolean = preferences.downloadNewChapters().get()
 
     // Boolean to determine if DownloadManager has downloads
+    @Volatile
     private var hasDownloads = false
 
     private val requestSemaphore = Semaphore(5)
@@ -206,11 +208,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     private suspend fun updateChaptersJob(mangaToAdd: List<LibraryManga>) {
         // Initialize the variables holding the progress of the updates.
-        mangaToUpdate.addAll(mangaToAdd)
-        mangaToUpdateMap.putAll(mangaToAdd.groupBy { it.manga.source })
+        val sources = queue.add(mangaToAdd)
         checkIfMassiveUpdate()
         coroutineScope {
-            val list = mangaToUpdateMap.keys.map { source ->
+            val list = sources.map { source ->
                 async {
                     try {
                         requestSemaphore.withPermit { updateMangaInSource(source) }
@@ -221,9 +222,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 }
             }
             val results = list.awaitAll()
-            if (!hasDownloads) {
-                hasDownloads = results.any { it }
-            }
+            if (results.any { it }) hasDownloads = true
             syncSkippedSuwayomiProgress()
             finishUpdates()
             try {
@@ -330,8 +329,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     private suspend fun finishUpdates(wasStopped: Boolean = false) {
         if (!wasStopped && !isStopped) {
-            extraDeferredJobs.awaitAll()
+            // Waiting on some can leave time for more to be added
+            while (true) (extraDeferredJobs.poll() ?: break).await()
         }
+        // Copied, as updates still finishing after a stop can add to these
+        val newUpdates = synchronized(newUpdates) { newUpdates.toMap().also { newUpdates.clear() } }
+        val failedUpdates = synchronized(failedUpdates) { failedUpdates.toMap().also { failedUpdates.clear() } }
+        val skippedUpdates = synchronized(skippedUpdates) { skippedUpdates.toMap() }
         if (newUpdates.isNotEmpty()) {
             notifier.showResultNotification(newUpdates)
             if (!wasStopped && preferences.refreshCoversToo().get() && !isStopped) {
@@ -346,7 +350,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 runExtensionUpdatesAfter = false
             }
         }
-        newUpdates.clear()
         if (skippedUpdates.isNotEmpty() && Notifications.isNotificationChannelEnabled(context, Notifications.CHANNEL_LIBRARY_SKIPPED)) {
             val skippedFile = writeErrorFile(skippedUpdates, "skipped").getUriCompat(context)
             notifier.showUpdateSkippedNotification(
@@ -359,7 +362,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             notifier.showUpdateErrorNotification(failedUpdates.map { it.key.title }, errorFile)
         }
         mangaShortcutManager.updateShortcuts(context)
-        failedUpdates.clear()
         notifier.cancelProgressNotification()
         if (runExtensionUpdatesAfter && !DownloadJob.isRunning(context)) {
             ExtensionUpdateJob.runJobAgain(context, NetworkType.CONNECTED)
@@ -368,7 +370,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     }
 
     private fun checkIfMassiveUpdate() {
-        val largestSourceSize = mangaToUpdate
+        val largestSourceSize = queue.all
             .groupBy { it.manga.source }
             .filterKeys { sourceManager.get(it) !is UnmeteredSource }
             .maxOfOrNull { it.value.size } ?: 0
@@ -378,19 +380,24 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     }
 
     private suspend fun updateMangaInSource(source: Long): Boolean {
-        if (mangaToUpdateMap[source] == null) return false
-        var count = 0
         var hasDownloads = false
-        val sourceObj = sourceManager.get(source) as? CatalogueSource ?: return false
-        while (count < mangaToUpdateMap[source]!!.size) {
-            val manga = mangaToUpdateMap[source]!![count]
-            val shouldDownload = manga.manga.shouldDownloadNewChapters(preferences)
-            if (updateMangaChapters(manga, this.count.andIncrement, sourceObj, shouldDownload)) {
-                hasDownloads = true
+        try {
+            val sourceObj = sourceManager.get(source) as? CatalogueSource
+            if (sourceObj == null) {
+                queue.abandon(source)
+                return false
             }
-            count++
+            while (true) {
+                val manga = queue.next(source) ?: break
+                val shouldDownload = manga.manga.shouldDownloadNewChapters(preferences)
+                if (updateMangaChapters(manga, count.andIncrement, sourceObj, shouldDownload)) {
+                    hasDownloads = true
+                }
+            }
+        } catch (e: Throwable) {
+            queue.abandon(source)
+            throw e
         }
-        mangaToUpdateMap[source] = emptyList()
         return hasDownloads
     }
 
@@ -403,7 +410,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         try {
             var hasDownloads = false
             ensureActive()
-            notifier.showProgressNotification(manga.manga, progress, mangaToUpdate.size)
+            notifier.showProgressNotification(manga.manga, progress, queue.size)
             val fetchedChapters = source.getMangaUpdate(
                 manga = manga.manga.copy(),
                 chapters = getChapter.awaitAll(manga.manga.id!!, false),
@@ -465,7 +472,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
      * only needs the user's own Suwayomi server, so it's still brought in.
      */
     private suspend fun syncSkippedSuwayomiProgress() {
-        for (manga in skippedUpdates.keys.toList()) {
+        for (manga in synchronized(skippedUpdates) { skippedUpdates.keys.toList() }) {
             if (isStopped) return
             try {
                 syncSuwayomiProgress(manga)
@@ -590,32 +597,19 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     }
 
     private fun addManga(mangaToAdd: List<LibraryManga>) {
-        val distinctManga = mangaToAdd.filter { it !in mangaToUpdate }
-        mangaToUpdate.addAll(distinctManga)
+        val sources = queue.add(mangaToAdd)
         checkIfMassiveUpdate()
-        distinctManga.groupBy { it.manga.source }.forEach {
-            // if added queue items is a new source not in the async list or an async list has
-            // finished running
-            if (mangaToUpdateMap[it.key].isNullOrEmpty()) {
-                mangaToUpdateMap[it.key] = it.value
-                extraScope.launch {
-                    extraDeferredJobs.add(
-                        async(Dispatchers.IO) {
-                            val hasDLs = try {
-                                requestSemaphore.withPermit { updateMangaInSource(it.key) }
-                            } catch (e: Exception) {
-                                false
-                            }
-                            if (!hasDownloads) {
-                                hasDownloads = hasDLs
-                            }
-                        },
-                    )
-                }
-            } else {
-                val list = mangaToUpdateMap[it.key] ?: emptyList()
-                mangaToUpdateMap[it.key] = (list + it.value)
-            }
+        // Sources still being updated take the added series themselves
+        sources.forEach { source ->
+            extraDeferredJobs.add(
+                extraScope.async {
+                    try {
+                        if (requestSemaphore.withPermit { updateMangaInSource(source) }) hasDownloads = true
+                    } catch (e: Exception) {
+                        Logger.e(e) { "Unable to update manga" }
+                    }
+                },
+            )
         }
     }
 

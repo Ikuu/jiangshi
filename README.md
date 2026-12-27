@@ -32,6 +32,7 @@ A *jiangshi* (僵尸) is the hopping vampire of Chinese folklore, held in check 
 | Bookmarks | | ✓ | |
 | Volumes with page counts and progress | ✓ | | |
 | On Deck and Want to Read | ✓ | | |
+| Reading lists, read straight through across series | ✓ | | |
 | Download chapters on the server | | ✓ | |
 
 Changes made while a server can't be reached are sent later. **Settings → Tracking** shows what's waiting. It also checks Kavita and Suwayomi and explains why one won't connect.

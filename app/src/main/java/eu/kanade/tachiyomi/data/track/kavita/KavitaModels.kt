@@ -89,6 +89,31 @@ data class LibraryDto(
     val type: Int,
 )
 
+@Serializable
+data class ReadingListDto(
+    val id: Int,
+    val title: String,
+    val summary: String? = null,
+    val itemCount: Int = 0,
+)
+
+/** A chapter on a reading list. Kavita lists them with [order] starting at 0. */
+@Serializable
+data class ReadingListItemDto(
+    val order: Int,
+    val chapterId: Int,
+    val seriesId: Int,
+    val seriesName: String? = null,
+    val seriesFormat: Int = 0,
+    val pagesRead: Int = 0,
+    val pagesTotal: Int = 0,
+    /** Made by the server, such as "Issue #36" */
+    val title: String? = null,
+    val chapterTitleName: String? = null,
+) {
+    val isRead get() = pagesTotal > 0 && pagesRead >= pagesTotal
+}
+
 /** What the manga details screen needs from the server to show volumes and the series type */
 data class KavitaSeriesLayout(
     val libraryType: Int?,

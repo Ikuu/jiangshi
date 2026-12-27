@@ -209,6 +209,10 @@ open class BrowseSourceController(bundle: Bundle) :
         }
         binding.btnGroupOnDeck.isVisible = presenter.supportsKavitaLists
         binding.btnGroupWantToRead.isVisible = presenter.supportsKavitaLists
+        binding.btnGroupReadingLists.isVisible = presenter.supportsKavitaLists
+        binding.btnGroupReadingLists.setOnClickListener {
+            router.pushController(ReadingListsController(presenter.source.id).withFadeTransaction())
+        }
         val isFiltered = { !presenter.filtersMatchDefault() || presenter.query.isNotBlank() }
         binding.btnGroupPopular.setOnClickListener {
             if (presenter.useLatest || presenter.kavitaList != null || isFiltered()) {
@@ -835,6 +839,7 @@ open class BrowseSourceController(bundle: Bundle) :
             binding.btnGroupLatest to MR.strings.latest,
             binding.btnGroupOnDeck to MR.strings.on_deck,
             binding.btnGroupWantToRead to MR.strings.want_to_read,
+            binding.btnGroupReadingLists to MR.strings.reading_lists,
             binding.btnGroupFilter to MR.strings.filter,
         )
         val compact = buttons.count { it.first.isVisible } > 4 &&

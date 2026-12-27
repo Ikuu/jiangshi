@@ -319,7 +319,7 @@ private fun ChapterText(
     }
 }
 
-/** The chapter to carry on with in the linked series on the other server or the sequel, after the last chapter here. */
+/** The chapter to carry on with in the linked series on the other server, the sequel or a reading list, after the last chapter here. */
 @Composable
 private fun LinkedNextCard(next: LinkedSeries.Next, onOpen: (LinkedSeries.Next) -> Unit) {
     OutlinedCard(
@@ -332,8 +332,15 @@ private fun LinkedNextCard(next: LinkedSeries.Next, onOpen: (LinkedSeries.Next) 
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (next.isSequel) {
-                ChapterHeaderText(stringResource(MR.strings.sequel_next_title))
+            if (next.isSequel || next.readingList != null) {
+                val readingList = next.readingList
+                ChapterHeaderText(
+                    if (readingList != null) {
+                        stringResource(MR.strings.reading_list_next_title, readingList.title)
+                    } else {
+                        stringResource(MR.strings.sequel_next_title)
+                    },
+                )
                 Text(
                     text = next.manga.title,
                     fontSize = 20.sp,

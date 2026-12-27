@@ -96,6 +96,7 @@ import yokai.domain.stats.interactor.GetReadingSessions
 import yokai.domain.stats.ChapterEndStatus
 import eu.kanade.tachiyomi.data.track.LinkedSeries
 import eu.kanade.tachiyomi.data.track.UnifiedSeries
+import eu.kanade.tachiyomi.data.track.kavita.KavitaReadingLists
 import yokai.domain.stats.interactor.GetFinishedSeries
 import yokai.domain.stats.ReadingGoal
 import yokai.domain.stats.Streak
@@ -208,6 +209,10 @@ class ReaderViewModel(
     }
 
     private var segment: UnifiedSeries.Segment? = null
+
+    /** The Kavita reading list being read, if any, and the chapters on it to show here, in its order */
+    private var readingList: KavitaReadingLists.Session? = null
+    private var readingListChapters: List<Chapter>? = null
     private lateinit var chapterList: List<ReaderChapter>
 
     private var chapterItems = emptyList<ReaderChapterItem>()
@@ -261,7 +266,12 @@ class ReaderViewModel(
      * Initializes this presenter with the given [mangaId] and [initialChapterId]. This method will
      * fetch the manga from the database and initialize the initial chapter.
      */
-    suspend fun init(mangaId: Long, initialChapterId: Long, unified: Boolean = false): Result<Boolean> {
+    suspend fun init(
+        mangaId: Long,
+        initialChapterId: Long,
+        unified: Boolean = false,
+        readingList: KavitaReadingLists.Session? = null,
+    ): Result<Boolean> {
         if (!needsInit()) return Result.success(true)
         return withIOContext {
             try {
@@ -293,6 +303,13 @@ class ReaderViewModel(
                     if (unified) {
                         segment = Injekt.get<TrackManager>().linkedSeries.unified(mangaId).first()
                             .segment(chapterId, preferences.skipRead().get())
+                    }
+                    this@ReaderViewModel.readingList = readingList
+                    if (readingList != null) {
+                        val chapters = getChapter.awaitAll(mangaId, false)
+                        readingListChapters = chapters.find { it.id == chapterId }?.let {
+                            Injekt.get<TrackManager>().kavitaReadingLists.chaptersAround(manga, it, chapters, readingList)
+                        }
                     }
                     chapterList = getChapterList()
                     val viewerChapters = loadChapter(loader!!, chapterList!!.first { chapterId == it.chapter.id })
@@ -330,10 +347,12 @@ class ReaderViewModel(
 
     private suspend fun getChapterList(): List<ReaderChapter> {
         val manga = manga!!
-        val dbChapters = segment?.chapters ?: getChapter.awaitAll(manga.id!!, true)
+        val dbChapters = segment?.chapters ?: readingListChapters ?: getChapter.awaitAll(manga.id!!, true)
 
         val selectedChapter = dbChapters.find { it.id == chapterId }
             ?: error("Requested chapter of id $chapterId not found in chapter list")
+
+        if (readingListChapters != null) return dbChapters.map(::ReaderChapter)
 
         val chaptersForReader =
             chapterFilter.filterChaptersForReader(dbChapters, manga, selectedChapter)
@@ -346,7 +365,7 @@ class ReaderViewModel(
         val manga = manga ?: return emptyList()
         chapterItems = withContext(Dispatchers.IO) {
             val chapterSort = ChapterSort(manga, chapterFilter, preferences)
-            val allowed = segment?.chapters?.map { it.id }?.toSet()
+            val allowed = (segment?.chapters ?: readingListChapters)?.map { it.id }?.toSet()
             val chapters = getChapter.awaitAll(manga, true)
             val dbChapters = if (allowed == null) chapters else chapters.filter { it.id in allowed }
             chapterSort.getChaptersSorted(
@@ -422,7 +441,7 @@ class ReaderViewModel(
 
     /**
      * Looks for a chapter to carry on with when the chapter being read is the last one here: in the linked
-     * series, or failing that in the sequel Kavita has for this series.
+     * series, or failing that in the sequel Kavita has for this series. On a reading list it's the next one there.
      */
     private fun updateLinkedNext(chapters: ViewerChapters) {
         val manga = manga
@@ -437,6 +456,10 @@ class ReaderViewModel(
         }
         linkedNextJob = viewModelScope.launchIO {
             val trackManager = Injekt.get<TrackManager>()
+            readingList?.let {
+                mutableLinkedNext.value = trackManager.kavitaReadingLists.nextChapter(manga, chapters.currChapter.chapter, it)
+                return@launchIO
+            }
             mutableLinkedNext.value = trackManager.linkedSeries.nextChapter(manga, chapters.currChapter.chapter)
                 ?: trackManager.kavitaRelated.sequelChapter(manga)
         }

@@ -4,11 +4,15 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Additions
+- **Reading lists** from Kavita, for crossovers and events. Open them from the Kavita source in **Browse**. The list shows what you’ve read, and at the end of a series’ part the reader offers the next one on the list, whichever series it’s from.
+
 ### Fixes
 - A chapter that once failed to open from Kavita no longer keeps showing “The image couldn’t be loaded” until you download it. The reader was saving the broken page list and using it again each time.
 - A chapter is no longer marked read, in the app or on your server, when its last page couldn’t be loaded.
 - **Retry** asks the source for the chapter’s pages again, so a chapter that failed to open can load without closing it.
 - Fixed a crash when a chapter has fewer pages than when you last read it.
+- Fixed a crash when showing covers of related Kavita series you haven’t opened in Jiangshi yet.
 
 ## [1.15.1] - 2026-12-22
 

@@ -88,6 +88,15 @@
                 android:layout_height="wrap_content" />
             <com.google.android.material.button.MaterialButton
                 style="?attr/materialButtonStyle"
+                android:id="@+id/btn_group_reading_lists"
+                android:text="@string/reading_lists"
+                android:checkable="false"
+                app:icon="@drawable/ic_format_list_numbered_24dp"
+                android:visibility="gone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+            <com.google.android.material.button.MaterialButton
+                style="?attr/materialButtonStyle"
                 android:id="@+id/btn_group_filter"
                 android:text="@string/filter"
                 android:checkable="true"

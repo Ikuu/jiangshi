@@ -245,6 +245,23 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
     suspend fun getWantToRead(apiUrl: String, apiKey: String, page: Int): MangasPage =
         getSeriesPage(apiUrl, apiKey, page) { api -> "$api/want-to-read/v2?" to WANT_TO_READ_FILTER }
 
+    /** Every reading list the user can see, including ones shared by others, most recently changed first. */
+    suspend fun getReadingLists(api: String): List<ReadingListDto> = withIOContext {
+        val lists = mutableListOf<ReadingListDto>()
+        var page = 1
+        do {
+            val url = "$api/ReadingList/lists?includePromoted=true&sortByLastModified=true" +
+                "&PageNumber=${page++}&PageSize=$READING_LIST_PAGE_SIZE"
+            val fetched = authClient.newCall(POST(url, body = jsonBody("{}"))).awaitSuccess().parseAs<List<ReadingListDto>>()
+            lists += fetched
+        } while (fetched.size == READING_LIST_PAGE_SIZE)
+        lists
+    }
+
+    suspend fun getReadingListItems(api: String, listId: Int): List<ReadingListItemDto> = withIOContext {
+        authClient.newCall(GET("$api/ReadingList/items?readingListId=$listId")).awaitSuccess().parseAs()
+    }
+
     /** Fetches a page from a list of series, given the list's URL without its paging and the body to send. */
     private suspend fun getSeriesPage(
         apiUrl: String,
@@ -389,6 +406,7 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
             chapterUrl.substringAfter("/Chapter/").substringBefore("_").substringBefore("?").toIntOrNull()
 
         private const val SERIES_PAGE_SIZE = 30
+        private const val READING_LIST_PAGE_SIZE = 100
 
         /** Kavita divides volume numbers by this where it takes or gives a chapter number. */
         private const val VOLUME_SCALE = 10_000
@@ -400,7 +418,7 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
         private const val WANT_TO_READ_FILTER = """{"statements":[],"combination":1,"limitTo":0}"""
 
         /** Kavita's MangaFormat for EPUB */
-        private const val EPUB_FORMAT = 3
+        internal const val EPUB_FORMAT = 3
         private const val UNNUMBERED_NUMBER = -100_000f
         private const val SPECIAL_NUMBER = 100_000f
     }

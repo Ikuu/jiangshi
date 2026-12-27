@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track
 
 import co.touchlab.kermit.Logger
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.data.track.kavita.KavitaReadingLists
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -225,8 +226,17 @@ class LinkedSeries(private val trackManager: TrackManager) {
         }
     }
 
-    /** A chapter to carry on with in a linked series, from [server], or in the sequel when [isSequel]. */
-    class Next(val manga: Manga, val chapter: Chapter, val server: StringResource, val isSequel: Boolean = false)
+    /**
+     * A chapter to carry on with in a linked series, from [server], in the sequel when [isSequel], or next on
+     * [readingList].
+     */
+    class Next(
+        val manga: Manga,
+        val chapter: Chapter,
+        val server: StringResource,
+        val isSequel: Boolean = false,
+        val readingList: KavitaReadingLists.Session? = null,
+    )
 
     /**
      * The chapter to carry on with in the series [manga] is linked with, once [after], the last chapter in [manga],

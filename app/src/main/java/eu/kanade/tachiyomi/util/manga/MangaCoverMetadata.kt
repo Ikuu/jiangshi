@@ -50,6 +50,8 @@ object MangaCoverMetadata {
     }
 
     fun setRatioAndColors(mangaId: Long?, mangaThumbnailUrl: String?, isInLibrary: Boolean, ogFile: UniFile? = null, force: Boolean = false) {
+        // Covers from a server can be for something that isn't in the app, such as a reading list
+        if (mangaId == null) return
         if (!isInLibrary) {
             remove(mangaId)
         }

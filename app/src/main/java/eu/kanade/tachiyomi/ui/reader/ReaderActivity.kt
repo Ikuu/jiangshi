@@ -71,6 +71,7 @@ import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.preference.toggle
 import eu.kanade.tachiyomi.data.track.LinkedSeries
+import eu.kanade.tachiyomi.data.track.kavita.KavitaReadingLists
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.orientationType
 import eu.kanade.tachiyomi.data.database.models.readingModeType
@@ -251,12 +252,25 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         const val TRANSITION_NAME = "${BuildConfig.APPLICATION_ID}.TRANSITION_NAME"
         const val VISIBLE_CHAPTERS = "${BuildConfig.APPLICATION_ID}.VISIBLE_CHAPTERS"
 
-        fun newIntent(context: Context, manga: Manga, chapter: Chapter, unified: Boolean = false): Intent {
+        private const val READING_LIST = "readingList"
+        private const val READING_LIST_TITLE = "readingListTitle"
+
+        fun newIntent(
+            context: Context,
+            manga: Manga,
+            chapter: Chapter,
+            unified: Boolean = false,
+            readingList: KavitaReadingLists.Session? = null,
+        ): Intent {
             MainActivity.chapterIdToExitTo = 0L
             val intent = Intent(context, ReaderActivity::class.java)
             intent.putExtra("manga", manga.id)
             intent.putExtra("chapter", chapter.id)
             intent.putExtra("unified", unified)
+            readingList?.let {
+                intent.putExtra(READING_LIST, it.id)
+                intent.putExtra(READING_LIST_TITLE, it.title)
+            }
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             return intent
         }
@@ -352,8 +366,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                     finish()
                     return
                 }
+                val readingList = intent.getStringExtra(READING_LIST_TITLE)
+                    ?.let { KavitaReadingLists.Session(intent.getIntExtra(READING_LIST, 0), it) }
                 lifecycleScope.launchNonCancellableIO {
-                    val initResult = viewModel.init(manga, chapter, intent.getBooleanExtra("unified", false))
+                    val initResult = viewModel.init(manga, chapter, intent.getBooleanExtra("unified", false), readingList)
                     if (!initResult.getOrDefault(false)) {
                         val exception = initResult.exceptionOrNull() ?: IllegalStateException("Unknown err")
                         withUIContext {
@@ -1532,9 +1548,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     /** Called from the viewer when a [page] is long pressed, to share it, save it or use it as the cover. */
     fun onPageLongTap(page: ReaderPage, extraPage: ReaderPage? = null) = pageMenu.show(page, extraPage)
 
-    /** Carries on reading in a linked series, in place of this one. */
+    /** Carries on reading in a linked series, or the next one on a reading list, in place of this one. */
     fun openLinkedChapter(next: LinkedSeries.Next) {
-        startActivity(newIntent(this, next.manga, next.chapter, !next.isSequel && intent.getBooleanExtra("unified", false)))
+        val unified = !next.isSequel && next.readingList == null && intent.getBooleanExtra("unified", false)
+        startActivity(newIntent(this, next.manga, next.chapter, unified, next.readingList))
         finish()
     }
 

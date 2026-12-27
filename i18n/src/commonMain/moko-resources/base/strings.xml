@@ -1154,6 +1154,13 @@
     <string name="added_to_want_to_read">Added to Want to Read</string>
     <string name="removed_from_want_to_read">Removed from Want to Read</string>
     <string name="could_not_update_want_to_read">Couldn\'t update Want to Read</string>
+    <string name="reading_lists">Reading lists</string>
+    <string name="reading_lists_empty">No reading lists on this server. Make one in Kavita, and it\'ll show here.</string>
+    <string name="reading_lists_error">Couldn\'t get reading lists from Kavita</string>
+    <string name="reading_list_empty">There\'s nothing on this list that can be read here</string>
+    <string name="reading_list_open_error">Couldn\'t open this from Kavita</string>
+    <string name="reading_list_progress">%1$d of %2$d read</string>
+    <string name="reading_list_next_title">Next in %1$s</string>
 
     <!-- Series linked across Kavita and Suwayomi -->
     <string name="linked_series">Linked series</string>

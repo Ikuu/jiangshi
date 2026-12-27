@@ -82,9 +82,11 @@ class KavitaRelatedSeries(private val trackManager: TrackManager) {
     }
 
     /** The series in the database for [related], on the same server as [manga], adding it if it isn't there yet. */
-    suspend fun seriesFor(manga: Manga, related: Related): Manga {
-        getManga.awaitByUrlAndSource(related.url, manga.source)?.let { return it }
-        val series = Manga.create(related.url, related.title, manga.source)
+    suspend fun seriesFor(manga: Manga, related: Related): Manga = seriesFor(manga.source, related.url, related.title)
+
+    internal suspend fun seriesFor(sourceId: Long, url: String, title: String): Manga {
+        getManga.awaitByUrlAndSource(url, sourceId)?.let { return it }
+        val series = Manga.create(url, title, sourceId)
         series.id = insertManga.await(series)
         return series
     }
@@ -111,31 +113,38 @@ class KavitaRelatedSeries(private val trackManager: TrackManager) {
     }
 
     /**
-     * Where to start reading [sequel]. A series in the library has its chapters kept up to date already;
-     * any other is fetched from the server, along with its details the first time.
+     * The chapters of [series], with what's been read on the server. A series in the library has its chapters kept
+     * up to date already, so they're only fetched if there are none or they aren't [enough]. Any other is fetched
+     * from the server, along with its details the first time.
      */
-    private suspend fun startingChapter(sequel: Manga): Chapter? {
-        val mangaId = sequel.id ?: return null
+    internal suspend fun chaptersOf(series: Manga, enough: (List<Chapter>) -> Boolean = { true }): List<Chapter> {
+        val mangaId = series.id ?: return emptyList()
         var chapters = getChapter.awaitAll(mangaId, false)
-        if (!sequel.favorite || chapters.isEmpty()) {
-            val source = trackManager.sourceManager.get(sequel.source) ?: return null
+        if (!series.favorite || chapters.isEmpty() || !enough(chapters)) {
+            val source = trackManager.sourceManager.get(series.source) ?: return emptyList()
             val update = source.getMangaUpdate(
-                manga = sequel.copy(),
+                manga = series.copy(),
                 chapters = chapters,
-                fetchDetails = !sequel.initialized,
+                fetchDetails = !series.initialized,
                 fetchChapters = true,
             )
-            if (!sequel.initialized) {
-                sequel.copyFrom(update.manga)
-                sequel.initialized = true
-                updateManga.await(sequel.toMangaUpdate())
+            if (!series.initialized) {
+                series.copyFrom(update.manga)
+                series.initialized = true
+                updateManga.await(series.toMangaUpdate())
             }
-            if (update.chapters.isNotEmpty()) syncChaptersWithSource(update.chapters, sequel, source)
+            if (update.chapters.isNotEmpty()) syncChaptersWithSource(update.chapters, series, source)
             chapters = getChapter.awaitAll(mangaId, false)
         }
-        val layout = kavita.api.getSeriesLayout(sequel.url)
+        val layout = kavita.api.getSeriesLayout(series.url)
         val changed = layout.applyProgress(chapters, kavita.pendingChapterIds(mangaId))
         if (changed.isNotEmpty()) updateChapter.awaitAll(changed.map { it.toProgressUpdate() })
+        return chapters
+    }
+
+    /** Where to start reading [sequel]. */
+    private suspend fun startingChapter(sequel: Manga): Chapter? {
+        val chapters = chaptersOf(sequel)
         return ChapterSort(sequel).getNextUnreadChapter(chapters, andFiltered = false)
     }
 }

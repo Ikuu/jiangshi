@@ -4,6 +4,8 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-27
+
 ### Additions
 - **Panel by panel view** for paged reading, handy on a phone. Turn it on in **Settings → Reader**, then double tap a panel to zoom in on it. Tap to go from panel to panel and on to the next page, and double tap the middle to leave. It works best when there are straight gaps between panels, and shows the whole page when it can’t find any.
 - **Favourite pages**: press and hold a page while reading to save it. Find them all under **Favourite pages** in the ⋮ menu, and tap one to go back to that spot. Pages from Kavita are kept the same as your bookmarks there, both ways.

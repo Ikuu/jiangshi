@@ -239,4 +239,12 @@
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
     </plurals>
+    <plurals name="trip_pack_chapters">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <plurals name="trip_pack_download">
+        <item quantity="one">Download %1$d chapter</item>
+        <item quantity="other">Download %1$d chapters</item>
+    </plurals>
 </resources>

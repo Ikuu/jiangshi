@@ -1004,6 +1004,12 @@
     <string name="stats_unread_chapters">Unread chapters</string>
     <string name="reader_time_left">About %1$s left</string>
     <string name="stats_read_next">What can I read?</string>
+    <string name="trip_pack">Trip pack</string>
+    <string name="trip_pack_info">Download enough to fill a trip, from what you\'re reading and at your own pace.</string>
+    <string name="trip_pack_hours">%1$dh</string>
+    <string name="trip_pack_total">About %1$s in total</string>
+    <string name="trip_pack_queued">Added to downloads</string>
+    <string name="trip_pack_ready">Already downloaded</string>
     <string name="stats_no_fit">None of your next chapters fit this time.</string>
     <string name="stats_need_pace">Read 50 pages to estimate known lengths or finish 3 chapters to estimate other entries.</string>
     <string name="stats_estimate">%1$s · about %2$s</string>

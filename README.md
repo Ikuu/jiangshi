@@ -48,6 +48,7 @@ Changes made while a server can't be reached are sent later. **Settings → Trac
 - **Habits and personal bests**: how long you usually read for, your favourite hour, your longest binge and more.
 - **Time left**: estimates for the chapter you're on and the rest of the series, based on your own pace.
 - **What can I read?**: pick 5 to 60 minutes and get next chapters that fit.
+- **Trip pack**: pick 1 to 8 hours, such as for a flight, and download about that much of what you're reading.
 - **Backlog**: how your unread count has changed over the last 30 days.
 
 ### Finding your place

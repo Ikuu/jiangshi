@@ -6,12 +6,14 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.database.models.LibraryManga
+import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.EntryKind
+import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.system.launchIO
 import java.time.Instant
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
@@ -29,6 +31,8 @@ import yokai.domain.stats.GoalProgress
 import yokai.domain.stats.ReadingCategory
 import yokai.domain.stats.ReadingGoal
 import yokai.domain.stats.ReadingPace
+import yokai.domain.stats.TripChapter
+import yokai.domain.stats.TripSeries
 import yokai.domain.stats.UnreadEntry
 import eu.kanade.tachiyomi.data.track.kavita.KavitaApi
 import yokai.domain.stats.ReadingReview
@@ -60,6 +64,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     private val trackManager: TrackManager by injectLazy()
     private val preferences: PreferencesHelper by injectLazy()
     private val getFinishedSeries: GetFinishedSeries by injectLazy()
+    private val downloadManager: DownloadManager by injectLazy()
 
     private var sessions: List<ReadingSession> = emptyList()
     private var mangaByKey: Map<SeriesKey, Manga> = emptyMap()
@@ -125,6 +130,21 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             librarySummary = librarySummary()
             val period = (state.value as? State.Success)?.period ?: return@launchIO
             mutableState.update { build(period) }
+        }
+    }
+
+    /** The chapters in [pack] that still have to be downloaded, by series. Ones already in the queue aren't counted. */
+    fun toDownload(pack: List<TripSeries>): List<TripSeries> = pack.filter { !it.manga.isLocal() }.mapNotNull { series ->
+        val chapters = series.chapters.filter {
+            !downloadManager.isChapterDownloaded(it.chapter, series.manga) &&
+                downloadManager.getChapterDownloadOrNull(it.chapter) == null
+        }
+        series.copy(chapters = chapters).takeIf { chapters.isNotEmpty() }
+    }
+
+    fun download(pack: List<TripSeries>) {
+        toDownload(pack).forEach { series ->
+            downloadManager.downloadChapters(series.manga, series.chapters.map { it.chapter })
         }
     }
 
@@ -239,6 +259,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         val sessionsBySeries = sessions.groupBy { SeriesKey(it.mangaSource, it.mangaUrl) }
         val fallbacks = ReadingPace.Fallbacks(sessions)
         val suggestions = mutableListOf<ReadingSuggestion>()
+        val trip = mutableListOf<TripSeries>()
         val estimates = library.filter { it.unread > 0 }.mapNotNull { item ->
             val manga = item.manga
             val key = SeriesKey(manga.source, manga.url)
@@ -249,12 +270,18 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             )
             val category = ReadingCategory.of(manga.seriesType(sourceManager = sourceManager))
             val pace = ReadingPace.forSeries(sessionsBySeries[key].orEmpty(), category, fallbacks)
-            val next = chapters.minWithOrNull(ChapterSort(manga).sortComparator(ignoreAsc = true))
+            val inOrder = chapters.sortedWith(ChapterSort(manga).sortComparator(ignoreAsc = true))
+            val next = inOrder.firstOrNull()
             if (next != null) {
                 val duration = pace.timeLeft(listOf(entry(next)))
                 if (duration != null && duration > 0) suggestions.add(ReadingSuggestion(manga, next, duration, item.lastRead))
             }
-            val entries = chapters.distinctBy { if (it.chapter_number >= 0f) it.chapter_number.toString() else it.url }
+            // The same chapter from different scanlators only has to be read once
+            val entries = inOrder.distinctBy { if (it.chapter_number >= 0f) it.chapter_number.toString() else it.url }
+            val forTrip = entries.asSequence().take(TRIP_CHAPTERS_PER_SERIES)
+                .map { chapter -> pace.timeLeft(listOf(entry(chapter)))?.let { TripChapter(chapter, it) } }
+                .takeWhile { it != null }.filterNotNull().toList()
+            trip.add(TripSeries(manga, if (item.hasRead) item.lastRead else 0L, forTrip))
             pace.timeLeft(entries.map(::entry))
         }
 
@@ -265,6 +292,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             unreadChapters = library.sumOf { it.unread },
             backlogTime = estimates.takeIf { it.isNotEmpty() }?.sum(),
             suggestions = suggestions,
+            trip = trip,
             history = backlog.filterKeys { it in today.minusDays(29)..today },
             byStatus = library.groupingBy { it.manga.status }.eachCount().entries
                 .sortedByDescending { it.value }
@@ -289,6 +317,8 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         /** Null until there's enough reading to know a pace, or nothing is unread. */
         val backlogTime: Long?,
         val suggestions: List<ReadingSuggestion>,
+        /** Series to pack for a trip from, with their next chapters. */
+        val trip: List<TripSeries>,
         val history: Map<LocalDate, Int>,
         val byStatus: List<Pair<Int, Int>>,
         val bySource: List<Pair<String, Int>>,
@@ -326,6 +356,9 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         private const val TOP_GENRES = 8
         private const val STALLED_DAYS = 30L
         private const val STALLED_LIMIT = 5
+
+        /** More than enough for the longest trip, at a few minutes a chapter */
+        private const val TRIP_CHAPTERS_PER_SERIES = 150
     }
 }
 

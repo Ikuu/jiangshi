@@ -5,6 +5,7 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 ## [Unreleased]
 
 ### Additions
+- **Trip pack** in **Statistics**: pick 1 to 8 hours, and Jiangshi downloads about that much of what you’re reading, based on your own pace.
 - **Reading lists** from Kavita, for crossovers and events. Open them from the Kavita source in **Browse**. The list shows what you’ve read, and at the end of a series’ part the reader offers the next one on the list, whichever series it’s from.
 
 ### Fixes

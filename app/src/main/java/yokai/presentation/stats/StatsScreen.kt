@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +79,8 @@ import yokai.domain.stats.SeriesStats
 import yokai.domain.stats.StatsPeriod
 import yokai.domain.stats.StreakTier
 import yokai.domain.stats.TimelineUnit
+import yokai.domain.stats.TripPack
+import yokai.domain.stats.TripSeries
 import yokai.i18n.MR
 import yokai.presentation.AppBarType
 import yokai.presentation.YokaiScaffold
@@ -134,6 +137,8 @@ class StatsScreen : Screen() {
                     sessionsOn = screenModel::sessionsOn,
                     chapterName = screenModel::chapterName,
                     onDeleteSession = screenModel::deleteSession,
+                    toDownload = screenModel::toDownload,
+                    onDownload = screenModel::download,
                 )
             }
         }
@@ -152,6 +157,8 @@ private fun StatsContent(
     sessionsOn: (LocalDate) -> List<ReadingSession>,
     chapterName: (ReadingSession) -> String?,
     onDeleteSession: (ReadingSession) -> Unit,
+    toDownload: (List<TripSeries>) -> List<TripSeries>,
+    onDownload: (List<TripSeries>) -> Unit,
 ) {
     val context = LocalContext.current
     val router = LocalRouter.current
@@ -219,6 +226,9 @@ private fun StatsContent(
 
             state.library?.takeIf { it.unreadChapters > 0 }?.let { library ->
                 item(key = "reading_suggestions") { ReadingChoices(library.suggestions, time, openManga) }
+                if (library.suggestions.isNotEmpty()) {
+                    item(key = "trip_pack") { TripPackCard(library.trip, time, toDownload, onDownload, openManga) }
+                }
             }
 
             item(key = "period") { PeriodSelector(state.period, onPeriodChange) }
@@ -786,6 +796,88 @@ private fun ReadingChoices(choices: List<ReadingSuggestion>, time: (Long) -> Str
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                 }
+            }
+        }
+    }
+}
+
+/** Picks chapters to fill a trip, and downloads the ones that aren't on the device yet. */
+@Composable
+private fun TripPackCard(
+    series: List<TripSeries>,
+    time: (Long) -> String,
+    toDownload: (List<TripSeries>) -> List<TripSeries>,
+    onDownload: (List<TripSeries>) -> Unit,
+    openManga: (Manga) -> Unit,
+) {
+    var hours by rememberSaveable { mutableStateOf(3) }
+    val options = listOf(1, 2, 3, 5, 8)
+    val pack = remember(series, hours) { TripPack.pack(series, hours * 3_600_000L) }
+    // Queueing goes on in the background, so remember that this one was asked for
+    var requested by remember(pack) { mutableStateOf(false) }
+    val missing = remember(pack) { toDownload(pack).sumOf { it.chapters.size } }
+    Card {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(MR.strings.trip_pack), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(MR.strings.trip_pack_info),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = hours == option,
+                        onClick = { hours = option },
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                        icon = {},
+                    ) {
+                        Text(stringResource(MR.strings.trip_pack_hours, option), maxLines = 1)
+                    }
+                }
+            }
+            if (pack.isEmpty()) {
+                Text(stringResource(MR.strings.stats_no_fit), style = MaterialTheme.typography.bodyMedium)
+                return@Column
+            }
+            pack.forEach { pick ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { openManga(pick.manga) }.padding(vertical = 4.dp),
+                ) {
+                    MangaCover(data = pick.manga, ratio = MangaCoverRatio.BOOK, shape = RoundedCornerShape(6.dp), modifier = Modifier.width(40.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(pick.manga.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val count = pluralStringResource(MR.plurals.trip_pack_chapters, pick.chapters.size, pick.chapters.size)
+                        Text(
+                            stringResource(MR.strings.stats_estimate, count, time(pick.duration)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                }
+            }
+            Text(
+                stringResource(MR.strings.trip_pack_total, time(pack.sumOf { it.duration })),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(
+                onClick = {
+                    onDownload(pack)
+                    requested = true
+                },
+                enabled = missing > 0 && !requested,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(
+                    when {
+                        requested -> stringResource(MR.strings.trip_pack_queued)
+                        missing > 0 -> pluralStringResource(MR.plurals.trip_pack_download, missing, missing)
+                        else -> stringResource(MR.strings.trip_pack_ready)
+                    },
+                )
             }
         }
     }

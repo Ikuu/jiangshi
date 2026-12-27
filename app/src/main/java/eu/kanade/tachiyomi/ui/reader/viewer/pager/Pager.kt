@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.content.Context
 import android.os.Parcelable
+import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -27,6 +28,23 @@ open class Pager(
      * Long tap listener function to execute when a long tap is detected.
      */
     var longTapListener: ((MotionEvent) -> Boolean)? = null
+
+    /**
+     * Called at the start of a double tap. If it returns true, the page doesn't get that tap, so it doesn't zoom.
+     */
+    var doubleTapListener: ((MotionEvent) -> Boolean)? = null
+
+    private var doubleTapTaken = false
+
+    private val doubleTapDetector = GestureDetector(
+        context,
+        object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(ev: MotionEvent): Boolean {
+                doubleTapTaken = doubleTapListener?.invoke(ev) == true
+                return doubleTapTaken
+            }
+        },
+    )
 
     var isRestoring = false
 
@@ -69,7 +87,9 @@ open class Pager(
      * Dispatches a touch event.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        val handled = super.dispatchTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) doubleTapTaken = false
+        if (isGestureDetectorEnabled && doubleTapListener != null) doubleTapDetector.onTouchEvent(ev)
+        val handled = doubleTapTaken || super.dispatchTouchEvent(ev)
         if (isGestureDetectorEnabled) {
             gestureDetector.onTouchEvent(ev)
         }

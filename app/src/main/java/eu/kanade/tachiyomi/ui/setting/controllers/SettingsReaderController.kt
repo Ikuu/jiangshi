@@ -287,6 +287,11 @@ class SettingsReaderController : SettingsLegacyController() {
                 bindTo(preferences.navigateToPan())
                 titleRes = MR.strings.navigate_pan
             }
+            switchPreference {
+                bindTo(preferences.panelView())
+                titleRes = MR.strings.panel_view
+                summaryRes = MR.strings.panel_view_info
+            }
             intListPreference(activity) {
                 key = Keys.pageLayout
                 title = context.getString(MR.strings.page_layout).addBetaTag(context)

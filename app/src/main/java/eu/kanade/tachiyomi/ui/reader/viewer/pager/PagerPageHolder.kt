@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
+import kotlin.math.hypot
+import android.view.MotionEvent
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,6 +22,7 @@ import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.settings.ReaderBackgroundColor
+import eu.kanade.tachiyomi.ui.reader.viewer.PagePanels
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderErrorView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
@@ -114,6 +117,16 @@ class PagerPageHolder(
 
     private var scope = MainScope()
 
+    /** The page's panels as fractions of it, or null until they've been looked for */
+    private var panels: List<RectF>? = null
+    private var panelJob: Job? = null
+
+    /** The panel being shown, or -1 for the whole page */
+    private var panel = -1
+
+    /** Set when the page is reached panel by panel, until its first panel, or its last going back, can be shown */
+    private var arrivedForward: Boolean? = null
+
     init {
         addView(progressIndicator)
         if (viewer.config.hingeGapSize > 0) {
@@ -136,6 +149,7 @@ class PagerPageHolder(
             }
         }
         onImageDecoded()
+        showArrivalPanel()
     }
 
     override fun onNeedsLandscapeZoom() {
@@ -168,6 +182,7 @@ class PagerPageHolder(
         cancelLoadJob(1)
         cancelProgressJob(2)
         cancelLoadJob(2)
+        panelJob?.cancel()
         (pageView as? SubsamplingScaleImageView)?.setOnImageEventListener(null)
     }
 
@@ -222,6 +237,12 @@ class PagerPageHolder(
     }
 
     fun onPageSelected(forward: Boolean?) {
+        if (viewer.inPanelView) {
+            arrivedForward = forward != false
+            showArrivalPanel()
+        } else if (panel != -1) {
+            showWholePage()
+        }
         (pageView as? SubsamplingScaleImageView)?.apply {
             if (isReady) {
                 landscapeZoom(forward)
@@ -242,6 +263,98 @@ class PagerPageHolder(
                 )
             }
         }
+    }
+
+    /** Looks for panels in the page as it's shown, in the background. */
+    private fun findPanels(image: ByteArray) {
+        val cropBorders = viewer.config.imageCropBorders
+        val rightToLeft = viewer.isRightToLeft
+        val spread = extraPage != null
+        panelJob?.cancel()
+        panelJob = scope.launch {
+            panels = withIOContext {
+                try {
+                    PagePanels.find(
+                        image = { image.inputStream() },
+                        cropBorders = cropBorders,
+                        rightToLeft = rightToLeft,
+                        spread = spread,
+                        rightPageFirst = rightToLeft.xor(viewer.config.invertDoublePages),
+                    )
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Logger.w(e) { "Could not look for panels" }
+                    emptyList()
+                }
+            }
+            showArrivalPanel()
+        }
+    }
+
+    private fun showArrivalPanel() {
+        // A page jumped to, or made again after a rotation, starts at its first panel
+        val jumpedTo = panel == -1 && viewer.inPanelView && viewer.isCurrent(page)
+        val forward = arrivedForward ?: if (jumpedTo) true else return
+        val found = panels ?: return
+        if ((pageView as? SubsamplingScaleImageView)?.isReady != true) return
+        arrivedForward = null
+        if (found.isEmpty()) showWholePage() else showPanel(if (forward) 0 else found.lastIndex)
+    }
+
+    /** Zooms in on the panel that was tapped, or the closest one. Returns false if the page has none. */
+    fun showPanelAt(event: MotionEvent): Boolean {
+        val view = pageView as? SubsamplingScaleImageView ?: return false
+        val found = panels.orEmpty()
+        if (!view.isReady || found.isEmpty()) return false
+        val position = IntArray(2).also(view::getLocationOnScreen)
+        val tapped = view.viewToSourceCoord(event.rawX - position[0], event.rawY - position[1]) ?: return false
+        val x = tapped.x / view.sWidth
+        val y = tapped.y / view.sHeight
+        showPanel(
+            found.indices.minBy {
+                val panel = found[it]
+                hypot(x - x.coerceIn(panel.left, panel.right), y - y.coerceIn(panel.top, panel.bottom))
+            },
+        )
+        return true
+    }
+
+    /** Goes to the next or previous panel. Returns false if there isn't one on this page. */
+    fun movePanel(forward: Boolean): Boolean {
+        // Still on the way to the first one
+        if (arrivedForward != null && panels == null) return false
+        val next = panel + if (forward) 1 else -1
+        if (panel == -1 || next !in panels.orEmpty().indices) return false
+        showPanel(next)
+        return true
+    }
+
+    fun showWholePage() {
+        panel = -1
+        arrivedForward = null
+        val view = pageView as? SubsamplingScaleImageView ?: return
+        if (view.isReady) view.zoomTo(view.minScale, PointF(view.sWidth / 2f, view.sHeight / 2f))
+    }
+
+    private fun showPanel(index: Int) {
+        val view = pageView as? SubsamplingScaleImageView ?: return
+        val target = panels?.getOrNull(index) ?: return
+        panel = index
+        val width = target.width() * view.sWidth
+        val height = target.height() * view.sHeight
+        val scale = min(view.width / width, view.height / height) * PANEL_FILL
+        view.zoomTo(
+            scale.coerceIn(view.minScale, maxOf(view.minScale, view.maxScale)),
+            PointF(target.centerX() * view.sWidth, target.centerY() * view.sHeight),
+        )
+    }
+
+    private fun SubsamplingScaleImageView.zoomTo(scale: Float, center: PointF) {
+        animateScaleAndCenter(scale, center)
+            ?.withDuration(viewer.config.doubleTapAnimDuration.toLong().coerceIn(1, PANEL_ANIMATION))
+            ?.withEasing(SubsamplingScaleImageView.EASE_IN_OUT_QUAD)
+            ?.withInterruptible(true)
+            ?.start()
     }
 
     /**
@@ -299,6 +412,7 @@ class PagerPageHolder(
 
     private fun SubsamplingScaleImageView.landscapeZoom(forward: Boolean?) {
         forward ?: return
+        if (viewer.inPanelView) return
         if (viewer.config.landscapeZoom && viewer.config.imageScaleType == SubsamplingScaleImageView.SCALE_TYPE_CENTER_INSIDE && sWidth > sHeight && scale == minScale) {
             handler.postDelayed(500) {
                 val point = when (viewer.config.imageZoomType) {
@@ -461,6 +575,13 @@ class PagerPageHolder(
                         Pair(actualSource, isAnimated)
                     }
                 }
+            }
+
+            panels = null
+            if (viewer.config.panelView && !isAnimated) {
+                findPanels(withIOContext { source.peek().readByteArray() })
+            } else {
+                panels = emptyList()
             }
 
             withUIContext {
@@ -889,5 +1010,11 @@ class PagerPageHolder(
         } else {
             0 + (context.resources.configuration?.orientation ?: 0) * 10
         } + item.hashCode()
+    }
+
+    private companion object {
+        /** Leaves a little of what's around a panel in view */
+        const val PANEL_FILL = 0.97f
+        const val PANEL_ANIMATION = 300L
     }
 }

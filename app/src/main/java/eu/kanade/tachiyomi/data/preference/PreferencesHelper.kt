@@ -119,6 +119,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun landscapeZoom() = preferenceStore.getBoolean("landscape_zoom", false)
 
+    fun panelView() = preferenceStore.getBoolean("panel_view", false)
+
     fun grayscale() = preferenceStore.getBoolean("pref_grayscale", false)
 
     fun invertedColors() = preferenceStore.getBoolean("pref_inverted_colors", false)

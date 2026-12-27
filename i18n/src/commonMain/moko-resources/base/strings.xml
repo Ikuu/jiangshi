@@ -411,6 +411,8 @@
     <string name="invert_double_pages">Invert double pages</string>
     <string name="zoom_double_page_spreads">Zoom into double page spreads</string>
     <string name="navigate_pan">Navigate to pan</string>
+    <string name="panel_view">Panel by panel view</string>
+    <string name="panel_view_info">Double tap a panel to zoom in on it, then tap to go from panel to panel. Double tap the middle to leave. Works best when there are straight gaps between panels.</string>
     <string name="split_double_pages_portrait">Split double pages in portrait</string>
     <string name="crop_borders">Crop borders</string>
     <string name="crop_borders_paged">Crop borders (Paged)</string>

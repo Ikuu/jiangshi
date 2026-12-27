@@ -31,6 +31,7 @@ class ReaderPagedView @JvmOverloads constructor(context: Context, attrs: Attribu
             }
             binding.navigatePan.bindToPreference(preferences.navigateToPan())
             binding.landscapeZoom.bindToPreference(preferences.landscapeZoom())
+            binding.panelView.bindToPreference(preferences.panelView())
             zoomStart.bindToPreference(preferences.zoomStart(), 1)
             cropBorders.bindToPreference(preferences.cropBorders())
             pageTransitions.bindToPreference(preferences.pageTransitions())
@@ -89,6 +90,7 @@ class ReaderPagedView @JvmOverloads constructor(context: Context, attrs: Attribu
             binding.pageLayout,
             binding.landscapeZoom,
             binding.navigatePan,
+            binding.panelView,
         ).forEach { it.isVisible = show }
         listOf(
             binding.cropBordersWebtoon,

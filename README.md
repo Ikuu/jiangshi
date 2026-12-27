@@ -57,6 +57,7 @@ Changes made while a server can't be reached are sent later. **Settings → Trac
 - **Smart shelves**: series that are nearly finished, paused halfway, ready to binge or untouched for six months.
 - **Favourite pages**: save single pages while reading and browse them later. Tap one to go back to that spot. Backups include which pages they are, but not their images.
 - **Previously on…**: look back at the last few pages you read, without changing your progress.
+- **Panel by panel view**: double tap a panel to zoom in on it, then tap to go from one to the next. Off by default, and best on pages with straight gaps between panels.
 - **Reading mode per source**: for example, webtoon for one source and right to left for another.
 
 ### Private by default

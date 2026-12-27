@@ -120,23 +120,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         pager.id = R.id.reader_pager
         pager.adapter = adapter
         pager.addOnPageChangeListener(pagerListener)
-        pager.tapListener = f@{ event ->
-            val viewPosition = IntArray(2)
-            pager.getLocationOnScreen(viewPosition)
-            val viewPositionRelativeToWindow = IntArray(2)
-            pager.getLocationInWindow(viewPositionRelativeToWindow)
-            val pos = PointF(
-                (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / pager.width,
-                (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / pager.height,
-            )
-            when (config.navigator.getAction(pos)) {
-                ViewerNavigation.NavigationRegion.MENU -> activity.toggleMenu()
-                ViewerNavigation.NavigationRegion.NEXT -> moveToNext()
-                ViewerNavigation.NavigationRegion.PREV -> moveToPrevious()
-                ViewerNavigation.NavigationRegion.RIGHT -> moveRight()
-                ViewerNavigation.NavigationRegion.LEFT -> moveLeft()
-            }
-        }
+        pager.tapListener = { event -> onTap(regionAt(event)) }
+        pager.doubleTapListener = ::onDoubleTap
         pager.longTapListener = f@{
             if (activity.menuVisible || config.longTapEnabled) {
                 val item = adapter.joinedItems.getOrNull(pager.currentItem)
@@ -151,6 +136,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         }
 
         config.imagePropertyChangedListener = {
+            if (!config.panelView) inPanelView = false
             activity.isScrollingThroughPagesOrChapters = true
             refreshAdapter()
             activity.isScrollingThroughPagesOrChapters = false
@@ -165,6 +151,66 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
             activity.binding.navigationOverlay.setNavigation(config.navigator, showOnStart)
         }
         config.navigationModeInvertedListener = { activity.binding.navigationOverlay.showNavigationAgain() }
+    }
+
+    /** Whether pages are being read panel by panel, zoomed in on each. */
+    var inPanelView = false
+        private set
+
+    private fun regionAt(event: MotionEvent): ViewerNavigation.NavigationRegion {
+        val viewPosition = IntArray(2)
+        pager.getLocationOnScreen(viewPosition)
+        val viewPositionRelativeToWindow = IntArray(2)
+        pager.getLocationInWindow(viewPositionRelativeToWindow)
+        val pos = PointF(
+            (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / pager.width,
+            (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / pager.height,
+        )
+        return config.navigator.getAction(pos)
+    }
+
+    private fun onTap(region: ViewerNavigation.NavigationRegion) {
+        when (region) {
+            ViewerNavigation.NavigationRegion.MENU -> activity.toggleMenu()
+            ViewerNavigation.NavigationRegion.NEXT -> moveToNext()
+            ViewerNavigation.NavigationRegion.PREV -> moveToPrevious()
+            ViewerNavigation.NavigationRegion.RIGHT -> moveRight()
+            ViewerNavigation.NavigationRegion.LEFT -> moveLeft()
+        }
+    }
+
+    /**
+     * Starts panel by panel view at the panel tapped, or leaves it. Returns false to zoom as usual, when it's off or
+     * the page has no panels to go through.
+     */
+    private fun onDoubleTap(event: MotionEvent): Boolean {
+        if (!config.panelView) return false
+        val holder = (currentPage as? ReaderPage)?.let(::getPageHolder) ?: return false
+        if (!inPanelView) {
+            inPanelView = holder.showPanelAt(event)
+            return inPanelView
+        }
+        val region = regionAt(event)
+        if (region == ViewerNavigation.NavigationRegion.MENU) {
+            inPanelView = false
+            holder.showWholePage()
+        } else {
+            // Tapping through panels quickly, so both taps count
+            repeat(2) { onTap(region) }
+        }
+        return true
+    }
+
+    fun isCurrent(page: ReaderPage) = currentPage == page
+
+    /** Whether the next page is to the left. */
+    open val isRightToLeft: Boolean get() = false
+
+    /** Goes to the next or previous panel on this page. Returns false if there isn't one, to turn the page. */
+    private fun movePanel(toRight: Boolean): Boolean {
+        if (!inPanelView) return false
+        val holder = (currentPage as? ReaderPage)?.let(::getPageHolder) ?: return false
+        return holder.movePanel(forward = toRight != isRightToLeft)
     }
 
     /**
@@ -449,11 +495,12 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
      * Moves to the page at the right.
      */
     protected open fun moveRight() {
+        if (movePanel(toRight = true)) return
         if (pager.currentItem != adapter.count - 1) {
             hasMoved = true
             pendingRequestedPage = null
             val holder = (currentPage as? ReaderPage)?.let { getPageHolder(it) }
-            if (holder != null && config.navigateToPan && holder.canPanRight()) {
+            if (holder != null && config.navigateToPan && !inPanelView && holder.canPanRight()) {
                 holder.panRight()
             } else {
                 pager.setCurrentItem(pager.currentItem + 1, config.usePageTransitions)
@@ -465,11 +512,12 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
      * Moves to the page at the left.
      */
     protected open fun moveLeft() {
+        if (movePanel(toRight = false)) return
         if (pager.currentItem != 0) {
             hasMoved = true
             pendingRequestedPage = null
             val holder = (currentPage as? ReaderPage)?.let { getPageHolder(it) }
-            if (holder != null && config.navigateToPan && holder.canPanLeft()) {
+            if (holder != null && config.navigateToPan && !inPanelView && holder.canPanLeft()) {
                 holder.panLeft()
             } else {
                 pager.setCurrentItem(pager.currentItem - 1, config.usePageTransitions)

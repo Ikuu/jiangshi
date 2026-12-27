@@ -56,6 +56,14 @@
             android:text="@string/navigate_pan"
             android:textColor="?attr/colorOnBackground" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/panel_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/panel_view"
+            android:textColor="?attr/colorOnBackground" />
+
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/page_layout"
             android:layout_width="match_parent"

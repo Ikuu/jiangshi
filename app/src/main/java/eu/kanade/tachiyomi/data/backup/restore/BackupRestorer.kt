@@ -8,6 +8,8 @@ import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.backup.models.BackupSync
 import eu.kanade.tachiyomi.data.backup.models.BackupSeries
 import eu.kanade.tachiyomi.data.backup.models.BackupReadingSession
+import eu.kanade.tachiyomi.data.backup.models.BackupFavouritePage
+import eu.kanade.tachiyomi.data.favourites.FavouritePages
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceBackupRestorer
@@ -33,6 +35,7 @@ class BackupRestorer(
 ) {
     private val syncRecords: SyncRecords by injectLazy()
     private val insertReadingSession: InsertReadingSession by injectLazy()
+    private val favouritePages: FavouritePages by injectLazy()
     private var restoreAmount = 0
     private var restoreProgress = 0
 
@@ -88,6 +91,7 @@ class BackupRestorer(
 
             ensureActive()
             restoreReadingSessions(backup.backupReadingSessions)
+            restoreFavouritePages(backup.backupFavouritePages)
 
             val restored = mutableMapOf<BackupSeries, Long>()
             val inserted = mutableSetOf<Long>()
@@ -116,6 +120,15 @@ class BackupRestorer(
             val sync = BackupSync.remap(backup.backupSync, restored, inserted, links)
             syncRecords.import(sync)
             if (sync.keys.any { it != BackupSync.LINKS }) DelayedTrackingUpdateJob.setupTask(context)
+        }
+    }
+
+    private suspend fun restoreFavouritePages(pages: List<BackupFavouritePage>) {
+        try {
+            if (pages.isNotEmpty()) favouritePages.addMissing(pages.map { it.toFavouritePage() })
+        } catch (e: Exception) {
+            Logger.e(e) { "Unable to restore favourite pages" }
+            errors.add(Date() to "${context.getString(MR.strings.favourite_pages)}: ${e.message}")
         }
     }
 

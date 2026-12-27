@@ -27,6 +27,7 @@ import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import uy.kohesive.injekt.injectLazy
 
 class KavitaApi internal constructor(private val client: OkHttpClient, interceptor: Interceptor) {
@@ -219,7 +220,16 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
     /** Saves the page reached in a chapter. Pages count from 0, as they do in the app */
     suspend fun setPageProgress(seriesUrl: String, chapterId: Int, page: Int) = withIOContext {
         val apiUrl = getApiFromUrl(seriesUrl)
-        val target = progressTargets[chapterId] ?: run {
+        val target = progressTarget(seriesUrl, chapterId)
+        authClient.newCall(POST("$apiUrl/Reader/progress", body = jsonBody(json.encodeToString(target.copy(pageNum = page)))))
+            .awaitSuccess()
+            .close()
+    }
+
+    /** The IDs Kavita wants along with a chapter's to save something about one of its pages. */
+    private suspend fun progressTarget(seriesUrl: String, chapterId: Int): ProgressDto {
+        val apiUrl = getApiFromUrl(seriesUrl)
+        return progressTargets[chapterId] ?: run {
             val chapter = authClient.newCall(GET("$apiUrl/Chapter?chapterId=$chapterId")).awaitSuccess().parseAs<ChapterDto>()
             val series = authClient.newCall(GET(seriesUrl)).awaitSuccess().parseAs<SeriesDto>()
             val volumeId = chapter.volumeId?.takeIf { it > 0 }
@@ -227,10 +237,30 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
             ProgressDto(volumeId = volumeId, chapterId = chapterId, pageNum = 0, seriesId = series.id, libraryId = series.libraryId)
                 .also { progressTargets[chapterId] = it }
         }
-        authClient.newCall(POST("$apiUrl/Reader/progress", body = jsonBody(json.encodeToString(target.copy(pageNum = page)))))
+    }
+
+    /** Every page the user has bookmarked. EPUBs' are left out, as they can't be opened. */
+    suspend fun getBookmarks(api: String): List<BookmarkDto> = withIOContext {
+        authClient.newCall(POST("$api/Reader/all-bookmarks", body = jsonBody(EVERY_SERIES_FILTER)))
+            .awaitSuccess()
+            .parseAs<List<BookmarkDto>>()
+            .filter { it.series?.format != EPUB_FORMAT }
+    }
+
+    /** Bookmarks a page, or removes its bookmark. Pages count from 0. */
+    suspend fun setBookmark(seriesUrl: String, chapterId: Int, page: Int, bookmarked: Boolean) = withIOContext {
+        val target = progressTarget(seriesUrl, chapterId)
+        val body = BookmarkDto(page = page, volumeId = target.volumeId, seriesId = target.seriesId, chapterId = chapterId)
+        val endpoint = if (bookmarked) "bookmark" else "unbookmark"
+        // The defaults have to be sent too, as Kavita requires them
+        val json = Json(json) { encodeDefaults = true }
+        authClient.newCall(POST("${getApiFromUrl(seriesUrl)}/Reader/$endpoint", body = jsonBody(json.encodeToString(body))))
             .awaitSuccess()
             .close()
     }
+
+    suspend fun getBookmarkImage(api: String, apiKey: String, chapterId: Int, page: Int): Response =
+        authClient.newCall(GET("$api/Image/bookmark?chapterId=$chapterId&pageNum=$page&apiKey=$apiKey")).awaitSuccess()
 
     /**
      * A page of the series the user is partway through on the server, most recently read first. They're
@@ -243,7 +273,7 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
 
     /** A page of the series on the user's Want to Read list, listed like [getOnDeck]. */
     suspend fun getWantToRead(apiUrl: String, apiKey: String, page: Int): MangasPage =
-        getSeriesPage(apiUrl, apiKey, page) { api -> "$api/want-to-read/v2?" to WANT_TO_READ_FILTER }
+        getSeriesPage(apiUrl, apiKey, page) { api -> "$api/want-to-read/v2?" to EVERY_SERIES_FILTER }
 
     /** Every reading list the user can see, including ones shared by others, most recently changed first. */
     suspend fun getReadingLists(api: String): List<ReadingListDto> = withIOContext {
@@ -415,7 +445,7 @@ class KavitaApi internal constructor(private val client: OkHttpClient, intercept
         private const val LIBRARIES_CACHE_TIME = 30 * 60 * 1000L
 
         /** Every series on the list, in its own order. 1 is Kavita's FilterCombination.And. */
-        private const val WANT_TO_READ_FILTER = """{"statements":[],"combination":1,"limitTo":0}"""
+        private const val EVERY_SERIES_FILTER = """{"statements":[],"combination":1,"limitTo":0}"""
 
         /** Kavita's MangaFormat for EPUB */
         internal const val EPUB_FORMAT = 3

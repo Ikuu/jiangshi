@@ -21,6 +21,9 @@ data class ReaderChapter(val chapter: Chapter) {
 
     var requestedPage: Int = 0
 
+    /** A page to open the chapter at the first time, whatever has been read. Counts from 0. */
+    var openAt: Int? = null
+
     private var references = 0
 
     fun ref() {

@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSync
 import eu.kanade.tachiyomi.data.backup.models.BackupSeries
 import eu.kanade.tachiyomi.data.backup.models.BackupReadingSession
+import eu.kanade.tachiyomi.data.backup.models.BackupFavouritePage
+import eu.kanade.tachiyomi.data.favourites.FavouritePages
 import eu.kanade.tachiyomi.data.track.SyncRecords
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
@@ -43,6 +45,7 @@ class BackupCreator(
     private val syncRecords: SyncRecords = Injekt.get(),
     private val getManga: GetManga = Injekt.get(),
     private val getReadingSessions: GetReadingSessions = Injekt.get(),
+    private val favouritePages: FavouritePages = Injekt.get(),
 ) {
 
     val parser = ProtoBuf
@@ -97,6 +100,7 @@ class BackupCreator(
                 backupPreferences = backupAppPreferences(options),
                 backupSourcePreferences = backupSourcePreferences(options),
                 backupReadingSessions = backupReadingSessions(options),
+                backupFavouritePages = if (options.libraryEntries) favouritePages.getAll().map(BackupFavouritePage::from) else emptyList(),
             )
 
             val byteArray = parser.encodeToByteArray(Backup.serializer(), backup)

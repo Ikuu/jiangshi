@@ -5,6 +5,7 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 ## [Unreleased]
 
 ### Additions
+- **Favourite pages**: press and hold a page while reading to save it. Find them all under **Favourite pages** in the ⋮ menu, and tap one to go back to that spot. Pages from Kavita are kept the same as your bookmarks there, both ways.
 - **Trip pack** in **Statistics**: pick 1 to 8 hours, and Jiangshi downloads about that much of what you’re reading, based on your own pace.
 - **Reading lists** from Kavita, for crossovers and events. Open them from the Kavita source in **Browse**. The list shows what you’ve read, and at the end of a series’ part the reader offers the next one on the list, whichever series it’s from.
 

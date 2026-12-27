@@ -120,7 +120,7 @@ class SyncRecordsTest {
 
     @Test
     fun `updating an older database gives the same tables as a new one`() {
-        val tables = listOf("linked_series", "pending_marks", "pending_tracks", "synced_series")
+        val tables = listOf("linked_series", "pending_marks", "pending_tracks", "synced_series", "favourite_pages")
         fun columns() = tables.map { table ->
             test.driver.executeQuery(null, "SELECT group_concat(name || type || \"notnull\" || pk) FROM pragma_table_info('$table')", {
                 QueryResult.Value(it.apply { next() }.getString(0))

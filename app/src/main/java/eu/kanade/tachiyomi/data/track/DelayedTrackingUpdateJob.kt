@@ -47,7 +47,7 @@ class DelayedTrackingUpdateJob(context: Context, workerParams: WorkerParameters)
             sending.withLock {
                 sendTrackers()
                 Injekt.get<TrackManager>().sendAllPendingMarks()
-                Injekt.get<SyncRecords>().pendingCount()
+                Injekt.get<SyncRecords>().pendingCount() + Injekt.get<TrackManager>().kavitaBookmarks.sendWaiting()
             }
         }
 

@@ -29,7 +29,8 @@ A *jiangshi* (僵尸) is the hopping vampire of Chinese folklore, held in check 
 | Sends each chapter you mark read or unread | ✓ | ✓ | ✓ |
 | Brings in chapters read elsewhere | ✓ | ✓ | Up to the first unread one |
 | Page reached, both ways | ✓ | ✓ | |
-| Bookmarks | | ✓ | |
+| Bookmarked chapters | | ✓ | |
+| Bookmarked pages, both ways | ✓ | | |
 | Volumes with page counts and progress | ✓ | | |
 | On Deck and Want to Read | ✓ | | |
 | Reading lists, read straight through across series | ✓ | | |
@@ -54,6 +55,7 @@ Changes made while a server can't be reached are sent later. **Settings → Trac
 ### Finding your place
 
 - **Smart shelves**: series that are nearly finished, paused halfway, ready to binge or untouched for six months.
+- **Favourite pages**: save single pages while reading and browse them later. Tap one to go back to that spot. Backups include which pages they are, but not their images.
 - **Previously on…**: look back at the last few pages you read, without changing your progress.
 - **Reading mode per source**: for example, webtoon for one source and right to left for another.
 

@@ -114,6 +114,19 @@ data class ReadingListItemDto(
     val isRead get() = pagesTotal > 0 && pagesRead >= pagesTotal
 }
 
+/** A bookmarked page. [page] counts from 0, and [series] is only there when listing them. */
+@Serializable
+data class BookmarkDto(
+    val id: Int = 0,
+    val page: Int,
+    val volumeId: Int,
+    val seriesId: Int,
+    val chapterId: Int,
+    val imageOffset: Int = 0,
+    val series: SeriesDto? = null,
+    val chapterTitle: String? = null,
+)
+
 /** What the manga details screen needs from the server to show volumes and the series type */
 data class KavitaSeriesLayout(
     val libraryType: Int?,

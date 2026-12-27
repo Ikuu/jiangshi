@@ -1,0 +1,13 @@
+-- Single pages saved from the reader, kept by source and URL (like reading sessions), so they stay when a series
+-- leaves the library. page counts from 0. state is whether it's on the server: 0 not yet, 1 yes, 2 waiting to be removed
+CREATE TABLE favourite_pages(
+    source INTEGER NOT NULL,
+    manga_url TEXT NOT NULL,
+    manga_title TEXT NOT NULL,
+    chapter_url TEXT NOT NULL,
+    chapter_name TEXT NOT NULL,
+    page INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    state INTEGER NOT NULL,
+    PRIMARY KEY(source, manga_url, chapter_url, page)
+);

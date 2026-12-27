@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Intent
 import androidx.core.net.toFile
 import com.hippo.unifile.UniFile
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.model.Page
@@ -26,7 +27,7 @@ import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
 
-/** The menu for a page in the reader: sharing it, saving it or using it as the cover. */
+/** The menu for a page in the reader: making it a favourite, sharing it, saving it or using it as the cover. */
 class ReaderPageMenu(private val activity: ReaderActivity) {
     private val preferences: PreferencesHelper by injectLazy()
     private val viewModel get() = activity.viewModel
@@ -37,6 +38,8 @@ class ReaderPageMenu(private val activity: ReaderActivity) {
     fun show(page: ReaderPage, extraPage: ReaderPage? = null) {
         val items = if (extraPage != null) {
             listOf(
+                favouriteItem(9, extraPage, MR.strings.add_second_favourite_page, MR.strings.remove_second_favourite_page),
+                favouriteItem(8, page, MR.strings.add_first_favourite_page, MR.strings.remove_first_favourite_page),
                 MaterialMenuSheet.MenuSheetItem(
                     3,
                     R.drawable.ic_outline_share_24dp,
@@ -80,6 +83,7 @@ class ReaderPageMenu(private val activity: ReaderActivity) {
             )
         } else {
             listOf(
+                favouriteItem(8, page, MR.strings.add_favourite_page, MR.strings.remove_favourite_page),
                 MaterialMenuSheet.MenuSheetItem(
                     0,
                     R.drawable.ic_share_24dp,
@@ -105,6 +109,8 @@ class ReaderPageMenu(private val activity: ReaderActivity) {
                 3 -> extraPage?.let { viewModel.shareImage(it) }
                 4 -> extraPage?.let { viewModel.saveImage(it) }
                 5 -> extraPage?.let { showSetCoverPrompt(it) }
+                8 -> viewModel.toggleFavourite(page)
+                9 -> extraPage?.let { viewModel.toggleFavourite(it) }
                 6, 7 -> extraPage?.let { secondPage ->
                     (activity.viewer as? PagerViewer)?.let { viewer ->
                         val isLTR = (viewer !is R2LPagerViewer).xor(viewer.config.invertDoublePages)
@@ -122,6 +128,15 @@ class ReaderPageMenu(private val activity: ReaderActivity) {
         if (activity.binding.chaptersSheet.root.sheetBehavior.isExpanded()) {
             activity.binding.chaptersSheet.root.sheetBehavior?.collapse()
         }
+    }
+
+    private fun favouriteItem(id: Int, page: ReaderPage, add: StringResource, remove: StringResource): MaterialMenuSheet.MenuSheetItem {
+        val isFavourite = viewModel.favouriteOf(page) != null
+        return MaterialMenuSheet.MenuSheetItem(
+            id,
+            if (isFavourite) R.drawable.ic_heart_24dp else R.drawable.ic_heart_outline_24dp,
+            if (isFavourite) remove else add,
+        )
     }
 
     private fun showSetCoverPrompt(page: ReaderPage) {

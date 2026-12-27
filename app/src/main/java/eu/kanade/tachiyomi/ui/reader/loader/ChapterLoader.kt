@@ -53,7 +53,10 @@ class ChapterLoader(
 
                 // If the chapter is partially read, set the starting page to the last the user read
                 // otherwise use the requested page.
-                if (!chapter.chapter.read) {
+                val openAt = chapter.openAt
+                if (openAt != null) {
+                    chapter.requestedPage = openAt.coerceIn(0, pages.lastIndex)
+                } else if (!chapter.chapter.read) {
                     // The chapter can have fewer pages than when it was last read
                     chapter.requestedPage = chapter.chapter.last_page_read.coerceIn(0, pages.lastIndex)
                 }

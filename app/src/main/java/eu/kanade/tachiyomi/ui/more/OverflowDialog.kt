@@ -92,6 +92,10 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             activity.showSmartShelves()
             dismiss()
         }
+        binding.favouritePagesItem.setOnClickListener {
+            activity.showFavouritePages()
+            dismiss()
+        }
         binding.settingsItem.setOnClickListener {
             activity.showSettings()
             dismiss()

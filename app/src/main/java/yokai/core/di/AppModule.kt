@@ -10,6 +10,8 @@ import com.chuckerteam.chucker.api.ChuckerCollector
 import com.chuckerteam.chucker.api.ChuckerInterceptor
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.core.storage.AndroidStorageFolderProvider
+import eu.kanade.tachiyomi.data.favourites.FavouritePages
+import java.io.File
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
@@ -96,6 +98,8 @@ fun appModule(app: Application) = module {
     single<DatabaseHandler> { AndroidDatabaseHandler(get(), get()) }
 
     single { SyncRecords(get(), get()) }
+
+    single { FavouritePages(File(app.filesDir, "favourite_pages"), get()) }
 
     single { ChapterCache(app) }
 

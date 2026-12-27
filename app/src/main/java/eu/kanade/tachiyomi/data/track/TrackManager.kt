@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.bangumi.Bangumi
 import eu.kanade.tachiyomi.data.track.kavita.Kavita
+import eu.kanade.tachiyomi.data.track.kavita.KavitaBookmarks
 import eu.kanade.tachiyomi.data.track.kavita.KavitaReadingLists
 import eu.kanade.tachiyomi.data.track.kavita.KavitaRelatedSeries
 import eu.kanade.tachiyomi.data.track.kitsu.Kitsu
@@ -52,6 +53,8 @@ class TrackManager(context: Context) {
     val kavitaRelated = KavitaRelatedSeries(this)
 
     val kavitaReadingLists = KavitaReadingLists(this)
+
+    val kavitaBookmarks = KavitaBookmarks(this)
 
     fun getService(id: Long) = services.find { it.id == id }
 

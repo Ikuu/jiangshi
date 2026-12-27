@@ -252,6 +252,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         const val TRANSITION_NAME = "${BuildConfig.APPLICATION_ID}.TRANSITION_NAME"
         const val VISIBLE_CHAPTERS = "${BuildConfig.APPLICATION_ID}.VISIBLE_CHAPTERS"
 
+        private const val PAGE = "page"
         private const val READING_LIST = "readingList"
         private const val READING_LIST_TITLE = "readingListTitle"
 
@@ -261,12 +262,15 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             chapter: Chapter,
             unified: Boolean = false,
             readingList: KavitaReadingLists.Session? = null,
+            /** A page to open at, counting from 0. Looking back at earlier pages doesn't move progress back. */
+            page: Int? = null,
         ): Intent {
             MainActivity.chapterIdToExitTo = 0L
             val intent = Intent(context, ReaderActivity::class.java)
             intent.putExtra("manga", manga.id)
             intent.putExtra("chapter", chapter.id)
             intent.putExtra("unified", unified)
+            page?.let { intent.putExtra(PAGE, it) }
             readingList?.let {
                 intent.putExtra(READING_LIST, it.id)
                 intent.putExtra(READING_LIST_TITLE, it.title)
@@ -368,8 +372,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 }
                 val readingList = intent.getStringExtra(READING_LIST_TITLE)
                     ?.let { KavitaReadingLists.Session(intent.getIntExtra(READING_LIST, 0), it) }
+                val page = intent.getIntExtra(PAGE, -1).takeIf { it >= 0 }
                 lifecycleScope.launchNonCancellableIO {
-                    val initResult = viewModel.init(manga, chapter, intent.getBooleanExtra("unified", false), readingList)
+                    val initResult = viewModel.init(manga, chapter, intent.getBooleanExtra("unified", false), readingList, page)
                     if (!initResult.getOrDefault(false)) {
                         val exception = initResult.exceptionOrNull() ?: IllegalStateException("Unknown err")
                         withUIContext {
@@ -443,6 +448,13 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                     is ReaderViewModel.Event.SetOrientation -> {
                         setOrientation(event.orientation)
                     }
+                    is ReaderViewModel.Event.FavouriteChanged -> toast(
+                        when (event.added) {
+                            true -> MR.strings.favourite_page_added
+                            false -> MR.strings.favourite_page_removed
+                            null -> MR.strings.favourite_page_error
+                        },
+                    )
                     is ReaderViewModel.Event.SavedImage -> {
                         onSaveImageResult(event.result)
                     }

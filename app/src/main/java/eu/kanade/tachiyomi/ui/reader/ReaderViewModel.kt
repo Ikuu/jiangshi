@@ -95,6 +95,11 @@ import yokai.domain.stats.interactor.InsertReadingSession
 import yokai.domain.stats.interactor.GetReadingSessions
 import yokai.domain.stats.ChapterEndStatus
 import eu.kanade.tachiyomi.data.track.LinkedSeries
+import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
+import eu.kanade.tachiyomi.data.favourites.isSameChapter
+import eu.kanade.tachiyomi.data.favourites.FavouritePages
+import eu.kanade.tachiyomi.data.favourites.FavouritePage
+import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.track.UnifiedSeries
 import eu.kanade.tachiyomi.data.track.kavita.KavitaReadingLists
 import yokai.domain.stats.interactor.GetFinishedSeries
@@ -215,6 +220,15 @@ class ReaderViewModel(
     private var readingListChapters: List<Chapter>? = null
     private lateinit var chapterList: List<ReaderChapter>
 
+    private val favouritePages: FavouritePages by injectLazy()
+
+    /** This series' favourite pages */
+    @Volatile
+    private var favourites: List<FavouritePage> = emptyList()
+
+    /** The chapter opened at a favourite page, where only reading further than before counts as progress */
+    private var lookingBackIn: Long? = null
+
     private var chapterItems = emptyList<ReaderChapterItem>()
 
     private val serverSync = ReaderServerSync()
@@ -230,7 +244,11 @@ class ReaderViewModel(
             .filterNotNull()
             .onEach { currentChapter ->
                 chapterId = currentChapter.chapter.id!!
-                if (secondRun || !currentChapter.chapter.read) {
+                val openAt = currentChapter.openAt
+                if (openAt != null) {
+                    currentChapter.requestedPage = openAt
+                    currentChapter.openAt = null
+                } else if (secondRun || !currentChapter.chapter.read) {
                     currentChapter.requestedPage = currentChapter.chapter.last_page_read
                 }
                 secondRun = true
@@ -271,6 +289,7 @@ class ReaderViewModel(
         initialChapterId: Long,
         unified: Boolean = false,
         readingList: KavitaReadingLists.Session? = null,
+        openAt: Int? = null,
     ): Result<Boolean> {
         if (!needsInit()) return Result.success(true)
         return withIOContext {
@@ -312,7 +331,13 @@ class ReaderViewModel(
                         }
                     }
                     chapterList = getChapterList()
-                    val viewerChapters = loadChapter(loader!!, chapterList!!.first { chapterId == it.chapter.id })
+                    favouritePages.subscribe(manga.source, manga.url).onEach { favourites = it }.launchIn(viewModelScope)
+                    val initialChapter = chapterList!!.first { chapterId == it.chapter.id }
+                    if (openAt != null) {
+                        initialChapter.openAt = openAt
+                        lookingBackIn = chapterId
+                    }
+                    val viewerChapters = loadChapter(loader!!, initialChapter)
                     if (detectLongStrip) detectLongStrip(viewerChapters.currChapter)
                     Result.success(true)
                 } else {
@@ -684,6 +709,9 @@ class ReaderViewModel(
             readerChapter.chapter.bookmark = dbChapter.bookmark
         }
 
+        val chapter = readerChapter.chapter
+        if (chapter.id == lookingBackIn && !finished && (chapter.read || page.index <= chapter.last_page_read)) return
+
         if (!preferences.incognitoMode().get() && page.status !is Page.State.Error) {
             readerChapter.chapter.last_page_read = page.index
             readerChapter.chapter.pages_left = (readerChapter.pages?.size ?: page.index) - page.index
@@ -1022,6 +1050,46 @@ class ReaderViewModel(
         }
     }
 
+    fun favouriteOf(page: ReaderPage): FavouritePage? = favourites.find {
+        it.page == page.index && isSameChapter(it, page.chapter.chapter)
+    }
+
+    /** Adds [page] to the favourite pages, or removes it if it's one already. */
+    fun toggleFavourite(page: ReaderPage) {
+        val manga = manga ?: return
+        val existing = favouriteOf(page)
+        if (existing == null && page.status !is Page.State.Ready) return
+        val bookmarks = Injekt.get<TrackManager>().kavitaBookmarks
+        viewModelScope.launchNonCancellableIO {
+            try {
+                if (existing != null) {
+                    favouritePages.remove(existing, onServer = bookmarks.accepts(manga.source))
+                } else {
+                    val chapter = page.chapter.chapter
+                    val favourite = FavouritePage(
+                        source = manga.source,
+                        mangaUrl = manga.url,
+                        mangaTitle = manga.title,
+                        chapterUrl = chapter.url,
+                        chapterName = chapter.preferredChapterName(Injekt.get<Application>(), manga, preferences),
+                        page = page.index,
+                        createdAt = System.currentTimeMillis(),
+                    )
+                    favouritePages.add(favourite, page.stream)
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.e(e) { "Could not change a favourite page" }
+                eventChannel.send(Event.FavouriteChanged(added = null))
+                return@launchNonCancellableIO
+            }
+            eventChannel.send(Event.FavouriteChanged(added = existing == null))
+            if (bookmarks.accepts(manga.source) && !bookmarks.sync(manga.source)) {
+                DelayedTrackingUpdateJob.setupTask(preferences.context)
+            }
+        }
+    }
+
     /**
      * Shares the image of this [page] and notifies the UI with the path of the file to share.
      * The image must be first copied to the internal partition because there are many possible
@@ -1159,6 +1227,8 @@ class ReaderViewModel(
         data class SetOrientation(val orientation: Int) : Event()
         data class SetCoverResult(val result: SetAsCoverResult) : Event()
 
+        /** Null if it couldn't be changed */
+        data class FavouriteChanged(val added: Boolean?) : Event()
         data class SavedImage(val result: SaveImageResult) : Event()
         data class ShareImage(val file: UniFile, val page: ReaderPage, val extraPage: ReaderPage? = null) : Event()
         data class ShareTrackingError(val errors: List<Pair<TrackService, String?>>) : Event()

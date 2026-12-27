@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.loader
 
+import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.source.model.Page
@@ -68,11 +69,9 @@ class HttpPageLoader(
         queue.clear()
 
         // Cache current page list progress for online chapters to allow a faster reopen
-        chapter.pages?.let { pages ->
+        pagesToSave()?.let { pagesToSave ->
             launchIO {
                 try {
-                    // Convert to pages without reader information
-                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl) }
                     chapterCache.putPageListToCache(chapter.chapter, pagesToSave)
                 } catch (e: Throwable) {
                     if (e is CancellationException) {
@@ -84,23 +83,46 @@ class HttpPageLoader(
     }
 
     /**
-     * Returns the page list for a chapter. It tries to return the page list from the local cache,
-     * otherwise fallbacks to network.
+     * The page list to keep for next time, without reader information, or null if none of its pages loaded.
+     * Some sources answer a failed request with made-up pages, and keeping those would break the chapter
+     * until they left the cache.
+     */
+    internal fun pagesToSave(): List<Page>? = chapter.pages
+        ?.takeIf { pages -> pages.any { it.status is Page.State.Ready } }
+        ?.map { Page(it.index, it.url, it.imageUrl) }
+
+    /**
+     * Returns the page list for a chapter. The cached list is only used while some of its images are cached
+     * too, or if the source can't be reached. Otherwise it saves little, and may not be valid any more.
      */
     override suspend fun getPages(): List<ReaderPage> {
-        val pages = try {
+        val cachedPages = try {
             chapterCache.getPageListFromCache(chapter.chapter)
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e
             }
-            source.getPageList(chapter.chapter)
+            null
+        }
+        val pages = if (cachedPages != null && cachedPages.any(::isImageCached)) {
+            cachedPages
+        } else {
+            try {
+                source.getPageList(chapter.chapter)
+            } catch (e: Throwable) {
+                if (e is CancellationException || cachedPages == null) {
+                    throw e
+                }
+                cachedPages
+            }
         }
         return pages.mapIndexed { index, page ->
             // Don't trust sources and use our own indexing
             ReaderPage(index, page.url, page.imageUrl)
         }
     }
+
+    private fun isImageCached(page: Page): Boolean = page.imageUrl?.let(chapterCache::isImageInCache) == true
 
     /**
      * Loads a page through the queue. Handles re-enqueueing pages if they were evicted from the cache.
@@ -211,6 +233,7 @@ class HttpPageLoader(
             if (e is CancellationException) {
                 throw e
             }
+            Logger.w(e) { "Could not load page ${page.number}" }
         }
     }
 }

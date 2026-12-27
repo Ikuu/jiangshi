@@ -4,6 +4,9 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Fixes
+- A chapter that once failed to open from Kavita no longer keeps showing “The image couldn’t be loaded” until you download it. The reader was saving the broken page list and using it again each time.
+
 ## [1.15.1] - 2026-12-22
 
 ### Changes

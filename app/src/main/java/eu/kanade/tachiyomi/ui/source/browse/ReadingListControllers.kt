@@ -183,7 +183,7 @@ class ReadingListController(bundle: Bundle) : BaseComposeController(bundle) {
     }
 }
 
-/** Such as "The Flash · Issue #36". */
+/** Such as "Some Series · Issue #36". */
 private fun KavitaReadingLists.Entry.name() =
     listOfNotNull(item.seriesName, (item.title ?: item.chapterTitleName)?.takeIf { it.isNotBlank() }).joinToString(" · ")
 

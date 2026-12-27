@@ -33,6 +33,7 @@ class HttpPageLoader(
     private val chapterCache: ChapterCache = Injekt.get(),
     private val preferences: PreferencesHelper = Injekt.get(),
     preview: Boolean = false,
+    private val onPagesReplaced: () -> Unit = {},
 ) : PageLoader() {
 
     override val isLocal: Boolean = false
@@ -116,10 +117,12 @@ class HttpPageLoader(
                 cachedPages
             }
         }
-        return pages.mapIndexed { index, page ->
-            // Don't trust sources and use our own indexing
-            ReaderPage(index, page.url, page.imageUrl)
-        }
+        return pages.toReaderPages()
+    }
+
+    private fun List<Page>.toReaderPages() = mapIndexed { index, page ->
+        // Don't trust sources and use our own indexing
+        ReaderPage(index, page.url, page.imageUrl)
     }
 
     private fun isImageCached(page: Page): Boolean = page.imageUrl?.let(chapterCache::isImageInCache) == true
@@ -178,13 +181,46 @@ class HttpPageLoader(
     }
 
     /**
-     * Retries a page. This method is only called from user interaction on the viewer.
+     * Retries a page. This method is only called from user interaction on the viewer. A failed page asks the
+     * source for the chapter's pages again first, in case its address has changed or was never right.
      */
     override fun retryPage(page: ReaderPage) {
-        if (page.status is Page.State.Error) {
-            page.status = Page.State.Queue
+        if (page.status !is Page.State.Error) {
+            queue.offer(PriorityPage(page, 2))
+            return
         }
-        queue.offer(PriorityPage(page, 2))
+        page.status = Page.State.LoadPage
+        scope.launchIO {
+            val freshPages = try {
+                source.getPageList(chapter.chapter)
+            } catch (e: Throwable) {
+                if (e is CancellationException) {
+                    throw e
+                }
+                Logger.w(e) { "Could not reload the page list" }
+                emptyList()
+            }
+            if (!replacePages(freshPages)) {
+                val pages = chapter.pages.orEmpty()
+                if (freshPages.size == pages.size) {
+                    freshPages.getOrNull(page.index)?.imageUrl?.let { page.imageUrl = it }
+                }
+                page.status = Page.State.Queue
+                queue.offer(PriorityPage(page, 2))
+            }
+        }
+    }
+
+    /**
+     * Uses [freshPages] in place of the chapter's pages if they're a fuller list and none of the current ones
+     * loaded. Anything else is kept, as a source that can't be reached may make up a shorter list.
+     */
+    private fun replacePages(freshPages: List<Page>): Boolean {
+        val pages = chapter.pages ?: return false
+        if (freshPages.size <= pages.size || pages.any { it.status is Page.State.Ready }) return false
+        chapter.state = ReaderChapter.State.Loaded(freshPages.toReaderPages().onEach { it.chapter = chapter })
+        onPagesReplaced()
+        return true
     }
 
     /**

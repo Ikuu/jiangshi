@@ -25,6 +25,7 @@ class ChapterLoader(
     private val manga: Manga,
     private val source: Source,
     private val preview: Boolean = false,
+    private val onPagesReplaced: () -> Unit = {},
 ) {
 
     /**
@@ -53,7 +54,8 @@ class ChapterLoader(
                 // If the chapter is partially read, set the starting page to the last the user read
                 // otherwise use the requested page.
                 if (!chapter.chapter.read) {
-                    chapter.requestedPage = chapter.chapter.last_page_read
+                    // The chapter can have fewer pages than when it was last read
+                    chapter.requestedPage = chapter.chapter.last_page_read.coerceIn(0, pages.lastIndex)
                 }
 
                 chapter.state = ReaderChapter.State.Loaded(pages)
@@ -79,7 +81,7 @@ class ChapterLoader(
         val isDownloaded = downloadManager.isChapterDownloaded(dbChapter, manga, skipCache = true)
         return when {
             isDownloaded -> DownloadPageLoader(chapter, manga, source, downloadManager, downloadProvider)
-            source is HttpSource -> HttpPageLoader(chapter, source, preview = preview)
+            source is HttpSource -> HttpPageLoader(chapter, source, preview = preview, onPagesReplaced = onPagesReplaced)
             source is LocalSource -> source.getFormat(chapter.chapter).let { format ->
                 when (format) {
                     is LocalSource.Format.Directory -> DirectoryPageLoader(format.file)

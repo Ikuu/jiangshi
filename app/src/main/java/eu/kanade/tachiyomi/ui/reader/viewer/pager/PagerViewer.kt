@@ -336,8 +336,10 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
             chapters.currChapter.pages?.let { pages ->
                 // Prefer the page we were explicitly sent to: requestedPage gets overwritten with
                 // the first page of whichever pair is shown, e.g. when a cover shift re-lays out
-                val target = pendingRequestedPage?.takeIf { it.chapter == chapters.currChapter }
-                    ?: pages[requestedPage]
+                val target = pendingRequestedPage
+                    // Retrying a chapter that failed to load can replace its pages
+                    ?.takeIf { it.chapter == chapters.currChapter && (it in pages || it is InsertPage) }
+                    ?: pages[requestedPage.coerceIn(0, pages.lastIndex)]
                 moveToPage(target, false)
             }
             activity.isScrollingThroughPagesOrChapters = false
@@ -389,7 +391,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         if (pager.visibility == View.GONE) {
             Logger.d { "Pager first layout" }
             val pages = chapters.currChapter.pages ?: return
-            moveToPage(pages[chapters.currChapter.requestedPage])
+            moveToPage(pages[chapters.currChapter.requestedPage.coerceIn(0, pages.lastIndex)])
             pager.isVisible = true
         }
         activity.invalidateOptionsMenu()

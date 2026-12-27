@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
@@ -284,7 +285,10 @@ class ReaderViewModel(
 
                     val source = sourceManager.getOrStub(manga.source)
                     val context = Injekt.get<Application>()
-                    loader = ChapterLoader(context, downloadManager, downloadProvider, manga, source)
+                    loader = ChapterLoader(
+                        context, downloadManager, downloadProvider, manga, source,
+                        onPagesReplaced = { viewModelScope.launch { eventChannel.send(Event.ReloadViewerChapters) } },
+                    )
 
                     if (unified) {
                         segment = Injekt.get<TrackManager>().linkedSeries.unified(mangaId).first()

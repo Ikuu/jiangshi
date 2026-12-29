@@ -1,6 +1,8 @@
 package yokai.presentation.stats
 
 import yokai.domain.stats.Backlog
+import yokai.domain.stats.ChallengeCounts
+import yokai.domain.stats.ReadingChallenge
 import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
@@ -91,6 +93,18 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     private var backlog: Map<LocalDate, Int> = emptyMap()
     private var librarySummary: LibrarySummary? = null
 
+    private lateinit var challengeCounts: ChallengeCounts
+
+    fun setChallenges(targets: Map<ReadingChallenge, Int>) {
+        preferences.readingChallenges().set(ReadingChallenge.encode(targets))
+        mutableState.update { if (it is State.Success) it.copy(targets = targets) else it }
+    }
+
+    private fun countChallenges(chapters: Map<Long, List<Chapter>>): ChallengeCounts {
+        val zone = ZoneId.systemDefault()
+        return ChallengeCounts.calculate(sessions, finishedSeries, mangaByKey.values, chapters, LocalDate.now(zone), zone)
+    }
+
     /** Sets the reading goal, or clears it with null. */
     fun setGoal(goal: ReadingGoal?) {
         preferences.readingGoal().set(goal?.encode().orEmpty())
@@ -127,6 +141,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             sessions = sessions.filter { it.id != id }
             finishedSeries = getFinishedSeries.await(sessions)
             seriesRecords = SeriesRecords.calculate(sessions, finishedSeries, ZoneId.systemDefault())
+            challengeCounts = countChallenges(statsSeries.getChapters(mangaByKey.values.mapNotNull { it.id }, filterScanlators = false))
             librarySummary = librarySummary()
             val period = (state.value as? State.Success)?.period ?: return@launchIO
             mutableState.update { build(period) }
@@ -172,6 +187,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
                 .associateBy { SeriesKey(it.source, it.url) }
                 .filterKeys { it in keys }
             val chaptersById = statsSeries.getChapters(mangaByKey.values.mapNotNull { it.id }, filterScanlators = false)
+            challengeCounts = countChallenges(chaptersById)
             val chaptersByKey = mangaByKey.mapValues { (_, manga) -> manga.id?.let { chaptersById[it] }.orEmpty() }
             localKinds = chaptersByKey.mapValues { (_, chapters) -> chapters.associate { it.url to ChapterUtil.entryKind(it) } }
             chapterNames = chaptersByKey.mapValues { (_, chapters) -> chapters.associate { it.url to it.name } }
@@ -237,6 +253,8 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         return State.Success(
             period = period,
             stats = stats,
+            challenges = challengeCounts,
+            targets = ReadingChallenge.decode(preferences.readingChallenges().get()),
             goal = ReadingGoal.decode(preferences.readingGoal().get())
                 ?.progress(sessions, now, zone, WeekFields.of(Locale.getDefault()).firstDayOfWeek),
             streakAtRisk = streakAtRisk,
@@ -333,6 +351,8 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         data class Success(
             val period: StatsPeriod,
             val stats: ReadingStats,
+            val challenges: ChallengeCounts,
+            val targets: Map<ReadingChallenge, Int>,
             /** The reading goal and how far along it is, or null without one. */
             val goal: GoalProgress?,
             /** There's a streak going, and nothing read yet today to keep it. */

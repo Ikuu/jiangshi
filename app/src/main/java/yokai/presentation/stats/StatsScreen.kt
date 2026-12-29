@@ -70,6 +70,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import yokai.domain.stats.Milestones
 import yokai.domain.stats.ReadingCategory
+import yokai.domain.stats.ReadingChallenge
 import yokai.domain.stats.ReadingGoal
 import yokai.domain.stats.ReadingSession
 import yokai.domain.stats.ReadingStats
@@ -133,6 +134,7 @@ class StatsScreen : Screen() {
                     bottomPadding = tab?.bottomPadding ?: 0.dp,
                     onPeriodChange = screenModel::setPeriod,
                     onGoalChange = screenModel::setGoal,
+                    onChallengesChange = screenModel::setChallenges,
                     onOpenReview = { navigator.push(ReadingReviewScreen(it)) },
                     sessionsOn = screenModel::sessionsOn,
                     chapterName = screenModel::chapterName,
@@ -153,6 +155,7 @@ private fun StatsContent(
     bottomPadding: androidx.compose.ui.unit.Dp,
     onPeriodChange: (StatsPeriod) -> Unit,
     onGoalChange: (ReadingGoal?) -> Unit,
+    onChallengesChange: (Map<ReadingChallenge, Int>) -> Unit,
     onOpenReview: (ReviewPeriod) -> Unit,
     sessionsOn: (LocalDate) -> List<ReadingSession>,
     chapterName: (ReadingSession) -> String?,
@@ -207,6 +210,7 @@ private fun StatsContent(
             modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 16.dp),
         ) {
             item(key = "goal") { GoalCard(state.goal, time, onEdit = { editingGoal = true }) }
+            item(key = "challenges") { ChallengesCard(state.challenges, state.targets, onChallengesChange) }
             if (state.streakAtRisk) {
                 item(key = "streak_at_risk") {
                     val streak = stats.currentStreak

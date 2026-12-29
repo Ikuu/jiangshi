@@ -101,7 +101,7 @@ class MangaHeaderHolder(
             startReadingButton.transitionName = "details start reading transition"
             chapterLayout.setOnClickListener { adapter.delegate.showChapterFilter() }
             startReadingButton.setOnClickListener { adapter.delegate.readNextChapter(it) }
-            readingStatsText.setOnClickListener { (adapter.delegate as? MangaDetailsController)?.showReadingHistory() }
+            readingStatsText.setOnClickListener { (adapter.delegate as? MangaDetailsController)?.showReadingJourney() }
             topView.updateLayoutParams<ConstraintLayout.LayoutParams> {
                 height = adapter.delegate.topCoverHeight()
             }
@@ -746,6 +746,7 @@ class MangaHeaderHolder(
         val context = itemView.context
         val dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM)
         return listOf(
+            context.getString(MR.strings.reading_journey),
             context.getString(
                 MR.strings.series_stats_read_for,
                 context.formatReadTime(summary.time),

@@ -15,58 +15,17 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.view.setNegativeButton
-import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
-import yokai.domain.stats.SeriesReadingDay
 import yokai.i18n.MR
 import yokai.presentation.manga.components.RelatedSeriesGrid
-import yokai.presentation.stats.formatReadTime
 import yokai.presentation.theme.YokaiTheme
-import yokai.util.lang.getString
 
-/** What opens over a series page: its reading history, related series and the menu for a volume. */
+/** What opens over a series page: related series and the menu for a volume. */
 class SeriesDialogs(
     private val controller: MangaDetailsController,
     private val presenter: MangaDetailsPresenter,
 ) {
-    /** Each day this series was read, newest first, with how long and which chapters. */
-    fun showReadingHistory() {
-        val activity = controller.activity ?: return
-        val days = SeriesReadingDay.from(presenter.readingSessions, ZoneId.systemDefault())
-        if (days.isEmpty()) return
-        val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
-        val chaptersByUrl = presenter.allChapters.associateBy { it.url }
-        val rows = days.map { day ->
-            val names = day.chapters.map { session ->
-                chaptersByUrl[session.chapterUrl]?.let { presenter.numberedName(activity, it.chapter, presenter.isComic()) }
-                    ?: "#${numberFormat.format(session.chapterNumber)}"
-            }
-            val chapters = names.take(HISTORY_CHAPTER_NAMES).joinToString(", ") +
-                if (names.size > HISTORY_CHAPTER_NAMES) {
-                    " " + activity.getString(MR.strings.reading_history_more, names.size - HISTORY_CHAPTER_NAMES)
-                } else {
-                    ""
-                }
-            val details = listOfNotNull(
-                chapters,
-                day.finishedChapterUrls.size.takeIf { it > 0 }?.let { activity.getString(MR.plurals.reading_history_finished, it, it) },
-                activity.getString(MR.plurals.pages_plural, day.pagesRead, day.pagesRead),
-            ).joinToString(" · ")
-            activity.getString(MR.strings.reading_history_day, dateFormat.format(day.date), activity.formatReadTime(day.time)) +
-                "\n" + details
-        }
-        activity.materialAlertDialog()
-            .setTitle(activity.getString(MR.strings.reading_history))
-            .setItems(rows.toTypedArray(), null)
-            .setPositiveButton(MR.strings.close, null)
-            .show()
-    }
-
     /**
      * Shows the series Kavita relates to this one, such as its sequels and prequels, as covers grouped by how
      * they're related, and opens the one tapped.
@@ -139,11 +98,5 @@ class SeriesDialogs(
             if (itemPos == 1 || itemPos == 2) presenter.fetchChapters(false)
             true
         }.show()
-    }
-
-    private companion object {
-        /** Chapters named on each day of the reading history before the rest are counted. */
-        const val HISTORY_CHAPTER_NAMES = 4
-        val numberFormat = java.text.DecimalFormat("#.###")
     }
 }

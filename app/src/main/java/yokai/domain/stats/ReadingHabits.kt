@@ -68,7 +68,7 @@ data class SeriesRecords(
     }
 }
 
-private fun sittings(sessions: List<ReadingSession>) = sequence {
+internal fun sittings(sessions: List<ReadingSession>) = sequence {
     val ordered = sessions.sortedBy { it.startedAt }
     var start = 0
     var end = 0L
@@ -85,7 +85,7 @@ private fun sittings(sessions: List<ReadingSession>) = sequence {
 private fun ReadingSession.sameSeries(other: ReadingSession) =
     mangaSource == other.mangaSource && mangaUrl == other.mangaUrl
 
-private fun List<ReadingSession>.runs() = sequence {
+internal fun List<ReadingSession>.runs() = sequence {
     var start = 0
     for (end in 1..size) {
         if (end < size && this@runs[end].sameSeries(this@runs[start])) continue

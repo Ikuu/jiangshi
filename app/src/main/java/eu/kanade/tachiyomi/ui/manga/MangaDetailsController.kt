@@ -1085,7 +1085,9 @@ class MangaDetailsController :
         menuSheet.show()
     }
 
-    fun showReadingHistory() = dialogs.showReadingHistory()
+    fun showReadingJourney() {
+        presenter.manga.id?.let { router.pushController(ReadingJourneyController(it).withFadeTransaction()) }
+    }
 
     override fun onActionStateChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
         binding.swipeRefresh.isEnabled = actionState != ItemTouchHelper.ACTION_STATE_SWIPE

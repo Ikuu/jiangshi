@@ -46,6 +46,8 @@ Changes made while a server can't be reached are sent later. **Settings → Trac
 
 - **Statistics**: time read, chapters, pages, streaks, a reading calendar, top genres and most read series, with month and year reviews.
 - **Goals and milestones**: a daily, weekly, monthly or yearly goal, with optional streak reminders and a weekly recap.
+- **Reading challenges** — Set yearly targets in Statistics for series finished, backlog chapters read and different genres explored. Pick any combination and keep your usual reading goal.
+- **Reading journey** — Tap the reading time on a series page to see each day you read it. Switch to highlights for your first recorded visit, binges, breaks of a week or more, rereads and finishing the series.
 - **Habits and personal bests**: how long you usually read for, your favourite hour, your longest binge and more.
 - **Time left**: estimates for the chapter you're on and the rest of the series, based on your own pace.
 - **What can I read?**: pick 5 to 60 minutes and get next chapters that fit.
@@ -54,6 +56,7 @@ Changes made while a server can't be reached are sent later. **Settings → Trac
 
 ### Finding your place
 
+- **Library health** — Open the ⋮ menu to find possible chapter gaps, unlinked editions with the same title, missing sources, empty series, quiet ongoing series and failed downloads. Choose **Check downloads** to inspect files on this device.
 - **Smart shelves**: series that are nearly finished, paused halfway, ready to binge or untouched for six months.
 - **Favourite pages**: save single pages while reading and browse them later. Tap one to go back to that spot. Backups include which pages they are, but not their images.
 - **Previously on…**: look back at the last few pages you read, without changing your progress.
@@ -70,6 +73,8 @@ Changes made while a server can't be reached are sent later. **Settings → Trac
 
 - **Unified series** has one row for each chapter number, and a read mark on either side counts. Whole volumes, specials and entries without a number are listed separately, since the app can't tell which chapters a volume contains. Downloads and page positions stay with their own edition.
 - **Smart shelves**: *Nearly finished* is a started series that has finished publishing, with one to three chapters left. *Paused halfway* is 25–75% read and untouched for 30 days. *Ready to binge* needs five unread chapters.
+- **Library health** uses local records. It flags gaps between whole chapter numbers and ongoing series with no chapters added in six months. The optional file check looks for missing cached downloads and a recognisable image header in each downloaded chapter. It can miss damage to individual pages. Nothing is deleted or repaired automatically.
+- **Reading challenges** start over each January. The backlog counts chapters already in your library before January that you first finished in a recorded session this year. Different translations with the same chapter number count once. Finishing a chapter counts each genre on its series once for the year.
 - **Sittings** group reading across chapters, allowing breaks of up to 15 minutes. A binge is two or more chapters of one series in a row in one sitting.
 - **Reading time** is recorded per session, and long gaps between page turns are capped. It's kept apart from history, so clearing history doesn't clear it. Tap a day in the calendar to delete a wrong session.
 - **Estimates** need 50 pages read for time per page, or three finished chapters for time per chapter.

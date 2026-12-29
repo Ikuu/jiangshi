@@ -83,6 +83,7 @@ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.library.LibraryController
+import eu.kanade.tachiyomi.ui.library.LibraryHealthController
 import eu.kanade.tachiyomi.ui.library.SmartShelvesController
 import eu.kanade.tachiyomi.ui.library.FavouritePagesController
 import eu.kanade.tachiyomi.ui.library.compose.LibraryComposeController
@@ -1365,6 +1366,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     fun showSmartShelves() {
         router.pushController(SmartShelvesController().withFadeTransaction())
+    }
+
+    fun showLibraryHealth() {
+        router.pushController(LibraryHealthController().withFadeTransaction())
     }
 
     fun showFavouritePages() {

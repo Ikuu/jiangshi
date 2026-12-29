@@ -182,6 +182,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     /** The reading goal on the Statistics page, as ReadingGoal.encode() gives it, or empty for none */
     fun readingGoal() = preferenceStore.getString("reading_goal", "")
 
+    fun readingChallenges() = preferenceStore.getStringSet("reading_challenges", emptySet())
+
     fun dailyBacklog() = preferenceStore.getStringSet(Backlog.KEY, emptySet())
 
     /** Whether to send a notification when a reading milestone is reached, such as the 1,000th chapter */

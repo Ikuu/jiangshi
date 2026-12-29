@@ -4,6 +4,11 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Additions
+- **Library health** in the ⋮ menu flags gaps in chapter numbering, possible duplicate editions, missing sources, empty series, ongoing series with no additions for six months and download errors. Tap a result to open the series or **Check downloads** to inspect files on your device.
+- **Reading journey** opens when you tap the reading time on a series page. Follow your reading day by day or show highlights such as binges, rereads, returning after a break and finishing the series.
+- In **Statistics → Reading challenges**, set yearly targets for finishing series, reading chapters from your backlog and exploring different genres.
+
 ## [1.16.0] - 2026-12-27
 
 ### Additions

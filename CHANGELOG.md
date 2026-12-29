@@ -4,6 +4,9 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Fixes
+- Page numbers beside the reader's slider stay on one line in chapters with 1,000 pages or more, and when showing two pages at once.
+
 ## [1.17.0] - 2026-12-29
 
 ### Additions

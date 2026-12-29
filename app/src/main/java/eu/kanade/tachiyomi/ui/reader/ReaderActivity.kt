@@ -137,6 +137,7 @@ import eu.kanade.tachiyomi.widget.doOnEnd
 import eu.kanade.tachiyomi.widget.doOnStart
 import java.util.Collections
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
@@ -224,6 +225,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     var isScrollingThroughPagesOrChapters = false
     private var visiblePage = 0
     private var chapterSize = 0
+
+    /** Whether the page layout shows two pages at once, which needs room for both page numbers. */
+    private var showsDoublePages = false
     private var showingSpread = false
 
     private fun updateRemainingTime() {
@@ -589,11 +593,28 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 },
             ),
         )
+        showsDoublePages = isDoublePage
+        updatePageTextWidths()
+    }
+
+    /**
+     * Makes the page numbers beside the slider wide enough for the chapter's last page, so they stay
+     * on one line and the slider doesn't resize from page to page.
+     */
+    private fun updatePageTextWidths() {
+        val lastPage = "0".repeat(chapterSize.toString().length)
         with(binding.readerNav) {
             listOf(leftPageText, rightPageText).forEach {
-                it.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    val isCurrent = (viewer is R2LPagerViewer).xor(it === leftPageText)
-                    width = if (isDoublePage && isCurrent) 48.spToPx else 32.spToPx
+                val isCurrent = (viewer is R2LPagerViewer).xor(it === leftPageText)
+                val (widestText, minWidth) = when {
+                    !isCurrent -> lastPage to 32.spToPx
+                    showsDoublePages -> "$lastPage-$lastPage" to 48.spToPx
+                    // The second half of a split page is marked with an asterisk
+                    else -> "$lastPage*" to 32.spToPx
+                }
+                val newWidth = max(ceil(it.paint.measureText(widestText)).toInt(), minWidth)
+                if (it.layoutParams.width != newWidth) {
+                    it.updateLayoutParams<ViewGroup.MarginLayoutParams> { width = newWidth }
                 }
             }
         }
@@ -1519,6 +1540,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
         visiblePage = page.number
         chapterSize = pages.size
+        updatePageTextWidths()
         showingSpread = hasExtraPage
         updateRemainingTime()
 

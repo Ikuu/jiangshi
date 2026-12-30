@@ -201,6 +201,15 @@ class ChapterCache(private val context: Context) {
         return File(diskCache.directory, imageName)
     }
 
+    /** Removes an image from the cache, so that it's downloaded again when it's next needed. */
+    fun removeImageFromCache(imageUrl: String) {
+        try {
+            diskCache.remove(DiskUtil.hashKeyForDisk(imageUrl))
+        } catch (e: IOException) {
+            Logger.w(e) { "Could not remove an image from the cache" }
+        }
+    }
+
     /**
      * Add image to cache.
      *

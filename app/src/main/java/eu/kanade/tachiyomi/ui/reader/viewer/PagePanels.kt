@@ -4,10 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RectF
 import androidx.core.graphics.scale
+import eu.kanade.tachiyomi.util.system.ImageUtil
 import java.io.InputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
-import tachiyomi.decoder.ImageDecoder
+import okio.buffer
+import okio.source
 
 /** Finds the panels in a page's image, for the reader. */
 object PagePanels {
@@ -24,7 +26,7 @@ object PagePanels {
         spread: Boolean,
         rightPageFirst: Boolean,
     ): List<RectF> {
-        val decoder = image().use { ImageDecoder.newInstance(it, cropBorders) } ?: return emptyList()
+        val decoder = image().source().buffer().use { ImageUtil.newDecoder(it, cropBorders) } ?: return emptyList()
         val decoded = try {
             var sample = 1
             while (max(decoder.width, decoder.height) / (sample * 2) >= DETECT_SIZE) sample *= 2

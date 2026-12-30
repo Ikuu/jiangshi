@@ -57,6 +57,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.settings.PageLayout
 import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
+import eu.kanade.tachiyomi.util.system.ImageUtil
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import tachiyomi.decoder.ImageDecoder
+import okio.buffer
+import okio.source
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.chapter.interactor.GetChapter
@@ -160,7 +162,7 @@ class PreviouslyOnController(bundle: Bundle) : BaseComposeController(bundle) {
 
     /** Formats Android can't open itself, such as JPEG XL, using the reader's decoder. */
     private fun decodeUnsupported(stream: () -> InputStream): Bitmap {
-        val decoder = checkNotNull(stream().use { ImageDecoder.newInstance(it) })
+        val decoder = checkNotNull(stream().source().buffer().use { ImageUtil.newDecoder(it) })
         return try {
             checkNotNull(decoder.decode(sampleSize = sampleSize(decoder.width, decoder.height)))
         } finally {

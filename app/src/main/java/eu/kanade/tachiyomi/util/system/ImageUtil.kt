@@ -131,6 +131,22 @@ object ImageUtil {
     }
 
     /**
+     * Opens an image with the bundled decoder, or returns null if it can't. Always use this over [ImageDecoder]
+     * itself, which closes the app when given an incomplete AVIF or HEIF image.
+     */
+    fun newDecoder(
+        source: BufferedSource,
+        cropBorders: Boolean = false,
+        displayProfile: ByteArray? = null,
+    ): ImageDecoder? {
+        if (source.isBrokenHeif()) {
+            Logger.w { "Image is incomplete" }
+            return null
+        }
+        return ImageDecoder.newInstance(source.inputStream(), cropBorders, displayProfile)
+    }
+
+    /**
      * Decodes a whole image without consuming [source]. AVIF, JXL and HEIF go through the bundled
      * decoder, as they do when a page is displayed, since the system's support for them varies by
      * device. Throws if the image can't be decoded, where BitmapFactory would return null.
@@ -140,7 +156,7 @@ object ImageUtil {
         if (type != ImageType.AVIF && type != ImageType.JXL && type != ImageType.HEIF) {
             BitmapFactory.decodeStream(source.peek().inputStream())?.let { return it }
         }
-        val decoder = checkNotNull(ImageDecoder.newInstance(source.peek().inputStream())) {
+        val decoder = checkNotNull(newDecoder(source.peek())) {
             "Failed to initialize decoder."
         }
         return try {

@@ -7,8 +7,10 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.util.system.isBrokenHeif
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
+import java.io.IOException
 import java.util.concurrent.PriorityBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.min
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
+import okio.buffer
+import okio.source
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -242,6 +246,13 @@ class HttpPageLoader(
         }
     }
 
+    /** Takes an image that was cut short out of the cache, so that retrying downloads it again. */
+    private fun removeIfBroken(imageUrl: String): Boolean {
+        val isBroken = chapterCache.getImageFile(imageUrl).source().buffer().use { it.isBrokenHeif() }
+        if (isBroken) chapterCache.removeImageFromCache(imageUrl)
+        return isBroken
+    }
+
     /**
      * Loads the page, retrieving the image URL and downloading the image if necessary.
      * Downloaded images are stored in the chapter cache.
@@ -256,10 +267,11 @@ class HttpPageLoader(
             }
             val imageUrl = page.imageUrl!!
 
-            if (!chapterCache.isImageInCache(imageUrl)) {
+            if (!chapterCache.isImageInCache(imageUrl) || removeIfBroken(imageUrl)) {
                 page.status = Page.State.DownloadImage
                 val imageResponse = source.getImage(page)
                 chapterCache.putImageToCache(imageUrl, imageResponse)
+                if (removeIfBroken(imageUrl)) throw IOException("The source sent an incomplete image")
             }
 
             page.stream = { chapterCache.getImageFile(imageUrl).inputStream() }

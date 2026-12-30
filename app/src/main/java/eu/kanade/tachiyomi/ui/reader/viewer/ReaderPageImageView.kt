@@ -38,6 +38,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonSubsamplingImageView
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
+import eu.kanade.tachiyomi.util.system.isBrokenHeif
 import okio.BufferedSource
 import yokai.domain.ui.settings.ReaderPreferences.CutoutBehaviour
 
@@ -232,6 +233,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 isVisible = true
             }
             is BufferedSource -> {
+                if (data.isBrokenHeif()) {
+                    this@ReaderPageImageView.onImageLoadError()
+                    return@apply
+                }
                 // SSIV doesn't tile bitmaps, so if the image exceeded max texture size it won't load regardless.
                 if (!isWebtoon || ImageUtil.isMaxTextureSizeExceeded(data)) {
                     setHardwareConfig(!ImageUtil.isHardwareThresholdExceeded(data))

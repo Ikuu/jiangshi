@@ -2,6 +2,7 @@ package yokai.presentation.stats
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +36,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +53,7 @@ import java.time.LocalDate
 import java.text.NumberFormat
 import java.time.temporal.TemporalAdjusters
 import java.time.DayOfWeek
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -65,7 +73,8 @@ private val LabelStrip = 18.dp
 
 /**
  * Columns growing from one baseline, in one colour. Tapping a column shows its label and value in the
- * readout above; with nothing tapped the readout shows [summary].
+ * readout above; with nothing tapped the readout shows [summary]. With [onOpen], a column with something in it
+ * also offers its sessions.
  */
 @Composable
 fun ColumnChart(
@@ -76,6 +85,7 @@ fun ColumnChart(
     summary: String,
     modifier: Modifier = Modifier,
     chartHeight: androidx.compose.ui.unit.Dp = 140.dp,
+    onOpen: ((Int) -> Unit)? = null,
 ) {
     var selected by remember(values) { mutableStateOf<Int?>(null) }
     val barColor = MaterialTheme.colorScheme.primary
@@ -87,13 +97,23 @@ fun ColumnChart(
 
     Column(modifier) {
         val readout = selected?.let { "${labels[it]} · ${formatValue(values[it])}" } ?: summary
-        Text(
-            text = readout,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            // Room for the button, so the chart doesn't move when it comes and goes
+            modifier = if (onOpen != null) Modifier.heightIn(min = 48.dp) else Modifier,
+        ) {
+            Text(
+                text = readout,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            selected?.takeIf { onOpen != null && values[it] > 0 }?.let { index ->
+                TextButton(onClick = { onOpen?.invoke(index) }) { Text(stringResource(MR.strings.stats_day_sessions)) }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Canvas(
             modifier = Modifier
@@ -157,6 +177,76 @@ fun ColumnChart(
                 val x = (centre - layout.size.width / 2).coerceIn(0f, size.width - layout.size.width)
                 drawText(layout, topLeft = Offset(x, plotHeight + 4.dp.toPx()))
             }
+        }
+    }
+}
+
+/**
+ * A line through [values], at [positions] from 0 to 1 across. It's scaled between the lowest and highest value,
+ * both marked, rather than from zero, so small changes in a large count can be seen. Tapping shows the nearest
+ * point in the readout above; with nothing tapped the readout shows [summary].
+ */
+@Composable
+private fun LineChart(
+    positions: List<Float>,
+    values: List<Long>,
+    labels: List<String>,
+    formatValue: (Long) -> String,
+    summary: String,
+) {
+    var selected by remember(values) { mutableStateOf<Int?>(null) }
+    val lineColor = MaterialTheme.colorScheme.primary
+    val guideColor = MaterialTheme.colorScheme.outlineVariant
+    val axisTextStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val textMeasurer = rememberTextMeasurer()
+    val lowest = values.min()
+    val highest = values.max()
+
+    Text(
+        text = selected?.let { "${labels[it]} · ${formatValue(values[it])}" } ?: summary,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Spacer(Modifier.height(8.dp))
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(LabelStrip + 96.dp + 20.dp)
+            .semantics { contentDescription = values.indices.joinToString { "${labels[it]} ${formatValue(values[it])}" } }
+            .pointerInput(values, positions) {
+                detectTapGestures { offset ->
+                    val index = positions.indices.minBy { abs(positions[it] * size.width - offset.x) }
+                    selected = if (selected == index) null else index
+                }
+            },
+    ) {
+        val top = LabelStrip.toPx()
+        val bottom = top + 96.dp.toPx()
+        val inset = 5.dp.toPx()
+        fun point(index: Int): Offset {
+            val height = if (highest == lowest) 0.5f else (values[index] - lowest).toFloat() / (highest - lowest)
+            return Offset(inset + positions[index] * (size.width - inset * 2), bottom - inset - height * (bottom - top - inset * 2))
+        }
+
+        drawLine(guideColor, Offset(0f, top), Offset(size.width, top), strokeWidth = 1.dp.toPx())
+        drawLine(guideColor, Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 1.dp.toPx())
+        val line = Path().apply {
+            values.indices.forEach { index ->
+                val (x, y) = point(index)
+                if (index == 0) moveTo(x, y) else lineTo(x, y)
+            }
+        }
+        drawPath(line, lineColor, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(lineColor, radius = 4.dp.toPx(), center = point(selected ?: values.lastIndex))
+
+        val highLabel = textMeasurer.measure(formatValue(highest), axisTextStyle)
+        drawText(highLabel, topLeft = Offset(size.width - highLabel.size.width, top - highLabel.size.height - 2.dp.toPx()))
+        // The lowest value goes in the middle of the strip below, between the first and last dates
+        val texts = listOf(labels.first() to 0f, formatValue(lowest) to 0.5f, labels.last() to 1f)
+        texts.filter { (_, at) -> at != 0.5f || highest != lowest }.forEach { (text, at) ->
+            val layout = textMeasurer.measure(text, axisTextStyle)
+            drawText(layout, topLeft = Offset((size.width - layout.size.width) * at, bottom + 4.dp.toPx()))
         }
     }
 }
@@ -298,7 +388,7 @@ fun ReadingCalendar(
                                 topLeft,
                                 Size(cellPx, cellPx),
                                 corner,
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+                                style = Stroke(width = 1.5.dp.toPx()),
                             )
                         }
                     }
@@ -334,11 +424,13 @@ fun MeterList(
     detail: ((Int) -> String?)? = null,
     /** Rows shown before Show more */
     limit: Int = Int.MAX_VALUE,
+    /** Opens what's behind a row, if given */
+    onClick: ((Int) -> Unit)? = null,
 ) {
     val maxValue = rows.maxOfOrNull { it.second }?.takeIf { it > 0 } ?: 1L
     ExpandableList(rows, limit, modifier) { index, (name, value) ->
-        Column {
-            Row(verticalAlignment = Alignment.Bottom) {
+        Column(if (onClick != null) Modifier.clickable { onClick(index) } else Modifier) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.bodyMedium,
@@ -348,6 +440,14 @@ fun MeterList(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(formatValue(value), style = MaterialTheme.typography.bodyMedium)
+                if (onClick != null) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
             detail?.invoke(index)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -392,7 +492,7 @@ fun Meter(fraction: Float, modifier: Modifier = Modifier) {
 
 /** Small label over a figure, for the overview row. */
 @Composable
-fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hero: Boolean = false) {
+fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hero: Boolean = false, detail: String? = null) {
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
@@ -408,6 +508,10 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hero: 
             maxLines = 1,
             fontSize = if (hero) 48.sp else MaterialTheme.typography.titleLarge.fontSize,
         )
+        detail?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -427,10 +531,11 @@ internal fun BacklogChart(history: Map<LocalDate, Int>) {
         val numbers = NumberFormat.getIntegerInstance()
         val change = counts.last() - counts.first()
         val difference = (if (change > 0) "+" else "") + numbers.format(change)
-        ColumnChart(
+        LineChart(
+            // Spaced by date, as days the app wasn't opened aren't counted
+            positions = dates.map { (it.toEpochDay() - dates.first().toEpochDay()).toFloat() / (dates.last().toEpochDay() - dates.first().toEpochDay()) },
             values = counts,
             labels = labels,
-            axisLabel = { if (it == 0 || it == dates.lastIndex) labels[it] else null },
             formatValue = { numbers.format(it) },
             summary = stringResource(
                 MR.strings.stats_backlog_change,
@@ -438,7 +543,6 @@ internal fun BacklogChart(history: Map<LocalDate, Int>) {
                 numbers.format(counts.last()),
                 difference,
             ),
-            chartHeight = 96.dp,
         )
     }
 }

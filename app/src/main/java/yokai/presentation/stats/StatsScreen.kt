@@ -60,6 +60,7 @@ import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -129,6 +130,7 @@ class StatsScreen : Screen() {
                     bottomPadding = tab?.bottomPadding ?: 0.dp,
                     onPeriodChange = screenModel::setPeriod,
                     onOpenReview = { navigator.push(ReadingReviewScreen(it)) },
+                    onOpenSeries = { navigator.push(SeriesListScreen(it)) },
                     sessionsOn = screenModel::sessionsOn,
                     chapterName = screenModel::chapterName,
                     onDeleteSession = screenModel::deleteSession,
@@ -146,6 +148,7 @@ private fun StatsContent(
     bottomPadding: androidx.compose.ui.unit.Dp,
     onPeriodChange: (StatsPeriod) -> Unit,
     onOpenReview: (ReviewPeriod) -> Unit,
+    onOpenSeries: (SeriesListFilter) -> Unit,
     sessionsOn: (LocalDate) -> List<ReadingSession>,
     chapterName: (ReadingSession) -> String?,
     onDeleteSession: (ReadingSession) -> Unit,
@@ -198,7 +201,7 @@ private fun StatsContent(
                     )
                 }
                 if (showLibrary) {
-                    librarySection(it, time)
+                    librarySection(it, time, onOpenSeries)
                     return@LazyColumn
                 }
             }
@@ -232,8 +235,8 @@ private fun StatsContent(
                 item(key = "period_empty") { Message(stringResource(MR.strings.stats_period_empty), null) }
             } else {
                 overview(stats, time)
-                timeSection(stats, time, context, onOpenDay = { openDay = it })
-                seriesSection(state, time, openManga)
+                timeSection(stats, time, onOpenDay = { openDay = it })
+                seriesSection(state, time, openManga, onOpenSeries)
             }
             milestonesSection(state.milestones, state.records, time)
         }
@@ -306,11 +309,30 @@ internal fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect
     }
 }
 
+/** How the time read compares with the period before, such as "40m more than the previous 7 days". */
+@Composable
+private fun comparison(stats: ReadingStats, time: (Long) -> String): String? {
+    val difference = stats.totalTime - (stats.previousTime ?: return null)
+    val previous = stringResource(
+        when (stats.period) {
+            StatsPeriod.WEEK -> MR.strings.stats_previous_week
+            StatsPeriod.MONTH -> MR.strings.stats_previous_month
+            StatsPeriod.YEAR -> MR.strings.stats_previous_year
+            StatsPeriod.ALL -> return null
+        },
+    )
+    return when {
+        difference >= 60_000L -> stringResource(MR.strings.year_review_more_than, time(difference), previous)
+        difference <= -60_000L -> stringResource(MR.strings.year_review_less_than, time(-difference), previous)
+        else -> stringResource(MR.strings.stats_previous_same, previous)
+    }
+}
+
 private fun LazyListScope.overview(stats: ReadingStats, time: (Long) -> String) {
     item(key = "overview") {
         val numbers = NumberFormat.getIntegerInstance()
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(stringResource(MR.strings.stats_time_read), time(stats.totalTime), Modifier.fillMaxWidth(), hero = true)
+            StatTile(stringResource(MR.strings.stats_time_read), time(stats.totalTime), Modifier.fillMaxWidth(), hero = true, detail = comparison(stats, time))
             TileRow(
                 stringResource(MR.strings.stats_chapters_finished) to numbers.format(stats.chaptersFinished),
                 stringResource(MR.strings.stats_pages_read) to numbers.format(stats.pagesRead),
@@ -336,7 +358,6 @@ internal fun TileRow(first: Pair<String, String>, second: Pair<String, String>) 
 private fun LazyListScope.timeSection(
     stats: ReadingStats,
     time: (Long) -> String,
-    context: Context,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     item(key = "time_header") { SectionHeader(stringResource(MR.strings.stats_section_time)) }
@@ -379,7 +400,15 @@ private fun LazyListScope.timeSection(
                 // Count back from the latest bar, so today or this month is always labelled
                 axisLabel = { index -> if ((bars.lastIndex - index) % axisEvery == 0) axisFormat.format(bars[index].start) else null },
                 formatValue = time,
-                summary = stringResource(MR.strings.stats_time_read) + " · " + time(stats.totalTime),
+                summary = stringResource(
+                    when (unit) {
+                        TimelineUnit.DAY -> MR.strings.stats_average_day
+                        TimelineUnit.MONTH -> MR.strings.stats_average_month
+                        TimelineUnit.YEAR -> MR.strings.stats_average_year
+                    },
+                    time(stats.timelineAverage),
+                ),
+                onOpen = if (unit == TimelineUnit.DAY) { index -> onOpenDay(bars[index].start) } else null,
             )
         }
     }
@@ -387,6 +416,7 @@ private fun LazyListScope.timeSection(
     item(key = "calendar") {
         val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()) }
         val today = remember { LocalDate.now(ZoneId.systemDefault()) }
+        val daysThisMonth = stats.readingDays.keys.count { YearMonth.from(it) == YearMonth.from(today) }
         Card {
             CardTitle(stringResource(MR.strings.stats_reading_calendar))
             ReadingCalendar(
@@ -394,8 +424,7 @@ private fun LazyListScope.timeSection(
                 today = today,
                 formatDate = { dateFormat.format(it) },
                 formatValue = time,
-                summary = stringResource(MR.strings.stats_current_streak) + " · " +
-                    context.getString(MR.plurals.stats_days, stats.currentStreak, stats.currentStreak),
+                summary = pluralStringResource(MR.plurals.stats_days_this_month, daysThisMonth, daysThisMonth),
                 onOpenDay = onOpenDay,
             )
         }
@@ -466,6 +495,7 @@ private fun LazyListScope.seriesSection(
     state: StatsScreenModel.State.Success,
     time: (Long) -> String,
     openManga: (Manga) -> Unit,
+    onOpenSeries: (SeriesListFilter) -> Unit,
 ) {
     val stats = state.stats
     item(key = "series_header") { SectionHeader(stringResource(MR.strings.stats_section_series)) }
@@ -473,7 +503,8 @@ private fun LazyListScope.seriesSection(
     item(key = "most_read") {
         Card {
             CardTitle(stringResource(MR.strings.stats_most_read))
-            val top = stats.series.take(MOST_READ_LIMIT)
+            // Series only glanced at aren't worth ranking, unless there's nothing else
+            val top = stats.series.filter { it.time >= 60_000L }.ifEmpty { stats.series }.take(MOST_READ_LIMIT)
             val maxTime = top.firstOrNull()?.time?.takeIf { it > 0 } ?: 1L
             ExpandableList(top, LIST_LIMIT) { index, series ->
                 SeriesRow(
@@ -512,7 +543,14 @@ private fun LazyListScope.seriesSection(
         item(key = "genres") {
             Card {
                 CardTitle(stringResource(MR.strings.stats_top_genres))
-                MeterList(rows = state.topGenres, formatValue = time, limit = LIST_LIMIT)
+                val counts = state.topGenres.map { pluralStringResource(MR.plurals.stats_series_count, it.seriesCount, it.seriesCount) }
+                MeterList(
+                    rows = state.topGenres.map { it.name to it.time },
+                    formatValue = time,
+                    detail = { counts[it] },
+                    limit = LIST_LIMIT,
+                    onClick = { onOpenSeries(SeriesListFilter.Genre(state.topGenres[it].name, state.period)) },
+                )
             }
         }
     }
@@ -524,7 +562,8 @@ private fun LazyListScope.seriesSection(
 internal fun SeriesRow(
     rank: Int?,
     series: SeriesStats,
-    entries: String,
+    /** What was finished, if anything was. */
+    entries: String?,
     manga: Manga?,
     fraction: Float?,
     time: (Long) -> String,
@@ -554,7 +593,7 @@ internal fun SeriesRow(
         Column(Modifier.weight(1f)) {
             Text(series.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                text = listOf(stringResource(categoryName(series.category)), time(series.time), entries).joinToString(" · "),
+                text = listOfNotNull(stringResource(categoryName(series.category)), time(series.time), entries).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -586,7 +625,10 @@ private fun LazyListScope.typesCard(state: StatsScreenModel.State.Success, time:
                             .flatMap { series -> series.finishedChapterUrls.map { state.entryKinds.entryKind(series, it) } }
                             .takeIf { it.isNotEmpty() }
                             ?.let { context.getString(MR.strings.stats_entries_read, ChapterUtil.entryCountText(context, it)) },
-                        type.timePerChapter?.let { context.getString(MR.strings.stats_per_chapter, time(it)) },
+                        type.timePerChapter?.let {
+                            val each = if (type.category == ReadingCategory.COMIC) MR.strings.stats_per_issue else MR.strings.stats_per_chapter
+                            context.getString(each, time(it))
+                        },
                         type.pagesPerMinute?.let { context.getString(MR.strings.stats_pages_per_minute, numbers.format(it)) },
                     ).joinToString(" · ").ifEmpty { null }
                 },
@@ -728,6 +770,7 @@ private fun LazyListScope.milestonesSection(milestones: Milestones, series: Seri
 private fun LazyListScope.librarySection(
     library: StatsScreenModel.LibrarySummary,
     time: (Long) -> String,
+    onOpenSeries: (SeriesListFilter) -> Unit,
 ) {
     item(key = "library_tiles") {
         val numbers = NumberFormat.getIntegerInstance()
@@ -750,6 +793,7 @@ private fun LazyListScope.librarySection(
             MeterList(
                 rows = library.byStatus.map { (status, count) -> stringResource(statusName(status)) to count.toLong() },
                 formatValue = { NumberFormat.getIntegerInstance().format(it) },
+                onClick = { onOpenSeries(SeriesListFilter.Status(library.byStatus[it].first)) },
             )
         }
     }
@@ -757,9 +801,10 @@ private fun LazyListScope.librarySection(
         Card {
             CardTitle(stringResource(MR.strings.stats_by_source))
             MeterList(
-                rows = library.bySource.map { (name, count) -> name to count.toLong() },
+                rows = library.bySource.map { it.name to it.seriesCount.toLong() },
                 formatValue = { NumberFormat.getIntegerInstance().format(it) },
                 limit = LIST_LIMIT,
+                onClick = { onOpenSeries(SeriesListFilter.Source(library.bySource[it].id)) },
             )
         }
     }
@@ -808,7 +853,7 @@ internal fun categoryName(category: ReadingCategory) = when (category) {
     ReadingCategory.WEBTOON -> MR.strings.webtoon
 }
 
-private fun statusName(status: Int) = when (status) {
+internal fun statusName(status: Int) = when (status) {
     SManga.ONGOING -> MR.strings.ongoing
     SManga.COMPLETED -> MR.strings.completed
     SManga.LICENSED -> MR.strings.licensed

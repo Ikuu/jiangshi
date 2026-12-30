@@ -17,6 +17,14 @@ enum class StatsPeriod {
         YEAR -> YearMonth.from(today).minusMonths(11).atDay(1)
         ALL -> null
     }
+
+    /** The first day of the period before this one, as long as this one, or null for all time. */
+    fun previousStart(today: LocalDate): LocalDate? = when (this) {
+        WEEK -> start(today)?.minusDays(7)
+        MONTH -> start(today)?.minusDays(30)
+        YEAR -> start(today)?.minusMonths(12)
+        ALL -> null
+    }
 }
 
 /** How long the bars on the timeline are. */
@@ -57,6 +65,8 @@ data class TypeStats(
 data class ReadingStats(
     val period: StatsPeriod,
     val totalTime: Long,
+    /** Time read in the period before, to compare with, or null if nothing was recorded then. */
+    val previousTime: Long?,
     val chaptersFinished: Int,
     val pagesRead: Int,
     val seriesRead: Int,
@@ -65,6 +75,8 @@ data class ReadingStats(
     val currentStreak: Int,
     val timelineUnit: TimelineUnit,
     val timeline: List<TimelineBar>,
+    /** Average time for each bar of the timeline, starting from the first reading recorded if that's within the period. */
+    val timelineAverage: Long,
     /** Time read in each hour of the day, 0 to 23. */
     val hourOfDay: List<Long>,
     /** Time read on each day of the week, Monday first. */
@@ -115,9 +127,22 @@ data class ReadingStats(
             val currentStreak = streaks(readingDays.filterValues(Streak::counts).keys, today).first
             val totalTime = sessions.sumOf { it.duration }
 
+            val previousStart = period.previousStart(today)
+            val previousTime = if (periodStart == null || previousStart == null) {
+                null
+            } else {
+                allSessions.filter { session -> session.day().let { !it.isBefore(previousStart) && it.isBefore(periodStart) } }
+                    .sumOf { it.duration }
+                    .takeIf { it > 0 }
+            }
+
+            val firstDay = readingDays.keys.minOrNull()
+            val firstBar = timeline.indexOfLast { firstDay != null && !it.start.isAfter(firstDay) }.coerceAtLeast(0)
+
             return ReadingStats(
                 period = period,
                 totalTime = totalTime,
+                previousTime = previousTime,
                 chaptersFinished = sessions.finishedChapters(),
                 pagesRead = sessions.sumOf { it.pagesRead },
                 seriesRead = series.size,
@@ -126,6 +151,7 @@ data class ReadingStats(
                 currentStreak = currentStreak,
                 timelineUnit = timelineUnit,
                 timeline = timeline,
+                timelineAverage = totalTime / (timeline.size - firstBar).coerceAtLeast(1),
                 hourOfDay = hourOfDay,
                 dayOfWeek = dayOfWeek,
                 readingDays = readingDays,

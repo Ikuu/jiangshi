@@ -6,6 +6,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -146,6 +147,29 @@ class ReadingStatsTest {
         assertEquals(TimelineUnit.YEAR, stats.timelineUnit)
         assertEquals(listOf(2023, 2024, 2025, 2026), stats.timeline.map { it.start.year })
         assertEquals(15 * minute, stats.totalTime)
+    }
+
+    @Test
+    fun `compares with the period before`() {
+        val sessions = listOf(
+            session(day(4), 99), // before the previous 7 days
+            session(day(5), 10),
+            session(day(11), 15),
+            session(day(12), 40),
+        )
+        assertEquals(25 * minute, ReadingStats.calculate(sessions, StatsPeriod.WEEK, now, zone).previousTime)
+        assertNull(ReadingStats.calculate(sessions, StatsPeriod.MONTH, now, zone).previousTime)
+        assertNull(ReadingStats.calculate(sessions, StatsPeriod.ALL, now, zone).previousTime)
+    }
+
+    @Test
+    fun `the average starts from the first reading recorded`() {
+        val recent = listOf(session(day(15), 10), session(day(18), 30))
+        assertEquals(10 * minute, ReadingStats.calculate(recent, StatsPeriod.WEEK, now, zone).timelineAverage)
+
+        // With reading from before the period, the whole period counts
+        val longer = recent + session(day(1), 60) + session(day(13), 30)
+        assertEquals(10 * minute, ReadingStats.calculate(longer, StatsPeriod.WEEK, now, zone).timelineAverage)
     }
 
     @Test

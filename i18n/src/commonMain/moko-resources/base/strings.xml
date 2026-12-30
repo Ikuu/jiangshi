@@ -984,6 +984,13 @@
     <string name="stats_time_per_day">Time read per day</string>
     <string name="stats_time_per_month">Time read per month</string>
     <string name="stats_time_per_year">Time read per year</string>
+    <string name="stats_average_day">%1$s a day on average</string>
+    <string name="stats_average_month">%1$s a month on average</string>
+    <string name="stats_average_year">%1$s a year on average</string>
+    <string name="stats_previous_week">the previous 7 days</string>
+    <string name="stats_previous_month">the previous 30 days</string>
+    <string name="stats_previous_year">the previous 12 months</string>
+    <string name="stats_previous_same">About the same as %1$s</string>
     <string name="stats_reading_calendar">Reading calendar</string>
     <string name="stats_less">Less</string>
     <string name="stats_more">More</string>
@@ -999,6 +1006,7 @@
     <string name="stats_top_genres">Top genres</string>
     <string name="stats_section_types">By type</string>
     <string name="stats_per_chapter">%1$s a chapter</string>
+    <string name="stats_per_issue">%1$s an issue</string>
     <string name="stats_entries_read">%1$s read</string>
     <string name="stats_pages_per_minute">%1$s pages a minute</string>
     <string name="stats_tab_reading">Reading</string>

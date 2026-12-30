@@ -15,6 +15,16 @@
         <item quantity="other">%1$d days</item>
     </plurals>
 
+    <plurals name="stats_days_this_month">
+        <item quantity="one">Read on %1$d day this month</item>
+        <item quantity="other">Read on %1$d days this month</item>
+    </plurals>
+
+    <plurals name="stats_series_count">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
+
     <plurals name="stats_sessions_plural">
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>

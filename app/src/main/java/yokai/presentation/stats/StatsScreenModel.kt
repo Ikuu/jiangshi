@@ -1,6 +1,7 @@
 package yokai.presentation.stats
 
 import yokai.domain.stats.Backlog
+import yokai.domain.stats.GenreStats
 import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
@@ -14,7 +15,6 @@ import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.EntryKind
 import eu.kanade.tachiyomi.util.system.launchIO
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 import kotlinx.coroutines.flow.update
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.manga.interactor.GetLibraryManga
@@ -75,11 +75,20 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     private var backlog: Map<LocalDate, Int> = emptyMap()
     private var librarySummary: LibrarySummary? = null
 
+    /** The period chosen, which [State.Success] follows once its figures are worked out. */
+    @Volatile
+    private var period = StatsPeriod.WEEK
+
     fun setPeriod(period: StatsPeriod) {
-        val current = state.value as? State.Success ?: return
-        if (current.period == period) return
-        mutableState.update { build(period) }
+        if (this.period == period) return
+        this.period = period
+        // Moves the choice straight away. Anything still working out the last one sees the change and starts again.
+        mutableState.update { if (it is State.Success) it.copy(period = period) else it }
+        screenModelScope.launchIO { rebuild() }
     }
+
+    /** Works out the figures again for the period chosen, if they've been loaded. */
+    private fun rebuild() = mutableState.update { if (it is State.Success) build() else it }
 
     /** The sessions started on [date], earliest first, as the reading calendar counts them. */
     fun sessionsOn(date: LocalDate): List<ReadingSession> {
@@ -105,17 +114,12 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             finishedSeries = getFinishedSeries.await(sessions)
             seriesRecords = SeriesRecords.calculate(sessions, finishedSeries, ZoneId.systemDefault())
             librarySummary = librarySummary()
-            val period = (state.value as? State.Success)?.period ?: return@launchIO
-            mutableState.update { build(period) }
+            rebuild()
         }
     }
 
     /** Reloads everything, for coming back to the screen after reading. */
     fun refresh() {
-        load((state.value as? State.Success)?.period ?: StatsPeriod.WEEK)
-    }
-
-    private fun load(period: StatsPeriod) {
         // A visit while the last one is still loading starts again, rather than both writing the results
         loadJob?.cancel()
         loadJob = screenModelScope.launchIO {
@@ -139,7 +143,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             chapterNames = chaptersByKey.mapValues { (_, chapters) -> chapters.associate { it.url to it.name } }
             updateEntryKinds()
             librarySummary = librarySummary()
-            mutableState.update { build(period) }
+            mutableState.update { build() }
             fetchKavitaLayouts()
         }
     }
@@ -161,15 +165,15 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         }
         updateEntryKinds()
         librarySummary = librarySummary()
-        val period = (state.value as? State.Success)?.period ?: return
-        mutableState.update { build(period) }
+        rebuild()
     }
 
     private fun updateEntryKinds() {
         entryKinds = localKinds.mapValues { (key, local) -> EntryKinds.from(local, kavitaKinds[key].orEmpty()) }
     }
 
-    private fun build(period: StatsPeriod): State.Success {
+    private fun build(): State.Success {
+        val period = period
         val stats = ReadingStats.calculate(sessions, period, Instant.now(), ZoneId.systemDefault())
 
         // Series read to the end in the period, most recently finished first
@@ -179,16 +183,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         val finished = finishedSeries
             .filter { it.finishedAt >= periodStart }
             .mapNotNull { seriesByKey[SeriesKey(it.mangaSource, it.mangaUrl)] }
-
-        val genres = mutableMapOf<String, Long>()
-        stats.series.forEach { series ->
-            mangaByKey[series.key]?.genre
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.distinctBy { it.lowercase(Locale.getDefault()) }
-                ?.forEach { genre -> genres[genre] = (genres[genre] ?: 0L) + series.time }
-        }
 
         val now = Instant.now()
         val zone = ZoneId.systemDefault()
@@ -207,7 +201,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             mangaByKey = mangaByKey,
             entryKinds = entryKinds,
             finished = finished,
-            topGenres = genres.entries.sortedByDescending { it.value }.take(TOP_GENRES).map { it.key to it.value },
+            topGenres = GenreStats.calculate(stats.series) { mangaByKey[it.key]?.genre }.take(TOP_GENRES),
             library = librarySummary,
         )
     }
@@ -229,11 +223,13 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
                 .map { it.key to it.value },
             bySource = library.groupingBy { it.manga.source }.eachCount().entries
                 .sortedByDescending { it.value }
-                .map { sourceManager.getOrStub(it.key).name to it.value },
+                .map { SourceCount(it.key, sourceManager.getOrStub(it.key).name, it.value) },
         )
     }
 
     data class SeriesKey(val source: Long, val url: String)
+
+    data class SourceCount(val id: Long, val name: String, val seriesCount: Int)
 
     @Immutable
     data class LibrarySummary(
@@ -243,7 +239,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         val backlogTime: Long?,
         val history: Map<LocalDate, Int>,
         val byStatus: List<Pair<Int, Int>>,
-        val bySource: List<Pair<String, Int>>,
+        val bySource: List<SourceCount>,
     )
 
     sealed interface State {
@@ -266,7 +262,7 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             val entryKinds: Map<SeriesKey, EntryKinds>,
             /** Series read to the end in the period, most recently finished first. */
             val finished: List<SeriesStats>,
-            val topGenres: List<Pair<String, Long>>,
+            val topGenres: List<GenreStats>,
             val library: LibrarySummary?,
         ) : State
     }

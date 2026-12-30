@@ -81,14 +81,9 @@ internal fun Map<SeriesKey, EntryKinds>.entryKind(series: SeriesStats, url: Stri
 private fun EntryKind.forCategory(category: ReadingCategory): EntryKind =
     if (this == EntryKind.Chapter && category == ReadingCategory.COMIC) EntryKind.Issue else this
 
-/** "3 issues read", or "0 volumes read" in the series' usual kind of entry when none were finished. */
-internal fun Context.entriesRead(entryKinds: Map<SeriesKey, EntryKinds>, series: SeriesStats): String {
+/** "3 issues read", or null when none were finished. */
+internal fun Context.entriesRead(entryKinds: Map<SeriesKey, EntryKinds>, series: SeriesStats): String? {
     val kinds = series.finishedChapterUrls.map { entryKinds.entryKind(series, it) }
-    val count = if (kinds.isEmpty()) {
-        val usual = (entryKinds[series.key]?.usual ?: EntryKind.Chapter).forCategory(series.category)
-        getString(usual.plural, 0, 0)
-    } else {
-        ChapterUtil.entryCountText(this, kinds)
-    }
-    return getString(MR.strings.stats_entries_read, count)
+    if (kinds.isEmpty()) return null
+    return getString(MR.strings.stats_entries_read, ChapterUtil.entryCountText(this, kinds))
 }

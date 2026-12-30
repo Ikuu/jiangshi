@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.util.compose.LocalBackPress
 import eu.kanade.tachiyomi.util.compose.currentOrThrow
@@ -23,10 +24,17 @@ import yokai.presentation.core.enterAlwaysAppBarScrollBehavior
 
 /** A screen of cards in one column, laid out like Statistics. */
 @Composable
-internal fun CardListScreen(title: String, loading: Boolean, content: LazyListScope.() -> Unit) {
+internal fun CardListScreen(
+    title: String,
+    loading: Boolean,
+    onBack: () -> Unit = LocalBackPress.currentOrThrow,
+    /** Room for the bottom navigation, on screens inside a tab */
+    bottomPadding: Dp = 0.dp,
+    content: LazyListScope.() -> Unit,
+) {
     val listState = rememberLazyListState()
     YokaiScaffold(
-        onNavigationIconClicked = LocalBackPress.currentOrThrow,
+        onNavigationIconClicked = onBack,
         title = title,
         appBarType = AppBarType.SMALL,
         scrollBehavior = enterAlwaysAppBarScrollBehavior(
@@ -42,7 +50,7 @@ internal fun CardListScreen(title: String, loading: Boolean, content: LazyListSc
                 state = listState,
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + 8.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                    bottom = innerPadding.calculateBottomPadding() + bottomPadding + 24.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp),

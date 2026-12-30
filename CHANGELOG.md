@@ -4,10 +4,19 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Additions
+- **Statistics** compares your time read with the period before, such as “40m more than the previous 7 days”.
+- Tap a day in the **Time read per day** chart to see its sessions, as you already could in the calendar.
+- Tap a genre, status or source in **Statistics** to see the series behind it.
+
 ### Changes
 - **Read next** in the ⋮ menu is the new place for **What can I read?**, **Trip pack** and the series you haven’t opened in 30 days. They used to be in **Statistics**.
 - **Reading goals** in the ⋮ menu is the new place for your reading goal and yearly challenges, also from **Statistics**. Your goal and targets are kept.
 - **Statistics** is shorter and easier to look through. Your library’s figures have their own tab, time of day and day of week share a card, and long lists start with five rows. The session count, average session and the period’s longest session are gone, as **Reading habits** and **Personal bests** cover much the same. Your longest streak is under **Personal bests**.
+- **Unread chapters over time** is a line that shows small changes, and **Top genres** says how many series each genre covers. **Most read** leaves out series read for under a minute.
+
+### Fixes
+- **By type** says how long comics take you per issue, instead of per chapter.
 
 ## [1.17.2] - 2026-12-30
 

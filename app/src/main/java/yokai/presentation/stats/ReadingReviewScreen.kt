@@ -60,6 +60,7 @@ import yokai.domain.stats.ReviewPeriod
 import yokai.domain.stats.interactor.GetFinishedSeries
 import yokai.domain.stats.interactor.GetReadingSessions
 import yokai.domain.stats.FinishedSeries
+import yokai.domain.stats.GenreStats
 import yokai.i18n.MR
 import yokai.presentation.AppBarType
 import yokai.presentation.YokaiScaffold
@@ -281,7 +282,8 @@ private fun ReadingReviewContent(
                 item(key = "genres") {
                     Card {
                         CardTitle(stringResource(MR.strings.stats_top_genres))
-                        MeterList(rows = state.topGenres, formatValue = time)
+                        val counts = state.topGenres.map { pluralStringResource(MR.plurals.stats_series_count, it.seriesCount, it.seriesCount) }
+                        MeterList(rows = state.topGenres.map { it.name to it.time }, formatValue = time, detail = { counts[it] })
                     }
                 }
             }
@@ -344,22 +346,13 @@ class ReadingReviewScreenModel(initialPeriod: ReviewPeriod) : StateScreenModel<R
 
     private fun build(period: ReviewPeriod): State.Success {
         val review = ReadingReview.calculate(sessions, period, zone, finished)
-        val genres = mutableMapOf<String, Long>()
-        review.series.forEach { series ->
-            mangaByKey[series.key]?.genre
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.distinctBy { it.lowercase(Locale.getDefault()) }
-                ?.forEach { genre -> genres[genre] = (genres[genre] ?: 0L) + series.time }
-        }
         return State.Success(
             review = review,
             history = if (period is ReviewPeriod.Month) history.filterKeys { it in period } else emptyMap(),
             periods = ReadingReview.periodsLike(period, sessions, zone).ifEmpty { listOf(period) },
             mangaByKey = mangaByKey,
             entryKinds = entryKinds,
-            topGenres = genres.entries.sortedByDescending { it.value }.take(TOP_GENRES).map { it.key to it.value },
+            topGenres = GenreStats.calculate(review.series) { mangaByKey[it.key]?.genre }.take(TOP_GENRES),
         )
     }
 
@@ -375,7 +368,7 @@ class ReadingReviewScreenModel(initialPeriod: ReviewPeriod) : StateScreenModel<R
             val periods: List<ReviewPeriod>,
             val mangaByKey: Map<StatsScreenModel.SeriesKey, Manga>,
             val entryKinds: Map<StatsScreenModel.SeriesKey, EntryKinds>,
-            val topGenres: List<Pair<String, Long>>,
+            val topGenres: List<GenreStats>,
         ) : State
     }
 }

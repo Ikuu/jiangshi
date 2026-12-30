@@ -88,6 +88,14 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
                 (getIcon() as? AnimatedVectorDrawableCompat)?.start()
             }
         }
+        binding.readNextItem.setOnClickListener {
+            activity.showReadNext()
+            dismiss()
+        }
+        binding.goalsItem.setOnClickListener {
+            activity.showReadingGoals()
+            dismiss()
+        }
         binding.shelvesItem.setOnClickListener {
             activity.showSmartShelves()
             dismiss()

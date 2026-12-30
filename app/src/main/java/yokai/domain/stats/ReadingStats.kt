@@ -62,10 +62,7 @@ data class ReadingStats(
     val seriesRead: Int,
     val sessionCount: Int,
     val habits: ReadingHabits,
-    val averageSession: Long,
-    val longestSession: Long,
     val currentStreak: Int,
-    val longestStreak: Int,
     val timelineUnit: TimelineUnit,
     val timeline: List<TimelineBar>,
     /** Time read in each hour of the day, 0 to 23. */
@@ -115,7 +112,7 @@ data class ReadingStats(
             val series = seriesStats(sessions)
             val types = typeStats(sessions)
 
-            val (currentStreak, longestStreak) = streaks(readingDays.filterValues(Streak::counts).keys, today)
+            val currentStreak = streaks(readingDays.filterValues(Streak::counts).keys, today).first
             val totalTime = sessions.sumOf { it.duration }
 
             return ReadingStats(
@@ -126,10 +123,7 @@ data class ReadingStats(
                 seriesRead = series.size,
                 sessionCount = sessions.size,
                 habits = ReadingHabits.calculate(sessions),
-                averageSession = if (sessions.isEmpty()) 0L else totalTime / sessions.size,
-                longestSession = sessions.maxOfOrNull { it.duration } ?: 0L,
                 currentStreak = currentStreak,
-                longestStreak = longestStreak,
                 timelineUnit = timelineUnit,
                 timeline = timeline,
                 hourOfDay = hourOfDay,

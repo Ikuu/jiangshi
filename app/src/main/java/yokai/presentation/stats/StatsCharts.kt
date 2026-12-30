@@ -332,27 +332,47 @@ fun MeterList(
     formatValue: (Long) -> String,
     modifier: Modifier = Modifier,
     detail: ((Int) -> String?)? = null,
+    /** Rows shown before Show more */
+    limit: Int = Int.MAX_VALUE,
 ) {
     val maxValue = rows.maxOfOrNull { it.second }?.takeIf { it > 0 } ?: 1L
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        rows.forEachIndexed { index, (name, value) ->
-            Column {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(formatValue(value), style = MaterialTheme.typography.bodyMedium)
-                }
-                detail?.invoke(index)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(Modifier.height(4.dp))
-                Meter(fraction = value.toFloat() / maxValue)
+    ExpandableList(rows, limit, modifier) { index, (name, value) ->
+        Column {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(formatValue(value), style = MaterialTheme.typography.bodyMedium)
+            }
+            detail?.invoke(index)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(4.dp))
+            Meter(fraction = value.toFloat() / maxValue)
+        }
+    }
+}
+
+/** The first [limit] of [items], with a button for the rest if there are more. */
+@Composable
+internal fun <T> ExpandableList(
+    items: List<T>,
+    limit: Int,
+    modifier: Modifier = Modifier,
+    spacing: Dp = 12.dp,
+    row: @Composable (Int, T) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
+        (if (expanded) items else items.take(limit)).forEachIndexed { index, item -> row(index, item) }
+        if (items.size > limit) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(stringResource(if (expanded) MR.strings.stats_calendar_show_less else MR.strings.stats_calendar_show_more))
             }
         }
     }

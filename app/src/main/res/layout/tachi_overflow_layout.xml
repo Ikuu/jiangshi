@@ -69,18 +69,42 @@
                     android:id="@+id/divider"
                     android:layout_width="0dp"
                     app:layout_constraintTop_toBottomOf="@id/incognito_mode_item"
-                    app:layout_constraintBottom_toTopOf="@id/shelves_item"
+                    app:layout_constraintBottom_toTopOf="@+id/read_next_item"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     android:layout_height="1dp"
                     android:background="@color/divider" />
 
                 <eu.kanade.tachiyomi.widget.MenuSheetItemView
-                    android:id="@+id/shelves_item"
+                    android:id="@+id/read_next_item"
                     android:layout_width="0dp"
                     app:layout_constraintWidth_min="wrap"
                     android:layout_height="wrap_content"
                     app:layout_constraintTop_toBottomOf="@id/divider"
+                    app:layout_constraintBottom_toTopOf="@+id/goals_item"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    android:text="@string/read_next"
+                    app:icon="@drawable/ic_start_reading_24dp" />
+
+                <eu.kanade.tachiyomi.widget.MenuSheetItemView
+                    android:id="@+id/goals_item"
+                    android:layout_width="0dp"
+                    app:layout_constraintWidth_min="wrap"
+                    android:layout_height="wrap_content"
+                    app:layout_constraintTop_toBottomOf="@id/read_next_item"
+                    app:layout_constraintBottom_toTopOf="@+id/shelves_item"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    android:text="@string/reading_goals"
+                    app:icon="@drawable/ic_progress_clock_24dp" />
+
+                <eu.kanade.tachiyomi.widget.MenuSheetItemView
+                    android:id="@+id/shelves_item"
+                    android:layout_width="0dp"
+                    app:layout_constraintWidth_min="wrap"
+                    android:layout_height="wrap_content"
+                    app:layout_constraintTop_toBottomOf="@id/goals_item"
                     app:layout_constraintBottom_toTopOf="@+id/health_item"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"

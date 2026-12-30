@@ -57,8 +57,6 @@ class ReadingStatsTest {
         assertEquals(20, stats.pagesRead)
         assertEquals(2, stats.seriesRead)
         assertEquals(2, stats.sessionCount)
-        assertEquals(15 * minute, stats.averageSession)
-        assertEquals(20 * minute, stats.longestSession)
         assertEquals(7, stats.timeline.size)
         assertEquals(LocalDate.of(2026, 11, 12), stats.timeline.first().start)
         assertEquals(20 * minute, stats.timeline.first().time)

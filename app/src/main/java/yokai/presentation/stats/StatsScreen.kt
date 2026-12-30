@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +31,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,7 +39,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import yokai.domain.stats.ReadingSuggestion
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -70,8 +67,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 import yokai.domain.stats.Milestones
 import yokai.domain.stats.ReadingCategory
-import yokai.domain.stats.ReadingChallenge
-import yokai.domain.stats.ReadingGoal
 import yokai.domain.stats.ReadingSession
 import yokai.domain.stats.ReadingStats
 import yokai.domain.stats.ReviewPeriod
@@ -80,8 +75,6 @@ import yokai.domain.stats.SeriesStats
 import yokai.domain.stats.StatsPeriod
 import yokai.domain.stats.StreakTier
 import yokai.domain.stats.TimelineUnit
-import yokai.domain.stats.TripPack
-import yokai.domain.stats.TripSeries
 import yokai.i18n.MR
 import yokai.presentation.AppBarType
 import yokai.presentation.YokaiScaffold
@@ -94,7 +87,9 @@ import yokai.util.lang.getString
 private val ContentMaxWidth = 720.dp
 private const val MOST_READ_LIMIT = 10
 private const val NEXT_MILESTONES = 3
-private const val REACHED_MILESTONES = 5
+
+/** Rows shown in a list before Show more */
+private const val LIST_LIMIT = 5
 
 /** Set when Statistics is a tab of the main navigation, with the room the bottom navigation takes. */
 data class StatsTab(val bottomPadding: androidx.compose.ui.unit.Dp)
@@ -133,14 +128,10 @@ class StatsScreen : Screen() {
                     contentPadding = innerPadding,
                     bottomPadding = tab?.bottomPadding ?: 0.dp,
                     onPeriodChange = screenModel::setPeriod,
-                    onGoalChange = screenModel::setGoal,
-                    onChallengesChange = screenModel::setChallenges,
                     onOpenReview = { navigator.push(ReadingReviewScreen(it)) },
                     sessionsOn = screenModel::sessionsOn,
                     chapterName = screenModel::chapterName,
                     onDeleteSession = screenModel::deleteSession,
-                    toDownload = screenModel::toDownload,
-                    onDownload = screenModel::download,
                 )
             }
         }
@@ -154,18 +145,14 @@ private fun StatsContent(
     contentPadding: PaddingValues,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onPeriodChange: (StatsPeriod) -> Unit,
-    onGoalChange: (ReadingGoal?) -> Unit,
-    onChallengesChange: (Map<ReadingChallenge, Int>) -> Unit,
     onOpenReview: (ReviewPeriod) -> Unit,
     sessionsOn: (LocalDate) -> List<ReadingSession>,
     chapterName: (ReadingSession) -> String?,
     onDeleteSession: (ReadingSession) -> Unit,
-    toDownload: (List<TripSeries>) -> List<TripSeries>,
-    onDownload: (List<TripSeries>) -> Unit,
 ) {
     val context = LocalContext.current
     val router = LocalRouter.current
-    var editingGoal by remember { mutableStateOf(false) }
+    var showLibrary by rememberSaveable { mutableStateOf(false) }
     var openDay by remember { mutableStateOf<LocalDate?>(null) }
     openDay?.let { day ->
         // Worked out again with each new state, so a deleted session leaves the list
@@ -181,16 +168,6 @@ private fun StatsContent(
             },
             onDelete = onDeleteSession,
             onDismiss = { openDay = null },
-        )
-    }
-    if (editingGoal) {
-        GoalDialog(
-            current = state.goal?.goal,
-            onDismiss = { editingGoal = false },
-            onSave = {
-                onGoalChange(it)
-                editingGoal = false
-            },
         )
     }
     val stats = state.stats
@@ -209,8 +186,29 @@ private fun StatsContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 16.dp),
         ) {
-            item(key = "goal") { GoalCard(state.goal, time, onEdit = { editingGoal = true }) }
-            item(key = "challenges") { ChallengesCard(state.challenges, state.targets, onChallengesChange) }
+            state.library?.let {
+                item(key = "tabs") {
+                    ChoiceRow(
+                        options = listOf(
+                            false to stringResource(MR.strings.stats_tab_reading),
+                            true to stringResource(MR.strings.stats_section_library),
+                        ),
+                        selected = showLibrary,
+                        onSelect = { showLibrary = it },
+                    )
+                }
+                if (showLibrary) {
+                    librarySection(it, time)
+                    return@LazyColumn
+                }
+            }
+
+            if (!state.hasAnyReading) {
+                item(key = "empty") {
+                    Message(stringResource(MR.strings.stats_empty_title), stringResource(MR.strings.stats_empty_body))
+                }
+                return@LazyColumn
+            }
             if (state.streakAtRisk) {
                 item(key = "streak_at_risk") {
                     val streak = stats.currentStreak
@@ -228,32 +226,16 @@ private fun StatsContent(
                 }
             }
 
-            state.library?.takeIf { it.unreadChapters > 0 }?.let { library ->
-                item(key = "reading_suggestions") { ReadingChoices(library.suggestions, time, openManga) }
-                if (library.suggestions.isNotEmpty()) {
-                    item(key = "trip_pack") { TripPackCard(library.trip, time, toDownload, onDownload, openManga) }
-                }
-            }
-
+            // Everything from here to the milestones is for the period chosen
             item(key = "period") { PeriodSelector(state.period, onPeriodChange) }
-
-            if (!state.hasAnyReading) {
-                item(key = "empty") {
-                    Message(stringResource(MR.strings.stats_empty_title), stringResource(MR.strings.stats_empty_body))
-                }
+            if (stats.isEmpty) {
+                item(key = "period_empty") { Message(stringResource(MR.strings.stats_period_empty), null) }
             } else {
                 overview(stats, time)
-                if (stats.isEmpty) {
-                    item(key = "period_empty") { Message(stringResource(MR.strings.stats_period_empty), null) }
-                } else {
-                    timeSection(stats, time, context, onOpenDay = { openDay = it })
-                    seriesSection(state, time, openManga)
-                    typesSection(state, time)
-                }
-                milestonesSection(state.milestones, state.records, time)
+                timeSection(stats, time, context, onOpenDay = { openDay = it })
+                seriesSection(state, time, openManga)
             }
-
-            state.library?.let { librarySection(it, time, openManga) }
+            milestonesSection(state.milestones, state.records, time)
         }
     }
 }
@@ -295,21 +277,30 @@ private fun ReviewCard(period: ReviewPeriod, modifier: Modifier = Modifier, onCl
 
 @Composable
 private fun PeriodSelector(period: StatsPeriod, onPeriodChange: (StatsPeriod) -> Unit) {
-    val options = listOf(
-        StatsPeriod.WEEK to MR.strings.stats_period_week,
-        StatsPeriod.MONTH to MR.strings.stats_period_month,
-        StatsPeriod.YEAR to MR.strings.stats_period_year,
-        StatsPeriod.ALL to MR.strings.stats_period_all,
+    ChoiceRow(
+        options = listOf(
+            StatsPeriod.WEEK to stringResource(MR.strings.stats_period_week),
+            StatsPeriod.MONTH to stringResource(MR.strings.stats_period_month),
+            StatsPeriod.YEAR to stringResource(MR.strings.stats_period_year),
+            StatsPeriod.ALL to stringResource(MR.strings.stats_period_all),
+        ),
+        selected = period,
+        onSelect = onPeriodChange,
     )
+}
+
+/** Options side by side with one chosen. */
+@Composable
+internal fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (option, label) ->
             SegmentedButton(
-                selected = option == period,
-                onClick = { onPeriodChange(option) },
+                selected = option == selected,
+                onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 icon = {},
             ) {
-                Text(stringResource(label), maxLines = 1)
+                Text(label, maxLines = 1)
             }
         }
     }
@@ -326,14 +317,9 @@ private fun LazyListScope.overview(stats: ReadingStats, time: (Long) -> String) 
             )
             TileRow(
                 stringResource(MR.strings.stats_series_read) to numbers.format(stats.seriesRead),
-                stringResource(MR.strings.stats_sessions) to numbers.format(stats.sessionCount),
-            )
-            TileRow(
                 stringResource(MR.strings.stats_current_streak) to
                     pluralStringResource(MR.plurals.stats_days, stats.currentStreak, stats.currentStreak) +
                     StreakTier.of(stats.currentStreak)?.emoji?.let { " $it" }.orEmpty(),
-                stringResource(MR.strings.stats_longest_streak) to
-                    pluralStringResource(MR.plurals.stats_days, stats.longestStreak, stats.longestStreak),
             )
         }
     }
@@ -423,11 +409,7 @@ private fun LazyListScope.timeSection(
                 stringResource(MR.strings.sittings) to NumberFormat.getIntegerInstance().format(habits.sittings),
                 stringResource(MR.strings.typical_sitting) to time(habits.medianDuration),
             )
-            val peak = stats.hourOfDay.indices.maxBy { stats.hourOfDay[it] }
-            if (stats.hourOfDay[peak] > 0) {
-                val hour = java.time.LocalTime.of(peak, 0).format(DateTimeFormatter.ofPattern("HH:mm"))
-                Text(stringResource(MR.strings.peak_hour, hour, time(stats.hourOfDay[peak])), style = MaterialTheme.typography.bodyMedium)
-            }
+            Spacer(Modifier.height(8.dp))
             habits.favouriteBinge?.let { (title, count) ->
                 Text(stringResource(MR.strings.favourite_binge, title, count), style = MaterialTheme.typography.bodyMedium)
             }
@@ -438,44 +420,44 @@ private fun LazyListScope.timeSection(
             )
         }
     }
-    item(key = "time_of_day") {
+    item(key = "when_you_read") {
+        var byDay by rememberSaveable { mutableStateOf(false) }
         Card {
-            CardTitle(stringResource(MR.strings.stats_time_of_day))
-            val hourLabel = remember { DateTimeFormatter.ofPattern("HH:00", Locale.getDefault()) }
-            val hours = (0 until 24).map { java.time.LocalTime.of(it, 0) }
-            val peak = stats.hourOfDay.indices.maxBy { stats.hourOfDay[it] }
-            ColumnChart(
-                values = stats.hourOfDay,
-                labels = hours.map { hourLabel.format(it) },
-                axisLabel = { if (it % 6 == 0) hourLabel.format(hours[it]) else null },
-                formatValue = time,
-                summary = hourLabel.format(hours[peak]) + " · " + time(stats.hourOfDay[peak]),
-                chartHeight = 100.dp,
+            CardTitle(stringResource(MR.strings.stats_when_you_read))
+            ChoiceRow(
+                options = listOf(
+                    false to stringResource(MR.strings.stats_time_of_day),
+                    true to stringResource(MR.strings.stats_day_of_week),
+                ),
+                selected = byDay,
+                onSelect = { byDay = it },
             )
-        }
-    }
-
-    item(key = "day_of_week") {
-        Card {
-            CardTitle(stringResource(MR.strings.stats_day_of_week))
-            val locale = Locale.getDefault()
-            val days = ReadingStats.daysOfWeek
-            val peak = stats.dayOfWeek.indices.maxBy { stats.dayOfWeek[it] }
-            ColumnChart(
-                values = stats.dayOfWeek,
-                labels = days.map { it.getDisplayName(TextStyle.FULL, locale) },
-                axisLabel = { days[it].getDisplayName(TextStyle.SHORT, locale) },
-                formatValue = time,
-                summary = days[peak].getDisplayName(TextStyle.FULL, locale) + " · " + time(stats.dayOfWeek[peak]),
-                chartHeight = 100.dp,
-            )
-        }
-    }
-
-    item(key = "sessions") {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(stringResource(MR.strings.stats_average_session), time(stats.averageSession), Modifier.weight(1f))
-            StatTile(stringResource(MR.strings.stats_longest_session), time(stats.longestSession), Modifier.weight(1f))
+            Spacer(Modifier.height(12.dp))
+            if (byDay) {
+                val locale = Locale.getDefault()
+                val days = ReadingStats.daysOfWeek
+                val peak = stats.dayOfWeek.indices.maxBy { stats.dayOfWeek[it] }
+                ColumnChart(
+                    values = stats.dayOfWeek,
+                    labels = days.map { it.getDisplayName(TextStyle.FULL, locale) },
+                    axisLabel = { days[it].getDisplayName(TextStyle.SHORT, locale) },
+                    formatValue = time,
+                    summary = days[peak].getDisplayName(TextStyle.FULL, locale) + " · " + time(stats.dayOfWeek[peak]),
+                    chartHeight = 100.dp,
+                )
+            } else {
+                val hourLabel = remember { DateTimeFormatter.ofPattern("HH:00", Locale.getDefault()) }
+                val hours = (0 until 24).map { java.time.LocalTime.of(it, 0) }
+                val peak = stats.hourOfDay.indices.maxBy { stats.hourOfDay[it] }
+                ColumnChart(
+                    values = stats.hourOfDay,
+                    labels = hours.map { hourLabel.format(it) },
+                    axisLabel = { if (it % 6 == 0) hourLabel.format(hours[it]) else null },
+                    formatValue = time,
+                    summary = hourLabel.format(hours[peak]) + " · " + time(stats.hourOfDay[peak]),
+                    chartHeight = 100.dp,
+                )
+            }
         }
     }
 }
@@ -493,18 +475,16 @@ private fun LazyListScope.seriesSection(
             CardTitle(stringResource(MR.strings.stats_most_read))
             val top = stats.series.take(MOST_READ_LIMIT)
             val maxTime = top.firstOrNull()?.time?.takeIf { it > 0 } ?: 1L
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                top.forEachIndexed { index, series ->
-                    SeriesRow(
-                        rank = index + 1,
-                        series = series,
-                        entries = LocalContext.current.entriesRead(state.entryKinds, series),
-                        manga = state.mangaByKey[series.key],
-                        fraction = series.time.toFloat() / maxTime,
-                        time = time,
-                        onClick = openManga,
-                    )
-                }
+            ExpandableList(top, LIST_LIMIT) { index, series ->
+                SeriesRow(
+                    rank = index + 1,
+                    series = series,
+                    entries = LocalContext.current.entriesRead(state.entryKinds, series),
+                    manga = state.mangaByKey[series.key],
+                    fraction = series.time.toFloat() / maxTime,
+                    time = time,
+                    onClick = openManga,
+                )
             }
         }
     }
@@ -513,18 +493,16 @@ private fun LazyListScope.seriesSection(
         item(key = "finished") {
             Card {
                 CardTitle(stringResource(MR.strings.stats_finished_series))
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    state.finished.forEach { series ->
-                        SeriesRow(
-                            rank = null,
-                            series = series,
-                            entries = LocalContext.current.entriesRead(state.entryKinds, series),
-                            manga = state.mangaByKey[series.key],
-                            fraction = null,
-                            time = time,
-                            onClick = openManga,
-                        )
-                    }
+                ExpandableList(state.finished, LIST_LIMIT) { _, series ->
+                    SeriesRow(
+                        rank = null,
+                        series = series,
+                        entries = LocalContext.current.entriesRead(state.entryKinds, series),
+                        manga = state.mangaByKey[series.key],
+                        fraction = null,
+                        time = time,
+                        onClick = openManga,
+                    )
                 }
             }
         }
@@ -534,10 +512,12 @@ private fun LazyListScope.seriesSection(
         item(key = "genres") {
             Card {
                 CardTitle(stringResource(MR.strings.stats_top_genres))
-                MeterList(rows = state.topGenres, formatValue = time)
+                MeterList(rows = state.topGenres, formatValue = time, limit = LIST_LIMIT)
             }
         }
     }
+
+    typesCard(state, time)
 }
 
 @Composable
@@ -588,13 +568,13 @@ internal fun SeriesRow(
     }
 }
 
-private fun LazyListScope.typesSection(state: StatsScreenModel.State.Success, time: (Long) -> String) {
+private fun LazyListScope.typesCard(state: StatsScreenModel.State.Success, time: (Long) -> String) {
     val stats = state.stats
-    item(key = "types_header") { SectionHeader(stringResource(MR.strings.stats_section_types)) }
     item(key = "types") {
         val context = LocalContext.current
         val numbers = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }
         Card {
+            CardTitle(stringResource(MR.strings.stats_section_types))
             MeterList(
                 rows = stats.types.map { stringResource(categoryName(it.category)) to it.time },
                 formatValue = time,
@@ -647,7 +627,6 @@ private fun LazyListScope.milestonesSection(milestones: Milestones, series: Seri
     item(key = "milestones_reached") {
         val context = LocalContext.current
         val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()) }
-        var showAll by remember { mutableStateOf(false) }
         Card {
             CardTitle(stringResource(MR.strings.stats_milestones_reached))
             if (milestones.reached.isEmpty()) {
@@ -657,26 +636,18 @@ private fun LazyListScope.milestonesSection(milestones: Milestones, series: Seri
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            val shown = if (showAll) milestones.reached else milestones.reached.take(REACHED_MILESTONES)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.forEach { milestone ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "$MILESTONE_EMOJI ${context.milestoneText(milestone)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            dateFormat.format(Instant.ofEpochMilli(milestone.reachedAt).atZone(ZoneId.systemDefault())),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            if (milestones.reached.size > REACHED_MILESTONES) {
-                TextButton(onClick = { showAll = !showAll }) {
-                    Text(stringResource(if (showAll) MR.strings.stats_calendar_show_less else MR.strings.stats_calendar_show_more))
+            ExpandableList(milestones.reached, LIST_LIMIT, spacing = 8.dp) { _, milestone ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "$MILESTONE_EMOJI ${context.milestoneText(milestone)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        dateFormat.format(Instant.ofEpochMilli(milestone.reachedAt).atZone(ZoneId.systemDefault())),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -754,145 +725,10 @@ private fun LazyListScope.milestonesSection(milestones: Milestones, series: Seri
     }
 }
 
-@Composable
-private fun ReadingChoices(choices: List<ReadingSuggestion>, time: (Long) -> String, openManga: (Manga) -> Unit) {
-    var minutes by rememberSaveable { mutableStateOf(15) }
-    val options = listOf(5, 15, 30, 60)
-    val matches = remember(choices, minutes) { ReadingSuggestion.forMinutes(choices, minutes) }
-    Card {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(MR.strings.stats_read_next), style = MaterialTheme.typography.titleSmall)
-            if (choices.isEmpty()) {
-                Text(stringResource(MR.strings.stats_need_pace), style = MaterialTheme.typography.bodyMedium)
-                return@Column
-            }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                options.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = minutes == option,
-                        onClick = { minutes = option },
-                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                        icon = {},
-                    ) {
-                        Text(stringResource(MR.strings.stats_duration_minutes, option), maxLines = 1)
-                    }
-                }
-            }
-            if (matches.isEmpty()) {
-                Text(stringResource(MR.strings.stats_no_fit), style = MaterialTheme.typography.bodyMedium)
-            }
-            matches.forEach { pick ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { openManga(pick.manga) }.padding(vertical = 4.dp),
-                ) {
-                    MangaCover(data = pick.manga, ratio = MangaCoverRatio.BOOK, shape = RoundedCornerShape(6.dp), modifier = Modifier.width(40.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(pick.manga.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            stringResource(MR.strings.stats_estimate, pick.chapter.name, time(pick.duration)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                }
-            }
-        }
-    }
-}
-
-/** Picks chapters to fill a trip, and downloads the ones that aren't on the device yet. */
-@Composable
-private fun TripPackCard(
-    series: List<TripSeries>,
-    time: (Long) -> String,
-    toDownload: (List<TripSeries>) -> List<TripSeries>,
-    onDownload: (List<TripSeries>) -> Unit,
-    openManga: (Manga) -> Unit,
-) {
-    var hours by rememberSaveable { mutableStateOf(3) }
-    val options = listOf(1, 2, 3, 5, 8)
-    val pack = remember(series, hours) { TripPack.pack(series, hours * 3_600_000L) }
-    // Queueing goes on in the background, so remember that this one was asked for
-    var requested by remember(pack) { mutableStateOf(false) }
-    val missing = remember(pack) { toDownload(pack).sumOf { it.chapters.size } }
-    Card {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(MR.strings.trip_pack), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(MR.strings.trip_pack_info),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                options.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = hours == option,
-                        onClick = { hours = option },
-                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                        icon = {},
-                    ) {
-                        Text(stringResource(MR.strings.trip_pack_hours, option), maxLines = 1)
-                    }
-                }
-            }
-            if (pack.isEmpty()) {
-                Text(stringResource(MR.strings.stats_no_fit), style = MaterialTheme.typography.bodyMedium)
-                return@Column
-            }
-            pack.forEach { pick ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { openManga(pick.manga) }.padding(vertical = 4.dp),
-                ) {
-                    MangaCover(data = pick.manga, ratio = MangaCoverRatio.BOOK, shape = RoundedCornerShape(6.dp), modifier = Modifier.width(40.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(pick.manga.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val count = pluralStringResource(MR.plurals.trip_pack_chapters, pick.chapters.size, pick.chapters.size)
-                        Text(
-                            stringResource(MR.strings.stats_estimate, count, time(pick.duration)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                }
-            }
-            Text(
-                stringResource(MR.strings.trip_pack_total, time(pack.sumOf { it.duration })),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Button(
-                onClick = {
-                    onDownload(pack)
-                    requested = true
-                },
-                enabled = missing > 0 && !requested,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text(
-                    when {
-                        requested -> stringResource(MR.strings.trip_pack_queued)
-                        missing > 0 -> pluralStringResource(MR.plurals.trip_pack_download, missing, missing)
-                        else -> stringResource(MR.strings.trip_pack_ready)
-                    },
-                )
-            }
-        }
-    }
-}
-
 private fun LazyListScope.librarySection(
     library: StatsScreenModel.LibrarySummary,
     time: (Long) -> String,
-    openManga: (Manga) -> Unit,
 ) {
-    item(key = "library_header") { SectionHeader(stringResource(MR.strings.stats_section_library)) }
     item(key = "library_tiles") {
         val numbers = NumberFormat.getIntegerInstance()
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -923,26 +759,8 @@ private fun LazyListScope.librarySection(
             MeterList(
                 rows = library.bySource.map { (name, count) -> name to count.toLong() },
                 formatValue = { NumberFormat.getIntegerInstance().format(it) },
+                limit = LIST_LIMIT,
             )
-        }
-    }
-    if (library.stalled.isNotEmpty()) {
-        item(key = "library_stalled") {
-            Card {
-                CardTitle(stringResource(MR.strings.stats_stalled))
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    library.stalled.forEach { manga ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable { openManga(manga) },
-                        ) {
-                            MangaCover(data = manga, ratio = MangaCoverRatio.BOOK, shape = RoundedCornerShape(6.dp), modifier = Modifier.width(40.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text(manga.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
         }
     }
 }

@@ -90,6 +90,8 @@ import eu.kanade.tachiyomi.ui.library.compose.LibraryComposeController
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.more.AboutController
 import eu.kanade.tachiyomi.ui.more.OverflowDialog
+import yokai.presentation.reading.ReadNextController
+import yokai.presentation.reading.ReadingGoalsController
 import yokai.presentation.stats.StatsController
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.recents.RecentsController
@@ -1362,6 +1364,14 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             else -> return super.onOptionsItemSelected(item)
         }
         return super.onOptionsItemSelected(item)
+    }
+
+    fun showReadNext() {
+        router.pushController(ReadNextController().withFadeTransaction())
+    }
+
+    fun showReadingGoals() {
+        router.pushController(ReadingGoalsController().withFadeTransaction())
     }
 
     fun showSmartShelves() {

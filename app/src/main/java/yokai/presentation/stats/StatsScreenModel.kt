@@ -1,42 +1,25 @@
 package yokai.presentation.stats
 
 import yokai.domain.stats.Backlog
-import yokai.domain.stats.ChallengeCounts
-import yokai.domain.stats.ReadingChallenge
 import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.database.models.LibraryManga
-import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackManager
-import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.EntryKind
-import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.system.launchIO
 import java.time.Instant
-import eu.kanade.tachiyomi.util.chapter.ChapterSort
-import yokai.domain.stats.ReadingSuggestion
 import java.time.ZoneId
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.update
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.manga.interactor.GetLibraryManga
 import yokai.domain.manga.interactor.GetManga
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
-import java.time.temporal.WeekFields
-import yokai.domain.stats.GoalProgress
-import yokai.domain.stats.ReadingCategory
-import yokai.domain.stats.ReadingGoal
-import yokai.domain.stats.ReadingPace
-import yokai.domain.stats.TripChapter
-import yokai.domain.stats.TripSeries
-import yokai.domain.stats.UnreadEntry
-import eu.kanade.tachiyomi.data.track.kavita.KavitaApi
 import yokai.domain.stats.ReadingReview
 import yokai.domain.stats.ReviewPeriod
 import yokai.domain.stats.Milestones
@@ -66,7 +49,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     private val trackManager: TrackManager by injectLazy()
     private val preferences: PreferencesHelper by injectLazy()
     private val getFinishedSeries: GetFinishedSeries by injectLazy()
-    private val downloadManager: DownloadManager by injectLazy()
 
     private var sessions: List<ReadingSession> = emptyList()
     private var mangaByKey: Map<SeriesKey, Manga> = emptyMap()
@@ -92,25 +74,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
     private lateinit var seriesRecords: SeriesRecords
     private var backlog: Map<LocalDate, Int> = emptyMap()
     private var librarySummary: LibrarySummary? = null
-
-    private lateinit var challengeCounts: ChallengeCounts
-
-    fun setChallenges(targets: Map<ReadingChallenge, Int>) {
-        preferences.readingChallenges().set(ReadingChallenge.encode(targets))
-        mutableState.update { if (it is State.Success) it.copy(targets = targets) else it }
-    }
-
-    private fun countChallenges(chapters: Map<Long, List<Chapter>>): ChallengeCounts {
-        val zone = ZoneId.systemDefault()
-        return ChallengeCounts.calculate(sessions, finishedSeries, mangaByKey.values, chapters, LocalDate.now(zone), zone)
-    }
-
-    /** Sets the reading goal, or clears it with null. */
-    fun setGoal(goal: ReadingGoal?) {
-        preferences.readingGoal().set(goal?.encode().orEmpty())
-        val current = state.value as? State.Success ?: return
-        mutableState.update { build(current.period) }
-    }
 
     fun setPeriod(period: StatsPeriod) {
         val current = state.value as? State.Success ?: return
@@ -141,25 +104,9 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             sessions = sessions.filter { it.id != id }
             finishedSeries = getFinishedSeries.await(sessions)
             seriesRecords = SeriesRecords.calculate(sessions, finishedSeries, ZoneId.systemDefault())
-            challengeCounts = countChallenges(statsSeries.getChapters(mangaByKey.values.mapNotNull { it.id }, filterScanlators = false))
             librarySummary = librarySummary()
             val period = (state.value as? State.Success)?.period ?: return@launchIO
             mutableState.update { build(period) }
-        }
-    }
-
-    /** The chapters in [pack] that still have to be downloaded, by series. Ones already in the queue aren't counted. */
-    fun toDownload(pack: List<TripSeries>): List<TripSeries> = pack.filter { !it.manga.isLocal() }.mapNotNull { series ->
-        val chapters = series.chapters.filter {
-            !downloadManager.isChapterDownloaded(it.chapter, series.manga) &&
-                downloadManager.getChapterDownloadOrNull(it.chapter) == null
-        }
-        series.copy(chapters = chapters).takeIf { chapters.isNotEmpty() }
-    }
-
-    fun download(pack: List<TripSeries>) {
-        toDownload(pack).forEach { series ->
-            downloadManager.downloadChapters(series.manga, series.chapters.map { it.chapter })
         }
     }
 
@@ -187,7 +134,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
                 .associateBy { SeriesKey(it.source, it.url) }
                 .filterKeys { it in keys }
             val chaptersById = statsSeries.getChapters(mangaByKey.values.mapNotNull { it.id }, filterScanlators = false)
-            challengeCounts = countChallenges(chaptersById)
             val chaptersByKey = mangaByKey.mapValues { (_, manga) -> manga.id?.let { chaptersById[it] }.orEmpty() }
             localKinds = chaptersByKey.mapValues { (_, chapters) -> chapters.associate { it.url to ChapterUtil.entryKind(it) } }
             chapterNames = chaptersByKey.mapValues { (_, chapters) -> chapters.associate { it.url to it.name } }
@@ -253,10 +199,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         return State.Success(
             period = period,
             stats = stats,
-            challenges = challengeCounts,
-            targets = ReadingChallenge.decode(preferences.readingChallenges().get()),
-            goal = ReadingGoal.decode(preferences.readingGoal().get())
-                ?.progress(sessions, now, zone, WeekFields.of(Locale.getDefault()).firstDayOfWeek),
             streakAtRisk = streakAtRisk,
             reviews = listOfNotNull(ReadingReview.months(sessions, zone).firstOrNull(), ReadingReview.years(sessions, zone).firstOrNull()),
             records = seriesRecords,
@@ -274,43 +216,13 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         if (library.isEmpty()) return null
 
         // Estimate the backlog at each series' pace, going by pages where Kavita or the reader knows them
-        val sessionsBySeries = sessions.groupBy { SeriesKey(it.mangaSource, it.mangaUrl) }
-        val fallbacks = ReadingPace.Fallbacks(sessions)
-        val suggestions = mutableListOf<ReadingSuggestion>()
-        val trip = mutableListOf<TripSeries>()
-        val estimates = library.filter { it.unread > 0 }.mapNotNull { item ->
-            val manga = item.manga
-            val key = SeriesKey(manga.source, manga.url)
-            val pages = kavitaPages[key]
-            val chapters = unreadChapters[manga.id].orEmpty()
-            fun entry(chapter: Chapter) = UnreadEntry.of(
-                chapter.last_page_read, chapter.pages_left, pages?.get(KavitaApi.chapterId(chapter.url)),
-            )
-            val category = ReadingCategory.of(manga.seriesType(sourceManager = sourceManager))
-            val pace = ReadingPace.forSeries(sessionsBySeries[key].orEmpty(), category, fallbacks)
-            val inOrder = chapters.sortedWith(ChapterSort(manga).sortComparator(ignoreAsc = true))
-            val next = inOrder.firstOrNull()
-            if (next != null) {
-                val duration = pace.timeLeft(listOf(entry(next)))
-                if (duration != null && duration > 0) suggestions.add(ReadingSuggestion(manga, next, duration, item.lastRead))
-            }
-            // The same chapter from different scanlators only has to be read once
-            val entries = inOrder.distinctBy { if (it.chapter_number >= 0f) it.chapter_number.toString() else it.url }
-            val forTrip = entries.asSequence().take(TRIP_CHAPTERS_PER_SERIES)
-                .map { chapter -> pace.timeLeft(listOf(entry(chapter)))?.let { TripChapter(chapter, it) } }
-                .takeWhile { it != null }.filterNotNull().toList()
-            trip.add(TripSeries(manga, if (item.hasRead) item.lastRead else 0L, forTrip))
-            pace.timeLeft(entries.map(::entry))
-        }
+        val estimates = UnreadSeries.from(library, unreadChapters, sessions, kavitaPages, sourceManager).mapNotNull { it.timeLeft() }
 
         val today = LocalDate.now()
-        val stalledBefore = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(STALLED_DAYS)
         return LibrarySummary(
             seriesCount = library.size,
             unreadChapters = library.sumOf { it.unread },
             backlogTime = estimates.takeIf { it.isNotEmpty() }?.sum(),
-            suggestions = suggestions,
-            trip = trip,
             history = backlog.filterKeys { it in today.minusDays(29)..today },
             byStatus = library.groupingBy { it.manga.status }.eachCount().entries
                 .sortedByDescending { it.value }
@@ -318,11 +230,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
             bySource = library.groupingBy { it.manga.source }.eachCount().entries
                 .sortedByDescending { it.value }
                 .map { sourceManager.getOrStub(it.key).name to it.value },
-            stalled = library
-                .filter { it.hasRead && it.unread > 0 && it.lastRead in 1 until stalledBefore }
-                .sortedByDescending { it.lastRead }
-                .take(STALLED_LIMIT)
-                .map { it.manga },
         )
     }
 
@@ -334,13 +241,9 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         val unreadChapters: Int,
         /** Null until there's enough reading to know a pace, or nothing is unread. */
         val backlogTime: Long?,
-        val suggestions: List<ReadingSuggestion>,
-        /** Series to pack for a trip from, with their next chapters. */
-        val trip: List<TripSeries>,
         val history: Map<LocalDate, Int>,
         val byStatus: List<Pair<Int, Int>>,
         val bySource: List<Pair<String, Int>>,
-        val stalled: List<Manga>,
     )
 
     sealed interface State {
@@ -351,10 +254,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
         data class Success(
             val period: StatsPeriod,
             val stats: ReadingStats,
-            val challenges: ChallengeCounts,
-            val targets: Map<ReadingChallenge, Int>,
-            /** The reading goal and how far along it is, or null without one. */
-            val goal: GoalProgress?,
             /** There's a streak going, and nothing read yet today to keep it. */
             val streakAtRisk: Boolean,
             /** The latest month and year with any reading, for their reviews, or none without reading. */
@@ -374,11 +273,6 @@ class StatsScreenModel : StateScreenModel<StatsScreenModel.State>(State.Loading)
 
     companion object {
         private const val TOP_GENRES = 8
-        private const val STALLED_DAYS = 30L
-        private const val STALLED_LIMIT = 5
-
-        /** More than enough for the longest trip, at a few minutes a chapter */
-        private const val TRIP_CHAPTERS_PER_SERIES = 150
     }
 }
 

@@ -1,4 +1,4 @@
-package yokai.presentation.stats
+package yokai.presentation.reading
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +26,8 @@ import dev.icerock.moko.resources.compose.stringResource
 import yokai.domain.stats.ChallengeCounts
 import yokai.domain.stats.ReadingChallenge
 import yokai.i18n.MR
+import yokai.presentation.stats.Card
+import yokai.presentation.stats.Meter
 
 private val ReadingChallenge.label get() = when (this) {
     ReadingChallenge.SERIES -> MR.strings.stats_series_finished

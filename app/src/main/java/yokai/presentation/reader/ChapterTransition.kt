@@ -58,7 +58,7 @@ import yokai.domain.stats.StreakTier
 import yokai.presentation.stats.MILESTONE_EMOJI
 import yokai.presentation.stats.formatReadTime
 import yokai.presentation.stats.goalPhrase
-import yokai.presentation.stats.goalTitle
+import yokai.presentation.reading.goalTitle
 import yokai.presentation.stats.milestoneText
 import yokai.util.secondaryItemAlpha
 

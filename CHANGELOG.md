@@ -4,6 +4,11 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Changes
+- **Read next** in the ⋮ menu is the new place for **What can I read?**, **Trip pack** and the series you haven’t opened in 30 days. They used to be in **Statistics**.
+- **Reading goals** in the ⋮ menu is the new place for your reading goal and yearly challenges, also from **Statistics**. Your goal and targets are kept.
+- **Statistics** is shorter and easier to look through. Your library’s figures have their own tab, time of day and day of week share a card, and long lists start with five rows. The session count, average session and the period’s longest session are gone, as **Reading habits** and **Personal bests** cover much the same. Your longest streak is under **Personal bests**.
+
 ## [1.17.2] - 2026-12-30
 
 ### Fixes

@@ -1,4 +1,4 @@
-package yokai.presentation.stats
+package yokai.presentation.reading
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,9 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +33,9 @@ import yokai.domain.stats.GoalPeriod
 import yokai.domain.stats.GoalProgress
 import yokai.domain.stats.ReadingGoal
 import yokai.i18n.MR
+import yokai.presentation.stats.Card
+import yokai.presentation.stats.ChoiceRow
+import yokai.presentation.stats.Meter
 
 @Composable
 internal fun GoalCard(progress: GoalProgress?, time: (Long) -> String, onEdit: () -> Unit) {
@@ -118,10 +118,10 @@ internal fun GoalDialog(current: ReadingGoal?, onDismiss: () -> Unit, onSave: (R
                 Text(stringResource(MR.strings.stats_goal_each), style = MaterialTheme.typography.labelLarge)
                 ChoiceRow(
                     options = listOf(
-                        GoalPeriod.DAY to MR.strings.stats_goal_period_day,
-                        GoalPeriod.WEEK to MR.strings.stats_goal_period_week,
-                        GoalPeriod.MONTH to MR.strings.stats_goal_period_month,
-                        GoalPeriod.YEAR to MR.strings.stats_goal_period_year,
+                        GoalPeriod.DAY to stringResource(MR.strings.stats_goal_period_day),
+                        GoalPeriod.WEEK to stringResource(MR.strings.stats_goal_period_week),
+                        GoalPeriod.MONTH to stringResource(MR.strings.stats_goal_period_month),
+                        GoalPeriod.YEAR to stringResource(MR.strings.stats_goal_period_year),
                     ),
                     selected = period,
                     onSelect = { period = it },
@@ -129,8 +129,8 @@ internal fun GoalDialog(current: ReadingGoal?, onDismiss: () -> Unit, onSave: (R
                 Text(stringResource(MR.strings.stats_goal_measure), style = MaterialTheme.typography.labelLarge)
                 ChoiceRow(
                     options = listOf(
-                        GoalMeasure.MINUTES to MR.strings.stats_goal_minutes,
-                        GoalMeasure.CHAPTERS to MR.strings.stats_goal_chapters,
+                        GoalMeasure.MINUTES to stringResource(MR.strings.stats_goal_minutes),
+                        GoalMeasure.CHAPTERS to stringResource(MR.strings.stats_goal_chapters),
                     ),
                     selected = measure,
                     onSelect = { measure = it },
@@ -159,20 +159,4 @@ internal fun GoalDialog(current: ReadingGoal?, onDismiss: () -> Unit, onSave: (R
             }
         },
     )
-}
-
-@Composable
-private fun <T> ChoiceRow(options: List<Pair<T, dev.icerock.moko.resources.StringResource>>, selected: T, onSelect: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (option, label) ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                icon = {},
-            ) {
-                Text(stringResource(label), maxLines = 1)
-            }
-        }
-    }
 }

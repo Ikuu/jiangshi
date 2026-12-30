@@ -46,12 +46,12 @@ Changes made while a server can't be reached are sent later. **Settings → Trac
 
 - **Statistics**: time read, chapters, pages, streaks, a reading calendar, top genres and most read series, with month and year reviews.
 - **Goals and milestones**: a daily, weekly, monthly or yearly goal, with optional streak reminders and a weekly recap.
-- **Reading challenges** — Set yearly targets in Statistics for series finished, backlog chapters read and different genres explored. Pick any combination and keep your usual reading goal.
+- **Reading challenges** — Set yearly targets under **Reading goals** in the ⋮ menu for series finished, backlog chapters read and different genres explored. Pick any combination and keep your usual reading goal.
 - **Reading journey** — Tap the reading time on a series page to see each day you read it. Switch to highlights for your first recorded visit, binges, breaks of a week or more, rereads and finishing the series.
 - **Habits and personal bests**: how long you usually read for, your favourite hour, your longest binge and more.
 - **Time left**: estimates for the chapter you're on and the rest of the series, based on your own pace.
-- **What can I read?**: pick 5 to 60 minutes and get next chapters that fit.
-- **Trip pack**: pick 1 to 8 hours, such as for a flight, and download about that much of what you're reading.
+- **Read next**, in the ⋮ menu: pick 5 to 60 minutes and get next chapters that fit.
+- **Trip pack**, also under **Read next**: pick 1 to 8 hours, such as for a flight, and download about that much of what you're reading.
 - **Backlog**: how your unread count has changed over the last 30 days.
 
 ### Finding your place

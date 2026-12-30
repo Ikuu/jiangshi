@@ -4,6 +4,8 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-12-30
+
 ### Fixes
 - The reader no longer crashes on an AVIF or HEIF page that was only partly sent by the server. The page shows an error instead, and **Retry** downloads it again if you’re streaming the chapter.
 

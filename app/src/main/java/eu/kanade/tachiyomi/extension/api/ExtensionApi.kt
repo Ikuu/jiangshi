@@ -15,11 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.protobuf.ProtoBuf
-import okio.BufferedSource
-import okio.buffer
-import okio.gzip
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -65,13 +61,11 @@ internal class ExtensionApi {
                 .newCall(GET("$repoBaseUrl/index.pb"))
                 .awaitSuccess()
 
-            response.body.source().decompressIfGzipped().use { source ->
-                protoBuf.decodeFromByteArray<ExtensionIndexDto>(source.readByteArray())
-                    .extensionList
-                    ?.extensions
-                    .orEmpty()
-                    .toAvailableExtensions(repoBaseUrl)
-            }
+            protoBuf.decodeExtensionIndex(response.body.source())
+                .extensionList
+                ?.extensions
+                .orEmpty()
+                .toAvailableExtensions(repoBaseUrl)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logger.d(e) { "No protobuf index at $repoBaseUrl, falling back to JSON" }
@@ -177,17 +171,6 @@ internal class ExtensionApi {
 
     private fun ExtensionJsonObject.extractLibVersion(): Double {
         return version.substringBeforeLast('.').toDouble()
-    }
-
-    private fun BufferedSource.decompressIfGzipped(): BufferedSource {
-        val isGzip = peek().use { peeked ->
-            try {
-                peeked.readShort().toInt() and 0xFFFF == 0x1f8b
-            } catch (_: Exception) {
-                false
-            }
-        }
-        return if (isGzip) gzip().buffer() else this
     }
 }
 

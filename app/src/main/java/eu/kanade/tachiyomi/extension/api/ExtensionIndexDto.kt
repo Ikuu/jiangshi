@@ -1,7 +1,13 @@
 package eu.kanade.tachiyomi.extension.api
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromByteArray
+import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
+import okio.BufferedSource
+import okio.buffer
+import okio.gzip
+import yokai.domain.extension.repo.model.ExtensionRepo
 
 /**
  * Protobuf schema for Keiyoushi/Mihon `index.pb` extension repositories.
@@ -67,4 +73,31 @@ data class ExtensionIndexDto(
         @ProtoNumber(3)
         NSFW,
     }
+}
+
+/** Decodes an `index.pb`, which may be gzipped, and closes [source]. */
+fun ProtoBuf.decodeExtensionIndex(source: BufferedSource): ExtensionIndexDto =
+    source.decompressIfGzipped().use { decodeFromByteArray<ExtensionIndexDto>(it.readByteArray()) }
+
+/** The repo's own details, or null if the index doesn't say who signs its extensions. */
+fun ExtensionIndexDto.toExtensionRepo(baseUrl: String): ExtensionRepo? {
+    if (name.isBlank() || signingKey.isBlank()) return null
+    return ExtensionRepo(
+        baseUrl = baseUrl,
+        name = name,
+        shortName = badgeLabel.ifBlank { null },
+        website = contact?.website.orEmpty(),
+        signingKeyFingerprint = signingKey,
+    )
+}
+
+private fun BufferedSource.decompressIfGzipped(): BufferedSource {
+    val isGzip = peek().use { peeked ->
+        try {
+            peeked.readShort().toInt() and 0xFFFF == 0x1f8b
+        } catch (_: Exception) {
+            false
+        }
+    }
+    return if (isGzip) gzip().buffer() else this
 }

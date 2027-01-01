@@ -4,6 +4,9 @@ All notable changes to Jiangshi are listed here. Each release's notes are also o
 
 ## [Unreleased]
 
+### Fixes
+- Adding an extension repo works again for repos that no longer have a `repo.json` file. They were turned down as an invalid URL.
+
 ## [1.18.0] - 2026-12-30
 
 ### Additions
